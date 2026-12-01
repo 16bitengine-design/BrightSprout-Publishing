@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from brightsprout.production import REQUIRED_STORY_BEATS, ProductionError
+from brightsprout.character_bible import build_character_bible, character_prompt_block
 
 
 def create_illustration_briefs(manifest_path: str | Path, output_path: str | Path) -> Path:
@@ -25,6 +26,8 @@ def create_illustration_briefs(manifest_path: str | Path, output_path: str | Pat
         if REQUIRED_STORY_BEATS - declared or REQUIRED_STORY_BEATS - covered:
             raise ProductionError("Storyboard must declare and illustrate every required story beat")
 
+    characters = build_character_bible(data.get("characters", []))
+    character_lock = character_prompt_block(characters)
     briefs = []
     seen = set()
     for number, page in enumerate(pages, start=1):
@@ -61,6 +64,8 @@ def create_illustration_briefs(manifest_path: str | Path, output_path: str | Pat
         "title": data["title"],
         "page_count": len(briefs),
         "artwork_status": "briefs_only_not_rendered",
+        "character_bible": characters,
+        "character_consistency_note": "Prompt-level identity locks only; visual consistency is not yet verified.",
         "pages": briefs,
     }
     target = Path(output_path)
