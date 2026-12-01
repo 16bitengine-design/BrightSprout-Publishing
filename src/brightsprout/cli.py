@@ -9,6 +9,7 @@ import yaml
 from brightsprout.illustration_briefs import create_illustration_briefs
 from brightsprout.production import ProductionError, build_pair, load_manifest
 from brightsprout.procedural_art import render_book_plan
+from brightsprout.story_planner import create_story_plan
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -48,6 +49,13 @@ def main() -> None:
     build.add_argument("--output", type=Path, default=Path("build"))
     check = sub.add_parser("validate-book", help="Validate manifest and artwork assets")
     check.add_argument("manifest", type=Path)
+    story = sub.add_parser("create-story-plan", help="Generate an original 36+ page story plan")
+    story.add_argument("--title", default="The Little River's Big Journey")
+    story.add_argument("--hero", default="elephant", choices=["elephant", "lion", "giraffe", "rabbit", "turtle", "monkey", "bird", "fox", "bear"])
+    story.add_argument("--setting", default="African woodland")
+    story.add_argument("--age-band", default="5-7", choices=["2-3", "3-5", "5-7", "7-9", "9-12"])
+    story.add_argument("--pages", type=int, default=38)
+    story.add_argument("--output", type=Path, default=Path("catalogue/the-little-rivers-big-journey.json"))
     render = sub.add_parser("render-book-plan", help="Generate paired artwork locally from a page plan")
     render.add_argument("plan", type=Path)
     render.add_argument("--output", type=Path, default=Path("generated"))
@@ -58,6 +66,9 @@ def main() -> None:
     try:
         if args.command == "validate-spec":
             raise SystemExit(validate_spec())
+        if args.command == "create-story-plan":
+            target = create_story_plan(args.output, args.title, args.hero, args.setting, args.age_band, args.pages)
+            print(f"Created original story plan: {target}")
         if args.command == "validate-book":
             load_manifest(args.manifest)
             print("Book manifest and artwork assets are valid.")
