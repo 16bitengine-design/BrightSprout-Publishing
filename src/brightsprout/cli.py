@@ -1,19 +1,25 @@
 """Command-line entry point for BrightSprout Publishing."""
 from __future__ import annotations
+
 import argparse
 from pathlib import Path
+
 import yaml
-from brightsprout.production import ProductionError, build_pair, load_manifest\nfrom brightsprout.illustration_briefs import create_illustration_briefs
+
+from brightsprout.illustration_briefs import create_illustration_briefs
+from brightsprout.production import ProductionError, build_pair, load_manifest
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
+
 
 def validate_spec() -> int:
     if not SPEC_PATH.exists():
         print(f"Missing specification: {SPEC_PATH}")
         return 1
     spec = yaml.safe_load(SPEC_PATH.read_text(encoding="utf-8"))
-    defaults, trim = spec.get("defaults", {}), spec.get("defaults", {}).get("trim_size", {})
+    defaults = spec.get("defaults", {})
+    trim = defaults.get("trim_size", {})
     checks = {
         "A5 width": trim.get("width_mm") == 148,
         "A5 height": trim.get("height_mm") == 210,
@@ -31,6 +37,7 @@ def validate_spec() -> int:
     print("BrightSprout production specification is valid.")
     return 0
 
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="brightsprout")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -40,6 +47,9 @@ def main() -> None:
     build.add_argument("--output", type=Path, default=Path("build"))
     check = sub.add_parser("validate-book", help="Validate manifest and artwork assets")
     check.add_argument("manifest", type=Path)
+    briefs = sub.add_parser("create-art-briefs", help="Create paired illustration prompts")
+    briefs.add_argument("manifest", type=Path)
+    briefs.add_argument("--output", type=Path, default=Path("build/illustration-briefs.json"))
     args = parser.parse_args()
     try:
         if args.command == "validate-spec":
@@ -47,12 +57,16 @@ def main() -> None:
         if args.command == "validate-book":
             load_manifest(args.manifest)
             print("Book manifest and artwork assets are valid.")
-        elif args.command == "create-art-briefs":\n            target = create_illustration_briefs(args.manifest, args.output)\n            print(f"Created illustration briefs (not rendered artwork): {target}")\n        elif args.command == "build-pair":
+        elif args.command == "create-art-briefs":
+            target = create_illustration_briefs(args.manifest, args.output)
+            print(f"Created illustration briefs (not rendered artwork): {target}")
+        elif args.command == "build-pair":
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
     except ProductionError as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
+
 
 if __name__ == "__main__":
     main()
