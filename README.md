@@ -116,3 +116,22 @@ brightsprout build-pair path/to/book-generated-manifest.json --output generated/
 ```
 
 This is a real local renderer, not a prompt-only placeholder. It is an initial procedural illustration style, not yet equivalent to bespoke hand-drawn or diffusion-model artwork. The next quality milestones are richer pose libraries, broader object/animal vocabularies, page-specific composition rules, cover rendering, visual similarity checks, and print preflight. Generated art is marked with its method and provenance in the manifest.
+
+
+## Autonomous story planning milestone
+
+The repository now includes a deterministic original story planner. It creates a complete page-by-page African woodland adventure with a protagonist, supporting cast, story text, illustration descriptions, and coverage of all five required narrative beats. The default story is 38 pages; the page count can be expanded without dropping the narrative arc.
+
+Create a story plan without manually writing JSON:
+
+```bash
+brightsprout create-story-plan
+```
+
+Customise the title, hero, setting, age band, length, and output path:
+
+```bash
+brightsprout create-story-plan --title "The Clever Little Tortoise" --hero turtle --setting "African savanna" --age-band 5-7 --pages 40 --output catalogue/tortoise.json
+```
+
+The story planner is an original template-based first-draft engine, not a claim of literary perfection. It records story text and illustration notes on every page. The next creative milestone is connecting the plan to the fal.ai image-generation provider using the user's existing model endpoint, then implementing character-reference conditioning and visual quality gates. The exact fal.ai model ID will remain configurable and is intentionally not hard-coded until the user supplies it.
