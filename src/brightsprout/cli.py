@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 from brightsprout.illustration_briefs import create_illustration_briefs
-from brightsprout.production import ProductionError, build_pair, load_manifest
+from brightsprout.production import ProductionError, build_pair, load_manifest\nfrom brightsprout.procedural_art import render_book_plan
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -47,7 +47,7 @@ def main() -> None:
     build.add_argument("--output", type=Path, default=Path("build"))
     check = sub.add_parser("validate-book", help="Validate manifest and artwork assets")
     check.add_argument("manifest", type=Path)
-    briefs = sub.add_parser("create-art-briefs", help="Create paired illustration prompts")
+    render = sub.add_parser("render-book-plan", help="Generate paired artwork locally from a page plan")\n    render.add_argument("plan", type=Path)\n    render.add_argument("--output", type=Path, default=Path("generated"))\n    briefs = sub.add_parser("create-art-briefs", help="Create paired illustration prompts")
     briefs.add_argument("manifest", type=Path)
     briefs.add_argument("--output", type=Path, default=Path("build/illustration-briefs.json"))
     args = parser.parse_args()
@@ -57,7 +57,7 @@ def main() -> None:
         if args.command == "validate-book":
             load_manifest(args.manifest)
             print("Book manifest and artwork assets are valid.")
-        elif args.command == "create-art-briefs":
+        elif args.command == "render-book-plan":\n            manifest = render_book_plan(args.plan, args.output)\n            print(f"Generated paired local artwork and manifest: {manifest}")\n        elif args.command == "create-art-briefs":
             target = create_illustration_briefs(args.manifest, args.output)
             print(f"Created illustration briefs (not rendered artwork): {target}")
         elif args.command == "build-pair":
