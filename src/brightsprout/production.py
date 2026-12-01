@@ -1,24 +1,48 @@
-"""Manifest validation and paired A5 PDF production."""
+"""Manifest validation, artwork quality gates and paired A5 PDF production."""
 from __future__ import annotations
+
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
-from PIL import Image
+
+from PIL import Image, ImageStat
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 A5 = (148 * 72 / 25.4, 210 * 72 / 25.4)
-REQUIRED_STORY_BEATS = {"beginning_and_setting", "introduction_of_main_characters", "important_events_and_decisions", "climax_or_turning_point", "resolution_and_ending"}
+REQUIRED_STORY_BEATS = {
+    "beginning_and_setting",
+    "introduction_of_main_characters",
+    "important_events_and_decisions",
+    "climax_or_turning_point",
+    "resolution_and_ending",
+}
 STANDARD_PRICES_UGX = {"original": 8000, "solution": 10000}
 
+
 class ProductionError(ValueError):
-    """Raised when a book manifest or its artwork fails production checks."""
+    """Raised when a book manifest or its assets fail production checks."""
+
+
+def _image_facts(path: Path) -> tuple[str, str, str]:
+    """Return mode, digest and a compact RGB colour-variation classification."""
+    with Image.open(path) as image:
+        image.verify()
+    with Image.open(path) as image:
+        rgb = image.convert("RGB")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        stat = ImageStat.Stat(rgb)
+        channel_spread = max(stat.mean) - min(stat.mean)
+        return image.mode, digest, "colour" if channel_spread > 2.0 else "monochrome"
+
 
 def load_manifest(path: str | Path) -> dict[str, Any]:
-    path = Path(path)
-    data = json.loads(path.read_text(encoding="utf-8"))
-    validate_manifest(data, path.resolve().parent)
+    manifest_path = Path(path)
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    validate_manifest(data, manifest_path.resolve().parent)
     return data
+
 
 def validate_manifest(data: dict[str, Any], base_dir: Path) -> None:
     if data.get("schema_version") != 1 or not data.get("title") or not data.get("book_id"):
@@ -29,27 +53,55 @@ def validate_manifest(data: dict[str, Any], base_dir: Path) -> None:
     pages = data.get("pages")
     if not isinstance(pages, list) or len(pages) < 36:
         raise ProductionError("Every book must contain at least 36 interior pages")
-    ids = [p.get("page_id") for p in pages]
+    ids = [page.get("page_id") for page in pages]
     if None in ids or len(ids) != len(set(ids)):
         raise ProductionError("Every page needs a unique page_id")
+
     if kind == "fairy_tale_or_folktale":
         missing = REQUIRED_STORY_BEATS - set(data.get("story_beats", []))
         if missing:
             raise ProductionError("Story is incomplete; missing beats: " + ", ".join(sorted(missing)))
+        covered = {page.get("story_beat") for page in pages}
+        uncovered = REQUIRED_STORY_BEATS - covered
+        if uncovered:
+            raise ProductionError("No illustrated pages cover story beats: " + ", ".join(sorted(uncovered)))
         prices = data.get("pricing_ugx", {})
         for edition, floor in STANDARD_PRICES_UGX.items():
             if not isinstance(prices.get(edition), int) or prices[edition] <= floor:
                 raise ProductionError(f"Premium {edition} price must exceed UGX {floor}")
+
+    original_hashes: set[str] = set()
+    solution_hashes: set[str] = set()
     for page in pages:
-        for key in ("original_art", "solution_art"):
+        if not page.get("scene_description"):
+            raise ProductionError(f"Page {page.get('page_id')}: scene_description is required")
+        for edition, key, seen, expected in (
+            ("original", "original_art", original_hashes, "monochrome"),
+            ("solution", "solution_art", solution_hashes, "colour"),
+        ):
             asset = base_dir / page.get(key, "")
             if not asset.is_file():
                 raise ProductionError(f"Page {page.get('page_id')}: missing {key}: {asset}")
             try:
-                with Image.open(asset) as img:
-                    img.verify()
+                with Image.open(asset) as image:
+                    image.verify()
+                with Image.open(asset) as image:
+                    if image.width < 100 or image.height < 100:
+                        raise ProductionError(f"{asset}: artwork resolution is too small")
+                    rgb = image.convert("RGB")
+                    spread = max(ImageStat.Stat(rgb).mean) - min(ImageStat.Stat(rgb).mean)
+                    classification = "colour" if spread > 2.0 else "monochrome"
+                    if classification != expected:
+                        raise ProductionError(f"{asset}: {edition} artwork must be {expected}")
+                digest = hashlib.sha256(asset.read_bytes()).hexdigest()
+                if digest in seen:
+                    raise ProductionError(f"{asset}: duplicate {edition} artwork detected")
+                seen.add(digest)
+            except ProductionError:
+                raise
             except Exception as exc:
                 raise ProductionError(f"Invalid image asset {asset}: {exc}") from exc
+
 
 def _draw_edition(manifest: dict[str, Any], base_dir: Path, edition: str, output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -70,8 +122,10 @@ def _draw_edition(manifest: dict[str, Any], base_dir: Path, edition: str, output
         pdf.showPage()
     pdf.save()
 
+
 def validate_pdf_pair(original: Path, solution: Path, expected_pages: int) -> None:
     from pypdf import PdfReader
+
     for path in (original, solution):
         reader = PdfReader(str(path))
         if len(reader.pages) != expected_pages:
@@ -81,11 +135,13 @@ def validate_pdf_pair(original: Path, solution: Path, expected_pages: int) -> No
             if abs(float(box.width) - A5[0]) > 1 or abs(float(box.height) - A5[1]) > 1:
                 raise ProductionError(f"{path.name}: page is not A5")
 
+
 def build_pair(manifest_path: str | Path, output_dir: str | Path) -> tuple[Path, Path]:
     manifest_path = Path(manifest_path).resolve()
     manifest = load_manifest(manifest_path)
-    out = Path(output_dir)
-    original, solution = out / f"{manifest['book_id']}-original.pdf", out / f"{manifest['book_id']}-solution.pdf"
+    output = Path(output_dir)
+    original = output / f"{manifest['book_id']}-original.pdf"
+    solution = output / f"{manifest['book_id']}-solution.pdf"
     _draw_edition(manifest, manifest_path.parent, "original", original)
     _draw_edition(manifest, manifest_path.parent, "solution", solution)
     validate_pdf_pair(original, solution, len(manifest["pages"]))
