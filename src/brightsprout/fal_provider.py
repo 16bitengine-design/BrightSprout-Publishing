@@ -121,13 +121,6 @@ def generate_book_art(
     if not api_key:
         raise FalGenerationError("Set FAL_KEY in the environment or GitHub Actions Secrets")
 
-    try:
-        import fal_client
-    except ImportError as exc:
-        raise FalGenerationError(
-            "Install the optional fal.ai dependency with: pip install 'brightsprout-publishing[fal]'"
-        ) from exc
-
     source = Path(plan_path).resolve()
     plan = json.loads(source.read_text(encoding="utf-8"))
     pages = plan.get("pages")
@@ -144,6 +137,13 @@ def generate_book_art(
             "FAL_LINE_ARGUMENTS_JSON must map {reference_image_url} to the model's "
             "reference-image input field so coloring art can match the colour scene"
         )
+
+    try:
+        import fal_client
+    except ImportError as exc:
+        raise FalGenerationError(
+            "Install the optional fal.ai dependency with: pip install 'brightsprout-publishing[fal]'"
+        ) from exc
 
     root_arg = Path(output_dir)
     root = root_arg.resolve() if root_arg.is_absolute() else (source.parent / root_arg).resolve()
