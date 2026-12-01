@@ -170,3 +170,16 @@ brightsprout generate-fal-art catalogue/book-plan.json --output generated
 For each page, the provider generates a colour reference first, uploads it to fal.ai, and then asks the configured model to create the black-and-white coloring version using that reference. This is intended to improve composition and character matching; automated visual QA must still verify the result. The generated manifest is marked `generated_pending_quality_validation` and must pass `validate-book` before PDF assembly.
 
 The current adapter deliberately does not guess model-specific input field names. The model ID and both JSON argument templates must be configured for the exact model. Generation costs are incurred by fal.ai and should be monitored; the repository does not assume API usage is free.
+
+
+## Artwork technical quality preflight
+
+Run objective image checks on a generated manifest before PDF assembly:
+
+```bash
+brightsprout quality-report generated/book-generated-manifest.json --output build/quality-report.json
+```
+
+The report checks minimum image dimensions, preferred A5 300-DPI dimensions, visible colour in solution art, grayscale colouring art, white/open background area, visible line presence, heavy dark coverage and excessive grey shading. It records page-level failures and warnings.
+
+These are technical screening checks only. They cannot reliably detect incorrect anatomy, awkward expressions, story mismatch, character identity drift or whether an illustration is commercially attractive. Those still require stronger vision-based evaluation and a visual review of the first model-specific prototype. A technical pass must never be presented as proof of artistic quality.
