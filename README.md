@@ -95,3 +95,24 @@ brightsprout create-art-briefs path/to/book-plan.json --output build/illustratio
 ```
 
 This is an instruction-generation stage, not an image renderer. The resulting JSON explicitly records `artwork_status: briefs_only_not_rendered`. The next integration must connect an approved image-generation backend, save generated assets with provenance, and run visual review gates before the PDFs can be treated as finished products.
+
+
+## Fully local procedural illustration renderer
+
+The repository now includes a first code-only illustration engine. It uses Python and Pillow to draw original storybook scenes locally, with no image API, subscription, external model, or network connection.
+
+The renderer creates two paired PNGs per page:
+- black-and-white outlined coloring artwork;
+- a full-colour reference with the same scene and character placement.
+
+Output canvas: 1748 × 2480 pixels (A5 at approximately 300 DPI). The current renderer supports a reusable cast of friendly animals, consistent face/silhouette construction, and scene cues such as forests, rivers, gardens, books, play, stars and hills. It is deterministic: the same page plan produces the same art.
+
+Example:
+
+```bash
+brightsprout render-book-plan path/to/book-plan.json --output generated
+brightsprout validate-book path/to/book-generated-manifest.json
+brightsprout build-pair path/to/book-generated-manifest.json --output generated/pdfs
+```
+
+This is a real local renderer, not a prompt-only placeholder. It is an initial procedural illustration style, not yet equivalent to bespoke hand-drawn or diffusion-model artwork. The next quality milestones are richer pose libraries, broader object/animal vocabularies, page-specific composition rules, cover rendering, visual similarity checks, and print preflight. Generated art is marked with its method and provenance in the manifest.
