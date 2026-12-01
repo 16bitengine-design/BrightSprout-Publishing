@@ -1,0 +1,64 @@
+project:
+  name: BrightSprout Publishing
+  purpose: Automated production of original children's coloring and activity books with matching solution editions
+  distribution: offline
+
+defaults:
+  trim_size:
+    name: A5
+    width_mm: 148
+    height_mm: 210
+  interior_pages: 36
+  covers_counted_in_interior_pages: false
+  binding: economical_durable_binding
+  original:
+    illustration_mode: black_and_white_line_art
+    page_background: white
+  solution:
+    illustration_mode: full_colour_reference
+    include_activity_answers: true
+    answers_must_match_original: true
+    colours_are_suggestions: true
+  cover:
+    colour: full_colour
+  pairing:
+    required: true
+    same_trim_size: true
+    identical_page_numbering: true
+    one_solution_page_per_original_page: true
+
+audiences:
+  - age_range: "2-3"
+    complexity: very_simple
+  - age_range: "3-5"
+    complexity: simple
+  - age_range: "5-7"
+    complexity: moderate
+  - age_range: "7-9"
+    complexity: detailed
+  - age_range: "9-12"
+    complexity: advanced
+
+quality_gates:
+  - original_artwork_is_original_or_properly_licensed
+  - age_appropriate_content
+  - no_unintended_duplicate_illustrations
+  - clean_printable_line_art
+  - adequate_colouring_spaces
+  - page_count_is_exact
+  - page_numbers_match_between_editions
+  - activity_answers_are_verified
+  - pdf_dimensions_and_margins_are_valid
+  - both_pdfs_open_and_render
+  - metadata_and_asset_provenance_are_present
+
+pricing_targets_ugx:
+  original_retail: 8000
+  solution_retail: 10000
+  bundle_retail: 15000
+  note: Planning targets only; validate against actual printing and distribution costs.
+
+printing_cost_targets_ugx:
+  original: 4000
+  solution: 7000
+  note: Unverified planning ceilings; confirm with local bulk-print quotations before enforcement.
