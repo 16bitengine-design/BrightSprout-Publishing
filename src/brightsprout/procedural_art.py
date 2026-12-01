@@ -202,7 +202,7 @@ def infer_character(plan: dict[str, Any], description: str) -> str:
                 return animal
     text = description.lower()
     for animal in ANIMALS:
-        if re.search(rf"\\b{animal}s?\\b", text):
+        if re.search(rf"\b{animal}s?\b", text):
             return animal
     return "rabbit"
 
@@ -255,5 +255,5 @@ def render_book_plan(plan_path: str | Path, output_dir: str | Path) -> Path:
     for page in manifest["pages"]:
         page["original_art"] = str((root / page["original_art"]).resolve().relative_to(source.parent))
         page["solution_art"] = str((root / page["solution_art"]).resolve().relative_to(source.parent))
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return manifest_path
