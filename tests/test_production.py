@@ -40,7 +40,7 @@ def test_rejects_short_book(tmp_path):
 
 def test_story_requires_all_story_beats_and_page_coverage(tmp_path):
     data = sample(tmp_path, "fairy_tale_or_folktale")
-    data["pages"][0]["story_beat"] = data["pages"][1]["story_beat"]
+    for page in data["pages"]:\n        if page["story_beat"] == "climax_or_turning_point":\n            page["story_beat"] = "important_events_and_decisions"
     with pytest.raises(ProductionError, match="at least 36"):
         validate_manifest(data, tmp_path)
 
