@@ -1,47 +1,58 @@
 """Command-line entry point for BrightSprout Publishing."""
 from __future__ import annotations
-
 import argparse
 from pathlib import Path
-
 import yaml
+from brightsprout.production import ProductionError, build_pair, load_manifest
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
-
 
 def validate_spec() -> int:
     if not SPEC_PATH.exists():
         print(f"Missing specification: {SPEC_PATH}")
         return 1
-    with SPEC_PATH.open("r", encoding="utf-8") as handle:
-        spec = yaml.safe_load(handle)
-    defaults = spec.get("defaults", {})
-    trim = defaults.get("trim_size", {})
+    spec = yaml.safe_load(SPEC_PATH.read_text(encoding="utf-8"))
+    defaults, trim = spec.get("defaults", {}), spec.get("defaults", {}).get("trim_size", {})
     checks = {
         "A5 width": trim.get("width_mm") == 148,
         "A5 height": trim.get("height_mm") == 210,
         "36 interior pages": defaults.get("interior_pages") == 36,
         "solution edition required": defaults.get("pairing", {}).get("required") is True,
         "matching page numbering": defaults.get("pairing", {}).get("identical_page_numbering") is True,
+        "premium storybook category": spec.get("book_types", {}).get("fairy_tale_or_folktale", {}).get("premium_pricing_required") is True,
     }
-    failed = [name for name, passed in checks.items() if not passed]
     for name, passed in checks.items():
         print(f"[{'PASS' if passed else 'FAIL'}] {name}")
+    failed = [name for name, passed in checks.items() if not passed]
     if failed:
         print("Specification validation failed: " + ", ".join(failed))
         return 1
     print("BrightSprout production specification is valid.")
     return 0
 
-
 def main() -> None:
     parser = argparse.ArgumentParser(prog="brightsprout")
-    parser.add_argument("command", choices=["validate-spec"])
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("validate-spec")
+    build = sub.add_parser("build-pair", help="Build matching A5 PDFs from a manifest")
+    build.add_argument("manifest", type=Path)
+    build.add_argument("--output", type=Path, default=Path("build"))
+    check = sub.add_parser("validate-book", help="Validate manifest and artwork assets")
+    check.add_argument("manifest", type=Path)
     args = parser.parse_args()
-    if args.command == "validate-spec":
-        raise SystemExit(validate_spec())
-
+    try:
+        if args.command == "validate-spec":
+            raise SystemExit(validate_spec())
+        if args.command == "validate-book":
+            load_manifest(args.manifest)
+            print("Book manifest and artwork assets are valid.")
+        elif args.command == "build-pair":
+            original, solution = build_pair(args.manifest, args.output)
+            print(f"Created: {original}")
+            print(f"Created: {solution}")
+    except ProductionError as exc:
+        parser.exit(1, f"Production validation failed: {exc}\n")
 
 if __name__ == "__main__":
     main()
