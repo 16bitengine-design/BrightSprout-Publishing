@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import yaml
-from brightsprout.production import ProductionError, build_pair, load_manifest
+from brightsprout.production import ProductionError, build_pair, load_manifest\nfrom brightsprout.illustration_briefs import create_illustration_briefs
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -47,7 +47,7 @@ def main() -> None:
         if args.command == "validate-book":
             load_manifest(args.manifest)
             print("Book manifest and artwork assets are valid.")
-        elif args.command == "build-pair":
+        elif args.command == "create-art-briefs":\n            target = create_illustration_briefs(args.manifest, args.output)\n            print(f"Created illustration briefs (not rendered artwork): {target}")\n        elif args.command == "build-pair":
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
