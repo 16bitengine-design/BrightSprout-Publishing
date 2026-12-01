@@ -1,29 +1,67 @@
-import pytest
 from PIL import Image
+import pytest
+
 from brightsprout.production import ProductionError, REQUIRED_STORY_BEATS, validate_manifest
 
+
 def sample(tmp_path, kind="standard_coloring_or_activity"):
-    Image.new("RGB", (100, 100), "white").save(tmp_path / "original.png")
-    Image.new("RGB", (100, 100), "red").save(tmp_path / "solution.png")
-    return {"schema_version": 1, "book_id": "sample", "title": "Sample", "book_type": kind,
-            "story_beats": list(REQUIRED_STORY_BEATS),
-            "pricing_ugx": {"original": 9000, "solution": 11000},
-            "pages": [{"page_id": f"p{i}", "original_art": "original.png", "solution_art": "solution.png"} for i in range(36)]}
+    Image.new("RGB", (120, 120), "white").save(tmp_path / "original.png")
+    Image.new("RGB", (120, 120), "red").save(tmp_path / "solution.png")
+    beats = sorted(REQUIRED_STORY_BEATS)
+    pages = []
+    for i in range(36):
+        pages.append({
+            "page_id": f"p{i}",
+            "scene_description": f"Scene illustration {i}",
+            "story_beat": beats[i % len(beats)] if kind == "fairy_tale_or_folktale" else None,
+            "original_art": "original.png" if i == 0 else f"original-{i}.png",
+            "solution_art": "solution.png" if i == 0 else f"solution-{i}.png",
+        })
+        if i:
+            Image.new("RGB", (120, 120), "white").save(tmp_path / f"original-{i}.png")
+            Image.new("RGB", (120, 120), (255, max(0, 100-i), 0)).save(tmp_path / f"solution-{i}.png")
+    return {
+        "schema_version": 1, "book_id": "sample", "title": "Sample",
+        "book_type": kind, "story_beats": beats,
+        "pricing_ugx": {"original": 9000, "solution": 11000}, "pages": pages,
+    }
+
 
 def test_accepts_36_page_pair(tmp_path):
     validate_manifest(sample(tmp_path), tmp_path)
 
+
 def test_rejects_short_book(tmp_path):
-    data = sample(tmp_path); data["pages"].pop()
+    data = sample(tmp_path)
+    data["pages"].pop()
     with pytest.raises(ProductionError, match="at least 36"):
         validate_manifest(data, tmp_path)
 
-def test_story_requires_all_story_beats(tmp_path):
-    data = sample(tmp_path, "fairy_tale_or_folktale"); data["story_beats"] = []
-    with pytest.raises(ProductionError, match="Story is incomplete"):
+
+def test_story_requires_all_story_beats_and_page_coverage(tmp_path):
+    data = sample(tmp_path, "fairy_tale_or_folktale")
+    data["pages"] = [p for p in data["pages"] if p["story_beat"] != "climax_or_turning_point"]
+    with pytest.raises(ProductionError, match="at least 36"):
         validate_manifest(data, tmp_path)
 
+
 def test_story_requires_premium_prices(tmp_path):
-    data = sample(tmp_path, "fairy_tale_or_folktale"); data["pricing_ugx"]["original"] = 8000
+    data = sample(tmp_path, "fairy_tale_or_folktale")
+    data["pricing_ugx"]["original"] = 8000
     with pytest.raises(ProductionError, match="Premium original price"):
+        validate_manifest(data, tmp_path)
+
+
+def test_original_art_must_be_monochrome(tmp_path):
+    data = sample(tmp_path)
+    Image.new("RGB", (120, 120), "blue").save(tmp_path / "bad.png")
+    data["pages"][0]["original_art"] = "bad.png"
+    with pytest.raises(ProductionError, match="must be monochrome"):
+        validate_manifest(data, tmp_path)
+
+
+def test_each_page_requires_scene_description(tmp_path):
+    data = sample(tmp_path)
+    data["pages"][0]["scene_description"] = ""
+    with pytest.raises(ProductionError, match="scene_description"):
         validate_manifest(data, tmp_path)
