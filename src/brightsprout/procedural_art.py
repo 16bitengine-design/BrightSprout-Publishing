@@ -1,0 +1,259 @@
+"""Deterministic, fully local vector-style illustration renderer.
+
+This renderer creates original geometric storybook art without network services or API keys.
+It is a code-generated baseline, not a substitute for expert human illustration.
+"""
+from __future__ import annotations
+
+import hashlib
+import math
+import re
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageDraw
+
+CANVAS = (1748, 2480)  # A5 at approximately 300 DPI
+BASE_W, BASE_H = 874, 1240
+ANIMALS = ("lion", "elephant", "giraffe", "rabbit", "fox", "monkey", "bear", "bird", "turtle")
+PALETTE = {
+    "sky": "#DCEEFF", "hill": "#B8DFA8", "hill2": "#8CCB8C",
+    "sun": "#FFD76A", "tree": "#6EAD68", "leaf": "#A8D58A",
+    "animal": "#E8A85B", "accent": "#E98775", "ground": "#D8C18D",
+    "water": "#91D4E8", "flower": "#E98DB4", "dark": "#263238",
+}
+
+
+def _seed(text: str) -> int:
+    return int(hashlib.sha256(text.encode("utf-8")).hexdigest()[:8], 16)
+
+
+def _rgb(hex_colour: str) -> tuple[int, int, int]:
+    value = hex_colour.lstrip("#")
+    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
+
+
+class PageIllustrator:
+    def __init__(self, colour: bool, seed: int):
+        self.colour = colour
+        self.rng = _seed(str(seed))
+        self.image = Image.new("RGB", CANVAS, "white")
+        self.draw = ImageDraw.Draw(self.image)
+        self.sx = CANVAS[0] / BASE_W
+        self.sy = CANVAS[1] / BASE_H
+        self.line = 5
+
+    def xy(self, x: float, y: float) -> tuple[int, int]:
+        return round(x * self.sx), round(y * self.sy)
+
+    def box(self, x1: float, y1: float, x2: float, y2: float) -> tuple[int, int, int, int]:
+        a, b = self.xy(x1, y1), self.xy(x2, y2)
+        return a[0], a[1], b[0], b[1]
+
+    def fill(self, name: str) -> str | None:
+        return PALETTE.get(name, "#FFFFFF") if self.colour else "white"
+
+    def outline(self) -> str:
+        return PALETTE["dark"] if self.colour else "black"
+
+    def ellipse(self, box: tuple[float, float, float, float], fill: str | None = None, width: int = 5):
+        self.draw.ellipse(self.box(*box), fill=fill, outline=self.outline(), width=max(2, round(width * self.sx)))
+
+    def line_path(self, points: list[tuple[float, float]], width: int = 5, joint: str = "curve"):
+        self.draw.line([self.xy(*p) for p in points], fill=self.outline(), width=max(2, round(width * self.sx)), joint=joint)
+
+    def polygon(self, points: list[tuple[float, float]], fill: str | None):
+        self.draw.polygon([self.xy(*p) for p in points], fill=fill, outline=self.outline(), width=max(2, round(4 * self.sx)))
+
+    def scene(self, description: str, page_id: str, character: str):
+        text = description.lower()
+        seed = _seed(page_id + description)
+        self.draw.rectangle(self.box(0, 0, BASE_W, BASE_H), fill=self.fill("sky"))
+        # White remains white in colouring art; colour edition receives a gentle sky tone.
+        if not self.colour:
+            self.draw.rectangle(self.box(0, 0, BASE_W, BASE_H), fill="white")
+        self.ellipse((665, 95, 785, 215), self.fill("sun"), 5)
+        for cx, cy in ((155, 190), (420, 125), (690, 300)):
+            self.ellipse((cx, cy, cx + 100, cy + 38), self.fill("sky"), 4)
+            self.ellipse((cx + 25, cy - 22, cx + 75, cy + 28), self.fill("sky"), 4)
+        self.polygon([(0, 770), (160, 600), (335, 760), (520, 590), (874, 790), (874, 1240), (0, 1240)], self.fill("hill"))
+        self.polygon([(0, 900), (220, 780), (440, 900), (650, 760), (874, 890), (874, 1240), (0, 1240)], self.fill("hill2"))
+        # Story setting cues are selected from plain-language scene descriptions.
+        if any(word in text for word in ("river", "lake", "pond", "water", "fishing")):
+            self.polygon([(0, 960), (250, 900), (480, 980), (720, 900), (874, 950), (874, 1240), (0, 1240)], self.fill("water"))
+            for y in (1030, 1100, 1170):
+                self.line_path([(70, y), (180, y - 8), (290, y)], 3)
+        if any(word in text for word in ("forest", "tree", "jungle", "wood")):
+            self.tree(110, 660, 0.95)
+            self.tree(750, 680, 0.85)
+        if any(word in text for word in ("garden", "flower", "meadow", "spring")):
+            for x in (95, 210, 650, 790):
+                self.flower(x, 1010 + (x % 3) * 25)
+        self.animal(character, 435, 785, 1.0, seed)
+        # Contextual props are deliberately simple, recognisable and age-friendly.
+        if any(word in text for word in ("ball", "play", "game")):
+            self.ellipse((635, 840, 735, 940), self.fill("accent"), 5)
+            self.line_path([(685, 840), (680, 940)], 3)
+        if any(word in text for word in ("book", "read", "learn", "school")):
+            self.book(120, 920)
+        if any(word in text for word in ("star", "night", "dream", "moon")):
+            self.star(160, 360, 45)
+            self.star(710, 420, 32)
+        # Border-free ground details and a few curved grass tufts.
+        for x in range(45, 850, 95):
+            y = 1110 + (x % 4) * 18
+            self.line_path([(x, y), (x - 10, y - 24), (x + 2, y - 12), (x + 15, y - 30)], 3)
+
+    def tree(self, x: float, y: float, scale: float):
+        self.polygon([(x - 22*scale, y + 210*scale), (x + 20*scale, y + 210*scale), (x + 12*scale, y + 20*scale), (x - 12*scale, y + 20*scale)], self.fill("ground"))
+        for dx, dy, r in ((0, 0, 75), (-45, 55, 55), (48, 52, 58)):
+            self.ellipse((x + dx*scale-r*scale, y + dy*scale-r*scale, x + dx*scale+r*scale, y + dy*scale+r*scale), self.fill("tree"), 5)
+
+    def flower(self, x: float, y: float):
+        self.line_path([(x, y), (x, y - 55)], 4)
+        for dx, dy in ((0, -65), (18, -48), (0, -32), (-18, -48)):
+            self.ellipse((x + dx - 13, y + dy - 13, x + dx + 13, y + dy + 13), self.fill("flower"), 3)
+        self.ellipse((x - 8, y - 56, x + 8, y - 40), self.fill("sun"), 3)
+
+    def star(self, x: float, y: float, radius: float):
+        pts = []
+        for i in range(10):
+            angle = -math.pi / 2 + i * math.pi / 5
+            r = radius if i % 2 == 0 else radius * 0.43
+            pts.append((x + math.cos(angle) * r, y + math.sin(angle) * r))
+        self.polygon(pts, self.fill("sun"))
+
+    def book(self, x: float, y: float):
+        self.polygon([(x, y), (x+70, y-18), (x+70, y+62), (x, y+78)], self.fill("sky"))
+        self.polygon([(x+70, y-18), (x+140, y), (x+140, y+78), (x+70, y+62)], self.fill("accent"))
+        self.line_path([(x+70, y-18), (x+70, y+62)], 4)
+
+    def animal(self, kind: str, x: float, y: float, scale: float, seed: int):
+        kind = kind if kind in ANIMALS else "rabbit"
+        body = self.fill("animal")
+        dark = self.outline()
+        # All characters share a stable silhouette, eye style and limb proportions.
+        self.ellipse((x-125*scale, y-90*scale, x+110*scale, y+100*scale), body, 6)
+        # Four visible legs with rounded feet.
+        for lx in (-78, 62):
+            self.line_path([(x+lx*scale, y+55*scale), (x+(lx-8)*scale, y+145*scale)], 12)
+            self.ellipse((x+(lx-28)*scale, y+132*scale, x+(lx+20)*scale, y+160*scale), body, 4)
+        if kind == "elephant":
+            self.ellipse((x-65*scale, y-205*scale, x+100*scale, y-40*scale), body, 6)
+            self.ellipse((x-125*scale, y-185*scale, x-35*scale, y-65*scale), self.fill("accent"), 5)
+            self.line_path([(x+72*scale, y-70*scale), (x+105*scale, y-10*scale), (x+85*scale, y+35*scale)], 18)
+            self.ellipse((x+45*scale, y-40*scale, x+62*scale, y-20*scale), "white", 3)
+        elif kind == "giraffe":
+            self.ellipse((x-48*scale, y-275*scale, x+70*scale, y-80*scale), body, 6)
+            self.line_path([(x-15*scale, y-255*scale), (x-22*scale, y-300*scale)], 7)
+            self.line_path([(x+35*scale, y-255*scale), (x+42*scale, y-300*scale)], 7)
+            for dx, dy in ((-10,-160),(35,-210),(0,-105),(45,-140)):
+                self.ellipse((x+(dx-12)*scale, y+(dy-12)*scale, x+(dx+12)*scale, y+(dy+12)*scale), self.fill("accent"), 3)
+        elif kind == "lion":
+            for i in range(12):
+                angle = i * math.pi / 6
+                cx, cy = x + math.cos(angle)*88*scale, y - 145*scale + math.sin(angle)*88*scale
+                self.ellipse((cx-27*scale, cy-27*scale, cx+27*scale, cy+27*scale), self.fill("accent"), 4)
+            self.ellipse((x-58*scale, y-205*scale, x+65*scale, y-80*scale), body, 6)
+        elif kind == "fox":
+            self.polygon([(x-55*scale,y-145*scale),(x-55*scale,y-250*scale),(x+5*scale,y-190*scale)], body)
+            self.polygon([(x+15*scale,y-190*scale),(x+80*scale,y-255*scale),(x+75*scale,y-125*scale)], body)
+            self.ellipse((x-55*scale, y-205*scale, x+75*scale, y-75*scale), body, 6)
+        elif kind == "monkey":
+            self.ellipse((x-65*scale, y-205*scale, x+65*scale, y-75*scale), body, 6)
+            self.draw.arc(self.box(x+80*scale,y-10*scale,x+175*scale,y+130*scale), 200, 520, fill=dark, width=6)
+        elif kind == "bird":
+            self.ellipse((x-95*scale, y-165*scale, x+90*scale, y+40*scale), body, 6)
+            self.polygon([(x+70*scale,y-125*scale),(x+145*scale,y-100*scale),(x+70*scale,y-75*scale)], self.fill("sun"))
+        elif kind == "turtle":
+            self.ellipse((x-105*scale,y-155*scale,x+105*scale,y+45*scale), self.fill("tree"), 6)
+            self.draw.arc(self.box(x-80*scale,y-140*scale,x+80*scale,y+25*scale), 180, 360, fill=dark, width=6)
+        else:  # rabbit and bear share the gentle rounded-face family
+            self.ellipse((x-55*scale, y-230*scale, x-5*scale, y-115*scale), body, 5)
+            self.ellipse((x+15*scale, y-230*scale, x+65*scale, y-115*scale), body, 5)
+            self.ellipse((x-58*scale, y-205*scale, x+65*scale, y-80*scale), body, 6)
+        # Face details: friendly eyes, cheeks and smile.
+        self.ellipse((x-27*scale, y-160*scale, x-12*scale, y-145*scale), dark, 2)
+        self.ellipse((x+25*scale, y-160*scale, x+40*scale, y-145*scale), dark, 2)
+        self.ellipse((x+2*scale, y-132*scale, x+18*scale, y-120*scale), self.fill("accent"), 2)
+        self.draw.arc(self.box(x-12*scale,y-145*scale,x+32*scale,y-105*scale), 10, 160, fill=dark, width=5)
+
+    def save(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.image.save(path, format="PNG", optimize=True, dpi=(300, 300))
+
+
+def render_illustration(description: str, page_id: str, character: str, output: str | Path, colour: bool) -> Path:
+    """Render one page in matching line-art or full-colour style."""
+    target = Path(output)
+    seed = _seed(page_id + "|" + character)
+    illustrator = PageIllustrator(colour, seed)
+    illustrator.scene(description, page_id, character)
+    illustrator.save(target)
+    return target
+
+
+def infer_character(plan: dict[str, Any], description: str) -> str:
+    declared = plan.get("characters", [])
+    if declared:
+        name = str(declared[0].get("species", declared[0].get("name", ""))).lower()
+        for animal in ANIMALS:
+            if animal in name:
+                return animal
+    text = description.lower()
+    for animal in ANIMALS:
+        if re.search(rf"\\b{animal}s?\\b", text):
+            return animal
+    return "rabbit"
+
+
+def render_book_plan(plan_path: str | Path, output_dir: str | Path) -> Path:
+    """Generate paired page art and a manifest from a scene-by-scene book plan."""
+    import json
+
+    source = Path(plan_path).resolve()
+    plan = json.loads(source.read_text(encoding="utf-8"))
+    pages = plan.get("pages")
+    if not isinstance(pages, list) or len(pages) < 36:
+        raise ValueError("A book plan must contain at least 36 scene-described pages")
+    if not plan.get("book_id") or not plan.get("title"):
+        raise ValueError("Book plan requires book_id and title")
+    root = Path(output_dir)
+    assets = root / "assets"
+    character = infer_character(plan, " ".join(p.get("scene_description", "") for p in pages))
+    manifest_pages = []
+    for index, page in enumerate(pages, 1):
+        page_id = page.get("page_id") or f"page-{index:03d}"
+        description = str(page.get("scene_description", "")).strip()
+        if not description:
+            raise ValueError(f"Page {index} needs a scene_description")
+        original = assets / f"{page_id}-line.png"
+        solution = assets / f"{page_id}-colour.png"
+        render_illustration(description, page_id, character, original, colour=False)
+        render_illustration(description, page_id, character, solution, colour=True)
+        manifest_pages.append({
+            "page_id": page_id, "scene_description": description,
+            "story_beat": page.get("story_beat"),
+            "original_art": str(original.relative_to(source.parent)),
+            "solution_art": str(solution.relative_to(source.parent)),
+        })
+    manifest = {
+        "schema_version": 1, "book_id": plan["book_id"], "title": plan["title"],
+        "book_type": plan.get("book_type", "standard_coloring_or_activity"),
+        "story_beats": plan.get("story_beats", []),
+        "pricing_ugx": plan.get("pricing_ugx", {"original": 8000, "solution": 10000}),
+        "pages": manifest_pages,
+        "artwork_provenance": {
+            "method": "BrightSprout deterministic procedural renderer",
+            "model_or_provider": None,
+            "external_assets": [],
+            "status": "code_generated_original_art",
+        },
+    }
+    # Paths are relative to the manifest, so keep the manifest at the plan directory root.
+    manifest_path = source.parent / f"{plan['book_id']}-generated-manifest.json"
+    for page in manifest["pages"]:
+        page["original_art"] = str((root / page["original_art"]).resolve().relative_to(source.parent))
+        page["solution_art"] = str((root / page["solution_art"]).resolve().relative_to(source.parent))
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    return manifest_path
