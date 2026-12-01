@@ -59,3 +59,24 @@ python -m brightsprout validate-spec
 ## Privacy and credentials
 
 Never commit API keys, passwords, access tokens, private customer data, or other secrets. Store any future credentials in GitHub Actions Secrets. Generated books and assets should be reviewed for licensing and child-safety requirements before release.
+
+
+## Production engine (initial implementation)
+
+The first production-engine milestone is now in `src/brightsprout/production.py`:
+
+- Validates versioned JSON book manifests, unique page IDs, at least 36 interior pages, and the presence of both original and solution artwork for every page.
+- For fairy-tale and folktale books, requires all five story-structure checkpoints and premium original/solution prices above the standard planning prices (UGX 8,000 and UGX 10,000).
+- Builds two separate A5 interior PDFs from the same ordered page manifest, preserving page-for-page pairing and page numbers.
+- Reopens both PDFs for page-count and A5-dimension preflight checks.
+
+Commands:
+
+```bash
+brightsprout validate-book path/to/book.json
+brightsprout build-pair path/to/book.json --output build/
+```
+
+A manifest uses `schema_version: 1`, a `book_id`, `title`, `book_type`, and an ordered `pages` array. Each page contains a unique `page_id`, `original_art` and `solution_art` paths relative to the manifest. Storybooks also declare all five `story_beats` and `pricing_ugx` values for both editions.
+
+**Important current limitation:** this milestone assembles and validates supplied artwork; it does not yet generate the finished illustrations, write complete stories, design covers, or prove the artistic quality of the images. Those are subsequent production stages. The engine intentionally rejects missing art instead of quietly filling pages with low-quality placeholders. No sample title is considered finished until the complete creative pipeline and full print preflight are in place.
