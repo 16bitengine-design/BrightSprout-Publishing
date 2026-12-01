@@ -218,7 +218,8 @@ def render_book_plan(plan_path: str | Path, output_dir: str | Path) -> Path:
         raise ValueError("A book plan must contain at least 36 scene-described pages")
     if not plan.get("book_id") or not plan.get("title"):
         raise ValueError("Book plan requires book_id and title")
-    root = Path(output_dir)
+    requested_root = Path(output_dir)
+    root = requested_root.resolve() if requested_root.is_absolute() else (source.parent / requested_root).resolve()
     assets = root / "assets"
     character = infer_character(plan, " ".join(p.get("scene_description", "") for p in pages))
     manifest_pages = []
@@ -234,6 +235,8 @@ def render_book_plan(plan_path: str | Path, output_dir: str | Path) -> Path:
         manifest_pages.append({
             "page_id": page_id, "scene_description": description,
             "story_beat": page.get("story_beat"),
+            "story_text": page.get("story_text", ""),
+            "illustration_notes": page.get("illustration_notes", ""),
             "original_art": str(original.relative_to(source.parent)),
             "solution_art": str(solution.relative_to(source.parent)),
         })
