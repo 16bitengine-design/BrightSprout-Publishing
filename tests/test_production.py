@@ -68,3 +68,16 @@ def test_each_page_requires_scene_description(tmp_path):
     data["pages"][0]["scene_description"] = ""
     with pytest.raises(ProductionError, match="scene_description"):
         validate_manifest(data, tmp_path)
+
+
+
+def test_colour_detection_handles_balanced_channel_averages(tmp_path):
+    # Red and cyan pixels balance their channel averages, but this is still colour art.
+    image = Image.new("RGB", (120, 120), "red")
+    for x in range(60, 120):
+        for y in range(120):
+            image.putpixel((x, y), (0, 255, 255))
+    image.save(tmp_path / "balanced.png")
+    data = sample(tmp_path)
+    data["pages"][0]["solution_art"] = "balanced.png"
+    validate_manifest(data, tmp_path)
