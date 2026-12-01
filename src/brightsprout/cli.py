@@ -11,6 +11,7 @@ from brightsprout.fal_provider import FalGenerationError, generate_book_art
 from brightsprout.production import ProductionError, build_pair, load_manifest
 from brightsprout.procedural_art import render_book_plan
 from brightsprout.story_planner import create_story_plan
+from brightsprout.quality import write_quality_report
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -50,6 +51,9 @@ def main() -> None:
     build.add_argument("--output", type=Path, default=Path("build"))
     check = sub.add_parser("validate-book", help="Validate manifest and artwork assets")
     check.add_argument("manifest", type=Path)
+    quality = sub.add_parser("quality-report", help="Run objective technical artwork preflight checks")
+    quality.add_argument("manifest", type=Path)
+    quality.add_argument("--output", type=Path, default=Path("build/quality-report.json"))
     story = sub.add_parser("create-story-plan", help="Generate an original 36+ page story plan")
     story.add_argument("--title", default="The Little River's Big Journey")
     story.add_argument("--hero", default="elephant", choices=["elephant", "lion", "giraffe", "rabbit", "turtle", "monkey", "bird", "fox", "bear"])
@@ -74,7 +78,12 @@ def main() -> None:
         if args.command == "create-story-plan":
             target = create_story_plan(args.output, args.title, args.hero, args.setting, args.age_band, args.pages)
             print(f"Created original story plan: {target}")
-        if args.command == "validate-book":
+        if args.command == "quality-report":
+            report = write_quality_report(args.manifest, args.output)
+            print(f"Artwork preflight: {report['pages_passed']}/{report['pages_checked']} pages passed; report: {args.output}")
+            if not report["passed"]:
+                raise ProductionError("Artwork failed technical quality preflight")
+        elif args.command == "validate-book":
             load_manifest(args.manifest)
             print("Book manifest and artwork assets are valid.")
         elif args.command == "generate-fal-art":
