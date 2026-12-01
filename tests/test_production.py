@@ -18,7 +18,8 @@ def sample(tmp_path, kind="standard_coloring_or_activity"):
             "solution_art": "solution.png" if i == 0 else f"solution-{i}.png",
         })
         if i:
-            Image.new("RGB", (120, 120), (255-i, 255-i, 255-i)).save(tmp_path / f"original-{i}.png")
+            shade = 255 - i
+            Image.new("RGB", (120, 120), (shade, shade, shade)).save(tmp_path / f"original-{i}.png")
             Image.new("RGB", (120, 120), (255, max(0, 100-i), 0)).save(tmp_path / f"solution-{i}.png")
     return {
         "schema_version": 1, "book_id": "sample", "title": "Sample",
@@ -34,14 +35,16 @@ def test_accepts_36_page_pair(tmp_path):
 def test_rejects_short_book(tmp_path):
     data = sample(tmp_path)
     data["pages"].pop()
-    with pytest.raises(ProductionError, match="No illustrated pages cover"):
+    with pytest.raises(ProductionError, match="at least 36"):
         validate_manifest(data, tmp_path)
 
 
 def test_story_requires_all_story_beats_and_page_coverage(tmp_path):
     data = sample(tmp_path, "fairy_tale_or_folktale")
-    for page in data["pages"]:\n        if page["story_beat"] == "climax_or_turning_point":\n            page["story_beat"] = "important_events_and_decisions"
-    with pytest.raises(ProductionError, match="at least 36"):
+    for page in data["pages"]:
+        if page["story_beat"] == "climax_or_turning_point":
+            page["story_beat"] = "important_events_and_decisions"
+    with pytest.raises(ProductionError, match="No illustrated pages cover"):
         validate_manifest(data, tmp_path)
 
 
