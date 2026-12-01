@@ -39,7 +39,7 @@ def create_illustration_briefs(manifest_path: str | Path, output_path: str | Pat
         common = (
             f"Create an original, age-appropriate illustration for '{data['title']}'. "
             f"Page {number}. Scene: {scene}. Keep the composition clear, readable, "
-            "well-balanced, and suitable for A5 portrait printing. Do not imitate "
+            f"well-balanced, and suitable for A5 portrait printing. {character_lock} Do not imitate "
             "copyrighted characters, existing illustrations, or a named living artist."
         )
         briefs.append({
