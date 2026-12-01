@@ -9,6 +9,7 @@ defaults:
     width_mm: 148
     height_mm: 210
   interior_pages: 36
+  minimum_interior_pages: 36
   covers_counted_in_interior_pages: false
   binding: economical_durable_binding
   original:
@@ -26,6 +27,27 @@ defaults:
     same_trim_size: true
     identical_page_numbering: true
     one_solution_page_per_original_page: true
+
+book_types:
+  standard_coloring_or_activity:
+    minimum_interior_pages: 36
+    page_count_policy: standard_length_unless_content_requires_more
+  fairy_tale_or_folktale:
+    category: premium_story_coloring_book
+    minimum_interior_pages: 36
+    page_count_policy: extend_as_needed_to_illustrate_the_complete_tale
+    completeness_required: true
+    required_story_beats:
+      - beginning_and_setting
+      - introduction_of_main_characters
+      - important_events_and_decisions
+      - climax_or_turning_point
+      - resolution_and_ending
+    no_rushed_or_omitted_story_events_to_meet_a_page_limit: true
+    premium_pricing_required: true
+    pricing_policy: price_above_standard_books_based_on_final_page_count_illustration_workload_and_verified_printing_cost
+    solution_edition_required: true
+    solution_page_count_must_match_original: true
 
 audiences:
   - age_range: "2-3"
@@ -45,7 +67,8 @@ quality_gates:
   - no_unintended_duplicate_illustrations
   - clean_printable_line_art
   - adequate_colouring_spaces
-  - page_count_is_exact
+  - page_count_is_at_least_the_book_type_minimum
+  - story_books_cover_the_complete_tale_without_rushing
   - page_numbers_match_between_editions
   - activity_answers_are_verified
   - pdf_dimensions_and_margins_are_valid
@@ -56,7 +79,7 @@ pricing_targets_ugx:
   original_retail: 8000
   solution_retail: 10000
   bundle_retail: 15000
-  note: Planning targets only; validate against actual printing and distribution costs.
+  note: Planning targets for standard books only; validate against actual printing and distribution costs. Premium storybooks must be priced higher based on final production scope.
 
 printing_cost_targets_ugx:
   original: 4000
