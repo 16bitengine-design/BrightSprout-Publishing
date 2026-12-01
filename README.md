@@ -80,3 +80,18 @@ brightsprout build-pair path/to/book.json --output build/
 A manifest uses `schema_version: 1`, a `book_id`, `title`, `book_type`, and an ordered `pages` array. Each page contains a unique `page_id`, `original_art` and `solution_art` paths relative to the manifest. Storybooks also declare all five `story_beats` and `pricing_ugx` values for both editions.
 
 **Important current limitation:** this milestone assembles and validates supplied artwork; it does not yet generate the finished illustrations, write complete stories, design covers, or prove the artistic quality of the images. Those are subsequent production stages. The engine intentionally rejects missing art instead of quietly filling pages with low-quality placeholders. No sample title is considered finished until the complete creative pipeline and full print preflight are in place.
+
+
+### Storyboard and illustration-brief stage
+
+The `create-art-briefs` command turns a page-by-page book plan into paired prompts for:
+- original black-and-white coloring line art;
+- a full-colour reference illustration with matching composition and characters.
+
+For storybooks, the storyboard must cover every required story beat with at least one illustrated page. Each page needs a unique ID and a concrete scene description.
+
+```bash
+brightsprout create-art-briefs path/to/book-plan.json --output build/illustration-briefs.json
+```
+
+This is an instruction-generation stage, not an image renderer. The resulting JSON explicitly records `artwork_status: briefs_only_not_rendered`. The next integration must connect an approved image-generation backend, save generated assets with provenance, and run visual review gates before the PDFs can be treated as finished products.
