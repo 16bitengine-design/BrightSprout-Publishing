@@ -18,6 +18,7 @@ from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
 
 from brightsprout.book_types import load_and_validate_book_plan
+from brightsprout.design_system import resolve_design
 
 PAGE_SIZES = {"A4": A4, "A5": A5, "A6": A6, "US_LETTER": LETTER}
 
@@ -74,24 +75,27 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
     content_width = width - 2 * margin
     top = height - margin
     bottom = margin + 12 * mm
+    design = resolve_design(plan)
+    palette = {key: colors.HexColor(value) for key, value in design["palette"].items()}
+    scale = design["type"]
     title_style = ParagraphStyle(
-        "pageTitle", fontName="Helvetica-Bold", fontSize=17, leading=21,
-        textColor=colors.HexColor("#17324D"), spaceAfter=8,
+        "pageTitle", fontName="Helvetica-Bold", fontSize=scale["title"], leading=scale["title"] + 4,
+        textColor=palette["primary"], spaceAfter=8,
     )
     section_style = ParagraphStyle(
-        "section", fontName="Helvetica-Bold", fontSize=11, leading=14,
-        textColor=colors.HexColor("#294B65"), spaceBefore=5, spaceAfter=4,
+        "section", fontName="Helvetica-Bold", fontSize=scale["section"], leading=scale["section"] + 3,
+        textColor=palette["primary"], spaceBefore=5, spaceAfter=4,
     )
     body_style = ParagraphStyle(
-        "body", fontName="Helvetica", fontSize=10.5, leading=15,
-        textColor=colors.HexColor("#20252B"), spaceAfter=7,
+        "body", fontName="Helvetica", fontSize=scale["body"], leading=scale["leading"],
+        textColor=palette["ink"], spaceAfter=7,
     )
     small_style = ParagraphStyle(
-        "small", fontName="Helvetica", fontSize=9, leading=12,
-        textColor=colors.HexColor("#505A64"), spaceAfter=5,
+        "small", fontName="Helvetica", fontSize=max(8, scale["body"] - 1), leading=max(10, scale["leading"] - 2),
+        textColor=palette["muted"], spaceAfter=5,
     )
 
-    pdf.setFillColor(colors.HexColor("#17324D"))
+    pdf.setFillColor(palette["primary"])
     pdf.rect(0, height - 5 * mm, width, 5 * mm, fill=1, stroke=0)
     cursor = top - 5 * mm
     cursor = _paragraph(pdf, plan["title"], margin, cursor, content_width,
@@ -126,7 +130,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             box_height = min(65 * mm, max(35 * mm, cursor - bottom - 8 * mm))
             if box_height < 28 * mm:
                 raise LayoutError(f"{page.get('page_id')}: not enough room for the illustration brief")
-            pdf.setFillColor(colors.HexColor("#F1F5F8"))
+            pdf.setFillColor(palette["panel"])
             pdf.roundRect(margin, cursor - box_height, content_width, box_height, 5, fill=1, stroke=0)
             cursor = _paragraph(pdf, "ILLUSTRATION PLACEHOLDER (NOT FINAL)",
                                 margin + 8 * mm, cursor - 7 * mm, content_width - 16 * mm,
@@ -218,10 +222,10 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
 
     if cursor < bottom:
         raise LayoutError(f"{page.get('page_id', page_number)}: page content overlaps the footer")
-    pdf.setStrokeColor(colors.HexColor("#D8E0E7"))
+    pdf.setStrokeColor(palette["panel"])
     pdf.line(margin, margin + 8 * mm, width - margin, margin + 8 * mm)
     pdf.setFont("Helvetica", 8)
-    pdf.setFillColor(colors.HexColor("#66717C"))
+    pdf.setFillColor(palette["muted"])
     pdf.drawCentredString(width / 2, margin + 3 * mm, str(page_number))
     pdf.showPage()
 
