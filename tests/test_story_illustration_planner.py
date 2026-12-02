@@ -8,13 +8,11 @@ from brightsprout.generators.storybooks import create_storybook_plan
 
 
 def test_story_illustration_package_has_page_prompts_and_reference_sheets(tmp_path):
-    plan_path = create_storybook_plan(tmp_path / "story.json", "River Friends", "Mina", "Toto", "a river valley")
-    plan = json.loads(plan_path.read_text(encoding="utf-8"))
-    plan["characters"] = [
+    characters = [
         {"name": "Mina", "species": "rabbit", "role": "protagonist", "personality": "curious"},
         {"name": "Toto", "species": "tortoise", "role": "friend", "personality": "thoughtful"},
     ]
-    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+    plan_path = create_storybook_plan(tmp_path / "story.json", "River Friends", "Mina", "Toto", "a river valley", characters=characters)
     target = create_story_illustration_plan(plan_path, tmp_path / "art-plan.json")
     result = json.loads(target.read_text(encoding="utf-8"))
     assert len(result["pages"]) == 18
