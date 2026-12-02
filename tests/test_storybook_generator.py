@@ -32,3 +32,16 @@ def test_storybook_generator_supports_all_age_bands(tmp_path, age_band):
 def test_storybook_generator_rejects_invalid_page_count(tmp_path):
     with pytest.raises(ValueError, match="at least 8"):
         create_storybook_plan(tmp_path / "bad.json", "Short", "Mina", "Toto", "the garden", page_count=7)
+
+
+def test_storybook_plan_preserves_structured_character_designs(tmp_path):
+    characters = [
+        {"name": "Mina", "species": "rabbit", "role": "protagonist", "personality": "curious"},
+        {"name": "Toto", "species": "tortoise", "role": "friend", "personality": "thoughtful"},
+    ]
+    target = create_storybook_plan(
+        tmp_path / "cast.json", "River Friends", "Mina", "Toto", "a river valley",
+        characters=characters,
+    )
+    plan = json.loads(target.read_text(encoding="utf-8"))
+    assert plan["characters"] == characters
