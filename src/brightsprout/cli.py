@@ -12,6 +12,7 @@ from brightsprout.production import ProductionError, build_pair, load_manifest
 from brightsprout.procedural_art import render_book_plan
 from brightsprout.story_planner import create_story_plan
 from brightsprout.quality import write_quality_report
+from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -46,6 +47,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="brightsprout")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("validate-spec")
+    plan_check = sub.add_parser("validate-plan", help="Validate a general-purpose children's book plan")
+    plan_check.add_argument("plan", type=Path)
     build = sub.add_parser("build-pair", help="Build matching A5 PDFs from a manifest")
     build.add_argument("manifest", type=Path)
     build.add_argument("--output", type=Path, default=Path("build"))
@@ -75,6 +78,10 @@ def main() -> None:
     try:
         if args.command == "validate-spec":
             raise SystemExit(validate_spec())
+        if args.command == "validate-plan":
+            plan = load_and_validate_book_plan(args.plan)
+            print(f"Book plan is valid: {plan['title']} ({plan['category']}, ages {plan['age_range']['min_age']}–{plan['age_range']['max_age']}, {len(plan['pages'])} pages)")
+            return
         if args.command == "create-story-plan":
             target = create_story_plan(args.output, args.title, args.hero, args.setting, args.age_band, args.pages)
             print(f"Created original story plan: {target}")
@@ -99,7 +106,7 @@ def main() -> None:
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
-    except (ProductionError, FalGenerationError, ValueError) as exc:
+    except (ProductionError, FalGenerationError, BookPlanError, ValueError) as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
 
 
