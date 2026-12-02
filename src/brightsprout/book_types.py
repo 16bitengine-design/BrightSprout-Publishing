@@ -1,0 +1,107 @@
+"""Flexible planning profiles for children's books across ages 0–13.
+
+This module deliberately separates book planning from the legacy paired
+colouring/activity production pipeline. Not every title needs 36 pages,
+colouring artwork, or a solution edition.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+AGE_MIN = 0
+AGE_MAX = 13
+
+BOOK_PROFILES: dict[str, dict[str, Any]] = {
+    "picture_book": {"label": "Picture book", "min_pages": 8, "illustration": "essential", "companion": "optional"},
+    "storybook": {"label": "Storybook", "min_pages": 8, "illustration": "recommended", "companion": "optional"},
+    "fairy_tale_folktale": {"label": "Fairy tale or folktale", "min_pages": 12, "illustration": "recommended", "companion": "optional"},
+    "early_learning": {"label": "Early-learning book", "min_pages": 8, "illustration": "recommended", "companion": "optional"},
+    "educational": {"label": "Educational book", "min_pages": 8, "illustration": "as_needed", "companion": "optional"},
+    "activity": {"label": "Activity book", "min_pages": 12, "illustration": "as_needed", "companion": "answers_recommended"},
+    "colouring": {"label": "Colouring book", "min_pages": 12, "illustration": "essential", "companion": "colour_reference_optional"},
+    "puzzle": {"label": "Puzzle and brain-games book", "min_pages": 12, "illustration": "as_needed", "companion": "answer_key_required"},
+    "beginner_reader": {"label": "Beginner reader", "min_pages": 8, "illustration": "recommended", "companion": "optional"},
+    "chapter_book": {"label": "Chapter book", "min_pages": 24, "illustration": "optional", "companion": "optional"},
+    "comic": {"label": "Comic or graphic story", "min_pages": 8, "illustration": "essential", "companion": "optional"},
+    "poetry_rhymes": {"label": "Poetry and rhymes", "min_pages": 8, "illustration": "recommended", "companion": "optional"},
+    "knowledge_reference": {"label": "Knowledge and reference", "min_pages": 12, "illustration": "as_needed", "companion": "optional"},
+    "stem_exploration": {"label": "STEM and experiments", "min_pages": 8, "illustration": "as_needed", "companion": "solutions_or_safety_notes"},
+    "life_skills": {"label": "Life skills and wellbeing", "min_pages": 8, "illustration": "recommended", "companion": "optional"},
+}
+
+AGE_BANDS = [
+    {"label": "Babies and toddlers", "min_age": 0, "max_age": 2},
+    {"label": "Preschool", "min_age": 3, "max_age": 5},
+    {"label": "Early primary", "min_age": 6, "max_age": 8},
+    {"label": "Middle primary", "min_age": 9, "max_age": 10},
+    {"label": "Older children", "min_age": 11, "max_age": 13},
+]
+
+
+class BookPlanError(ValueError):
+    """Raised when a general-purpose children's book plan is invalid."""
+
+
+def validate_book_plan(data: dict[str, Any]) -> None:
+    """Validate shared metadata without imposing one genre's page rules on all books."""
+    if data.get("schema_version") != 1:
+        raise BookPlanError("schema_version must be 1")
+    for field in ("book_id", "title"):
+        if not isinstance(data.get(field), str) or not data[field].strip():
+            raise BookPlanError(f"{field} is required")
+
+    category = data.get("category")
+    if category not in BOOK_PROFILES:
+        raise BookPlanError(f"Unsupported category: {category!r}")
+
+    age = data.get("age_range")
+    if not isinstance(age, dict):
+        raise BookPlanError("age_range must contain min_age and max_age")
+    minimum, maximum = age.get("min_age"), age.get("max_age")
+    if (not isinstance(minimum, int) or isinstance(minimum, bool)
+            or not isinstance(maximum, int) or isinstance(maximum, bool)
+            or minimum < AGE_MIN or maximum > AGE_MAX or minimum > maximum):
+        raise BookPlanError("age_range must be a valid range within ages 0–13")
+
+    pages = data.get("pages")
+    if not isinstance(pages, list) or not pages:
+        raise BookPlanError("At least one planned page is required")
+    page_ids = [page.get("page_id") for page in pages if isinstance(page, dict)]
+    if len(page_ids) != len(pages) or any(not isinstance(pid, str) or not pid.strip() for pid in page_ids):
+        raise BookPlanError("Every page must be an object with a non-empty page_id")
+    if len(page_ids) != len(set(page_ids)):
+        raise BookPlanError("page_id values must be unique")
+
+    minimum_pages = BOOK_PROFILES[category]["min_pages"]
+    requested_minimum = data.get("minimum_pages", minimum_pages)
+    if not isinstance(requested_minimum, int) or isinstance(requested_minimum, bool) or requested_minimum < 1:
+        raise BookPlanError("minimum_pages must be a positive integer")
+    required = max(minimum_pages, requested_minimum)
+    if len(pages) < required:
+        raise BookPlanError(
+            f"{category} plans need at least {required} pages under the selected profile; "
+            f"found {len(pages)}"
+        )
+
+    companion = data.get("companion_edition")
+    if companion is not None and not isinstance(companion, dict):
+        raise BookPlanError("companion_edition must be an object when supplied")
+    trim = data.get("trim_size", "A5")
+    if trim not in {"A4", "A5", "A6", "US_LETTER", "CUSTOM"}:
+        raise BookPlanError("trim_size must be A4, A5, A6, US_LETTER or CUSTOM")
+    if trim == "CUSTOM" and not isinstance(data.get("custom_trim_mm"), dict):
+        raise BookPlanError("CUSTOM trim_size requires custom_trim_mm")
+
+
+def load_and_validate_book_plan(path: str | Path) -> dict[str, Any]:
+    source = Path(path)
+    try:
+        data = json.loads(source.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise BookPlanError(f"Could not read book plan: {exc}") from exc
+    if not isinstance(data, dict):
+        raise BookPlanError("Book plan root must be a JSON object")
+    validate_book_plan(data)
+    return data
