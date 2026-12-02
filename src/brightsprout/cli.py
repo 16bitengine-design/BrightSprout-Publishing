@@ -17,6 +17,7 @@ from brightsprout.generators.puzzle_books import create_puzzle_book_plan
 from brightsprout.generators.story_illustrations import create_story_illustration_plan
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
+from brightsprout.layout_renderer import LayoutError, render_book_pdfs
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -92,6 +93,9 @@ def main() -> None:
     puzzlebook.add_argument("--pages", type=int, default=12)
     puzzlebook.add_argument("--puzzle-types", nargs="+", choices=["shape_pattern", "number_sequence", "odd_one_out", "simple_math", "logic_equation", "word_order"], default=None)
     puzzlebook.add_argument("--output", type=Path, default=Path("catalogue/brain-games.json"))
+    pdf = sub.add_parser("render-book-pdfs", help="Render general-purpose book plans as draft interior PDFs")
+    pdf.add_argument("plan", type=Path)
+    pdf.add_argument("--output", type=Path, default=Path("build/pdfs"))
     story_art = sub.add_parser("create-story-illustration-plan", help="Create page prompts and character reference sheets for a storybook plan")
     story_art.add_argument("plan", type=Path)
     story_art.add_argument("--output", type=Path, default=Path("build/story-illustration-plan.json"))
@@ -108,6 +112,12 @@ def main() -> None:
         if args.command == "validate-plan":
             plan = load_and_validate_book_plan(args.plan)
             print(f"Book plan is valid: {plan['title']} ({plan['category']}, ages {plan['age_range']['min_age']}–{plan['age_range']['max_age']}, {len(plan['pages'])} pages)")
+            return
+        if args.command == "render-book-pdfs":
+            outputs = render_book_pdfs(args.plan, args.output)
+            for output in outputs:
+                print(f"Created draft review PDF: {output}")
+            print("These PDFs are layout proofs; illustration and editorial approval are still required.")
             return
         if args.command == "create-story-illustration-plan":
             target = create_story_illustration_plan(args.plan, args.output)
@@ -147,7 +157,7 @@ def main() -> None:
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
-    except (ProductionError, BookPlanError, ValueError) as exc:
+    except (ProductionError, BookPlanError, LayoutError, ValueError) as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
 
 
