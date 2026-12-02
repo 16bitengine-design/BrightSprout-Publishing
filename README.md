@@ -64,7 +64,7 @@ A title is complete only when every output required by its category passes conte
 - `book_types.py`: age-range, category and page-profile registry.
 - `content_validation.py`: shared content safeguards, including the no-free-drawing rule for activity-style books.
 - Specialist generators: story, early learning, education, puzzles, comics, reference, poetry, STEM and life skills (being added incrementally).
-- Illustration providers: configurable fal.ai backend plus a local procedural fallback for testing.
+- Illustrations: provider-neutral prompt packages plus a local procedural renderer for testing; no external image-generation provider is currently configured.
 - Layout and export: category-specific page templates and PDF production; the existing paired A5 colouring pipeline remains one specialised route.
 - Quality control: age suitability, content accuracy, originality/provenance, activity answer verification and print preflight.
 
@@ -118,7 +118,7 @@ For storybooks, the storyboard must cover every required story beat with at leas
 brightsprout create-art-briefs path/to/book-plan.json --output build/illustration-briefs.json
 ```
 
-This is an instruction-generation stage, not an image renderer. The resulting JSON explicitly records `artwork_status: briefs_only_not_rendered`. The next integration must connect an approved image-generation backend, save generated assets with provenance, and run visual review gates before the PDFs can be treated as finished products.
+This is an instruction-generation stage, not an image renderer. The resulting JSON explicitly records `artwork_status: briefs_only_not_rendered`. A future image-generation backend must save generated assets with provenance and run visual review gates before the PDFs can be treated as finished products.
 
 
 ## Fully local procedural illustration renderer
@@ -161,41 +161,6 @@ brightsprout create-story-plan --title "The Clever Little Tortoise" --hero turtl
 The story planner is an original template-based first-draft engine, not a claim of literary perfection. It records story text and illustration notes on every page. The next creative milestone is connecting the plan to the fal.ai image-generation provider using the user's existing model endpoint, then implementing character-reference conditioning and visual quality gates. The exact fal.ai model ID will remain configurable and is intentionally not hard-coded until the user supplies it.
 
 
-## fal.ai illustration backend (configurable)
-
-BrightSprout now includes an optional fal.ai provider. The model endpoint is not hard-coded: supply the endpoint you already use when it is available. Credentials and endpoint IDs are runtime configuration, never source-code constants.
-
-Install the optional provider:
-
-```bash
-python -m pip install -e ".[fal]"
-```
-
-Set these environment variables locally or as GitHub Actions Secrets:
-
-- `FAL_KEY`: your fal.ai API key.
-- `FAL_MODEL_ID`: the exact model endpoint, such as the endpoint ID shown in your fal.ai dashboard.
-- `FAL_COLOR_ARGUMENTS_JSON`: JSON object matching the model's input schema. The `{prompt}` placeholder is replaced with the full-colour illustration prompt.
-- `FAL_LINE_ARGUMENTS_JSON`: JSON object matching the model's image-to-image input schema. It must contain the `{reference_image_url}` placeholder in the model's supported reference-image field, as well as `{prompt}`.
-
-Example only (the field names must match the selected model's actual schema):
-
-```bash
-FAL_COLOR_ARGUMENTS_JSON='{"prompt":"{prompt}","image_size":"portrait_4_3"}'
-FAL_LINE_ARGUMENTS_JSON='{"prompt":"{prompt}","image_url":"{reference_image_url}"}'
-```
-
-Generate artwork:
-
-```bash
-brightsprout generate-fal-art catalogue/book-plan.json --output generated
-```
-
-For each page, the provider generates a colour reference first, uploads it to fal.ai, and then asks the configured model to create the black-and-white coloring version using that reference. This is intended to improve composition and character matching; automated visual QA must still verify the result. The generated manifest is marked `generated_pending_quality_validation` and must pass `validate-book` before PDF assembly.
-
-The current adapter deliberately does not guess model-specific input field names. The model ID and both JSON argument templates must be configured for the exact model. Generation costs are incurred by fal.ai and should be monitored; the repository does not assume API usage is free.
-
-
 ## Artwork technical quality preflight
 
 Run objective image checks on a generated manifest before PDF assembly:
@@ -211,7 +176,7 @@ These are technical screening checks only. They cannot reliably detect incorrect
 
 ## General-purpose publishing architecture (new foundation)
 
-The general-purpose catalogue and validator have been added without removing the established colouring/activity workflow. New categories use category-specific page-count profiles and can declare companion editions only when useful. The next implementation stages are specialist content engines (story, educational, puzzle, comic, reference and early-learning), category-specific layout templates, and matching quality gates. The fal.ai provider remains an optional configurable illustration backend; its exact model endpoint is still supplied through runtime configuration.
+The general-purpose catalogue and validator have been added without removing the established colouring/activity workflow. New categories use category-specific page-count profiles and can declare companion editions only when useful. The next implementation stages are specialist content engines (story, educational, puzzle, comic, reference and early-learning), category-specific layout templates, and matching quality gates. No external image-generation provider is currently selected; future integrations should use a provider-neutral adapter contract.
 
 
 ## Activity-book interaction rule
