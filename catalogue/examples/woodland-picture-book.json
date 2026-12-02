@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "book_id": "woodland-friends-picture-book",
+  "title": "Woodland Friends Say Hello",
+  "category": "picture_book",
+  "age_range": {
+    "min_age": 3,
+    "max_age": 5
+  },
+  "reading_level": "read_aloud_early_vocabulary",
+  "trim_size": "A5",
+  "minimum_pages": 8,
+  "companion_edition": null,
+  "pages": [
+    {
+      "page_id": "p01",
+      "content": "Meet Nala, a gentle young elephant in a bright woodland.",
+      "illustration_brief": "Meet Nala, a gentle young elephant in a bright woodland."
+    },
+    {
+      "page_id": "p02",
+      "content": "Nala hears birds singing in the trees.",
+      "illustration_brief": "Nala hears birds singing in the trees."
+    },
+    {
+      "page_id": "p03",
+      "content": "She meets Zizi the zebra beside a clear stream.",
+      "illustration_brief": "She meets Zizi the zebra beside a clear stream."
+    },
+    {
+      "page_id": "p04",
+      "content": "Tamu the giraffe waves from above the tall grass.",
+      "illustration_brief": "Tamu the giraffe waves from above the tall grass."
+    },
+    {
+      "page_id": "p05",
+      "content": "Kito the rabbit brings everyone a colourful flower.",
+      "illustration_brief": "Kito the rabbit brings everyone a colourful flower."
+    },
+    {
+      "page_id": "p06",
+      "content": "The friends explore a shady path together.",
+      "illustration_brief": "The friends explore a shady path together."
+    },
+    {
+      "page_id": "p07",
+      "content": "They share a picnic beneath a wide tree.",
+      "illustration_brief": "They share a picnic beneath a wide tree."
+    },
+    {
+      "page_id": "p08",
+      "content": "The friends say goodbye and promise to meet again.",
+      "illustration_brief": "The friends say goodbye and promise to meet again."
+    }
+  ]
+}
