@@ -20,6 +20,7 @@ The category registry and shared plan validator are in `src/brightsprout/book_ty
 
 ```bash
 brightsprout validate-plan catalogue/my-book-plan.json
+brightsprout render-book-pdfs catalogue/my-book-plan.json --output build/pdfs
 ```
 
 The validator enforces the 0–13 audience boundary, supported categories, unique page IDs and category-specific minimum page profiles. It does not claim to judge literary quality, factual correctness or illustration quality; specialist quality gates are required for those.
@@ -65,12 +66,12 @@ A title is complete only when every output required by its category passes conte
 - `content_validation.py`: shared content safeguards, including the no-free-drawing rule for activity-style books.
 - Specialist generators: story, early learning, education, puzzles, comics, reference, poetry, STEM and life skills (being added incrementally).
 - Illustrations: provider-neutral prompt packages plus a local procedural renderer for testing; no external image-generation provider is currently configured.
-- Layout and export: category-specific page templates and PDF production; the existing paired A5 colouring pipeline remains one specialised route.
+- Layout and export: a general-purpose draft PDF renderer now supports storybooks, maths workbooks and puzzle books, including matching answer-key PDFs. The existing paired A5 colouring pipeline remains a separate specialised route.
 - Quality control: age suitability, content accuracy, originality/provenance, activity answer verification and print preflight.
 
 ## Development status
 
-This repository currently contains the project specification and initial automation foundation. The illustration-generation and PDF-production engines are planned implementation stages; no completed book should be claimed until real PDFs have been generated and validated.
+This repository currently contains the project specification and initial automation foundation. The provider-neutral illustration workflow currently creates prompt packages, not final artwork. The general-purpose PDF renderer produces review proofs for storybooks, maths workbooks and puzzle books; story illustrations are explicitly marked as placeholders. No title should be treated as commercially complete until final artwork, editorial review and print preflight have passed.
 
 ## Run checks locally
 
