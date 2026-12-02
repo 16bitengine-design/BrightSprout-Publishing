@@ -52,6 +52,7 @@ def create_storybook_plan(
     setting: str,
     age_band: str = "6-8",
     page_count: int = 18,
+    characters: list[dict[str, Any]] | None = None,
 ) -> Path:
     """Create a general-purpose storybook plan with age metadata and a complete arc."""
     for field, value in (("title", title), ("hero", hero), ("friend", friend), ("setting", setting)):
@@ -84,6 +85,7 @@ def create_storybook_plan(
         "category": "storybook",
         "age_range": {"min_age": low, "max_age": high},
         "trim_size": "A5",
+        "characters": characters or [],
         "pages": pages,
         "companion_edition": None,
         "production_status": "draft_requires_editorial_and_illustration_quality_checks",
