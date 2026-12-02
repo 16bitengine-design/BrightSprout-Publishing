@@ -154,6 +154,61 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                 content += "   ".join(str(option) for option in options)
             cursor = _paragraph(pdf, content, margin, cursor, content_width,
                                 body_style, cursor - bottom)
+    elif plan.get("category") == "early_learning":
+        cursor = _paragraph(pdf, page.get("heading", "Let's learn!"), margin, cursor,
+                            content_width, section_style, cursor - bottom)
+        if page.get("instruction"):
+            cursor = _paragraph(pdf, page["instruction"], margin, cursor,
+                                content_width, body_style, cursor - bottom)
+        options = page.get("options", [])
+        for option_index, option in enumerate(options, start=1):
+            cursor = _paragraph(pdf, f"{option_index}.  {option}",
+                                margin + 4 * mm, cursor, content_width - 4 * mm,
+                                body_style, cursor - bottom)
+        if page.get("child_action"):
+            cursor = _paragraph(pdf, "Choose one answer.", margin, cursor,
+                                content_width, small_style, cursor - bottom)
+    elif plan.get("category") == "knowledge_reference":
+        cursor = _paragraph(pdf, page.get("heading", "Explore"), margin, cursor,
+                            content_width, section_style, cursor - bottom)
+        for key, label in (("fact", "Did you know?"), ("why_it_matters", "Remember"), ("explore", "Explore safely")):
+            if page.get(key):
+                cursor = _paragraph(pdf, label, margin, cursor, content_width,
+                                    section_style, cursor - bottom)
+                cursor = _paragraph(pdf, page[key], margin, cursor, content_width,
+                                    body_style, cursor - bottom)
+    elif plan.get("category") == "stem_exploration":
+        cursor = _paragraph(pdf, page.get("heading", "Explore"), margin, cursor,
+                            content_width, section_style, cursor - bottom)
+        for key, label in (("materials", "Materials"), ("equipment", "Equipment"), ("method", "What to do"), ("safety", "Safety first"), ("reflect", "Think about it")):
+            if page.get(key):
+                cursor = _paragraph(pdf, label, margin, cursor, content_width,
+                                    section_style, cursor - bottom)
+                cursor = _paragraph(pdf, page[key], margin, cursor, content_width,
+                                    body_style, cursor - bottom)
+    elif plan.get("category") == "comic":
+        cursor = _paragraph(pdf, page.get("heading", "Comic scene"), margin, cursor,
+                            content_width, section_style, cursor - bottom)
+        panels = page.get("panels", [])
+        if panels:
+            gap = 5 * mm
+            panel_height = min(72 * mm, max(38 * mm, (cursor - bottom - gap) / len(panels)))
+            for panel in panels:
+                if cursor - panel_height < bottom:
+                    raise LayoutError(f"{page.get('page_id')}: comic panels do not fit")
+                pdf.setFillColor(colors.HexColor("#F1F5F8"))
+                pdf.roundRect(margin, cursor - panel_height, content_width, panel_height, 4, fill=1, stroke=0)
+                inner = cursor - 6 * mm
+                inner = _paragraph(pdf, f"PANEL {panel.get('panel_number', '')} — ART PLACEHOLDER",
+                                   margin + 5 * mm, inner, content_width - 10 * mm,
+                                   small_style, panel_height - 10 * mm)
+                inner = _paragraph(pdf, panel.get("visual", ""), margin + 5 * mm, inner,
+                                   content_width - 10 * mm, small_style, inner - (cursor - panel_height) - 3 * mm)
+                if panel.get("dialogue"):
+                    _paragraph(pdf, f"{panel.get('character', 'Character')}: {panel['dialogue']}",
+                               margin + 5 * mm, inner, content_width - 10 * mm,
+                               body_style, inner - (cursor - panel_height) - 3 * mm)
+                cursor -= panel_height + gap
     else:
         for key in ("heading", "text", "page_text", "content", "activity"):
             value = page.get(key)
