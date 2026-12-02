@@ -191,8 +191,8 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                             content_width, section_style, cursor - bottom)
         panels = page.get("panels", [])
         if panels:
-            gap = 5 * mm
-            panel_height = min(72 * mm, max(38 * mm, (cursor - bottom - gap) / len(panels)))
+            gap = 3 * mm
+            panel_height = min(58 * mm, max(30 * mm, (cursor - bottom - gap) / len(panels)))
             for panel in panels:
                 if cursor - panel_height < bottom:
                     raise LayoutError(f"{page.get('page_id')}: comic panels do not fit")
