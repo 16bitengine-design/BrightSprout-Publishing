@@ -138,7 +138,7 @@ def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
     age = plan["age_range"]
     pdf.setFillColor(palette["ink"])
     pdf.setFont("Helvetica-Bold", 8)
-    pdf.drawString(margin, 10 * mm, f"AGES {age['min_age']}–{age['max_age']}")
+    pdf.drawString(margin, 10 * mm, f"AGES {age['min_age']}-{age['max_age']}")
     pdf.setFont("Helvetica", 7)
     pdf.drawRightString(width - margin, 10 * mm, plan["category"].replace("_", " ").upper())
     pdf.showPage()
