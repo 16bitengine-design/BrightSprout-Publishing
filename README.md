@@ -57,16 +57,16 @@ These are planning targets for standard books, not confirmed printer quotations:
 
 ## Quality comes before volume
 
-A title is complete only when both editions pass content, artwork, matching, and PDF preflight checks. The system must not count incomplete or failed titles as finished. Storybooks must cover the complete tale, not just reach a page-count threshold. The system should avoid duplicate concepts and illustrations, respect copyright and licensing, and keep a record of source/provenance for generated assets.
+A title is complete only when every output required by its category passes content, artwork, answer-key (where applicable), and PDF preflight checks. Companion editions are optional and category-specific; the system must not count incomplete or failed titles as finished. Storybooks must cover the complete tale, not just reach a page-count threshold. The system should avoid duplicate concepts and illustrations, respect copyright and licensing, and keep a record of source/provenance for generated assets.
 
-## Planned architecture
+## Production architecture
 
-- `engine/`: topic planning, page composition, solution pairing, PDF export.
-- `catalogue/`: topic pools and approved book plans.
-- `templates/`: reusable page and cover layouts.
-- `quality_control/`: validation and preflight checks.
-- `production/`: manifests and job state.
-- `completed_books/`: generated original and solution PDFs, plus metadata.
+- `book_types.py`: age-range, category and page-profile registry.
+- `content_validation.py`: shared content safeguards, including the no-free-drawing rule for activity-style books.
+- Specialist generators: story, early learning, education, puzzles, comics, reference, poetry, STEM and life skills (being added incrementally).
+- Illustration providers: configurable fal.ai backend plus a local procedural fallback for testing.
+- Layout and export: category-specific page templates and PDF production; the existing paired A5 colouring pipeline remains one specialised route.
+- Quality control: age suitability, content accuracy, originality/provenance, activity answer verification and print preflight.
 
 ## Development status
 
@@ -212,3 +212,12 @@ These are technical screening checks only. They cannot reliably detect incorrect
 ## General-purpose publishing architecture (new foundation)
 
 The general-purpose catalogue and validator have been added without removing the established colouring/activity workflow. New categories use category-specific page-count profiles and can declare companion editions only when useful. The next implementation stages are specialist content engines (story, educational, puzzle, comic, reference and early-learning), category-specific layout templates, and matching quality gates. The fal.ai provider remains an optional configurable illustration backend; its exact model endpoint is still supplied through runtime configuration.
+
+
+## Activity-book interaction rule
+
+Children are not asked to create their own drawings in BrightSprout activity, puzzle or colouring plans. Activity prompts should use supplied illustrations and structured interactions such as colouring, circling, ticking, counting, matching, mazes, word searches, observation and answering questions. The plan validator rejects explicit free-drawing instructions. Colouring a supplied picture is allowed.
+
+## Category-specific production
+
+The general-purpose plan validator does not impose the 36-page A5 paired-edition format on every genre. It uses a minimum page profile for each category, enforces the 0–13 age boundary, and requires an answer-key companion for puzzle books. Storybooks, picture books, comics, poetry and reference books can use their own lengths, layouts and illustration densities. The older `validate-book` / `build-pair` commands remain specialised for the paired colouring/activity production manifest.
