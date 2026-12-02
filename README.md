@@ -1,8 +1,32 @@
 # BrightSprout Publishing
 
-An automated production system for original children's coloring and activity books, with a matching solution edition for every title. Sales, printing, and distribution are handled offline.
+An autonomous, general-purpose children's publishing studio for original books across fiction, education, activities, puzzles, reference, comics, poetry and more, for children aged 0–13. Colouring books remain one supported category. Sales, printing and distribution are handled offline.
 
-## Product standards
+## Publishing scope
+
+BrightSprout supports multiple book families rather than forcing every title into a colouring-book template:
+
+- Picture books, storybooks, fairy tales and folktales.
+- Early-learning, educational and beginner-reader books.
+- Activity, colouring, puzzle and brain-games books.
+- Chapter books, comics, poetry and rhymes.
+- Knowledge/reference, STEM/experiment and life-skills books.
+
+The intended audience is ages 0–13. Each title must declare an age range, reading level and category. Page count, trim size, illustration density and companion editions are selected for the specific product rather than imposed universally.
+
+## General-purpose book planning
+
+The category registry and shared plan validator are in `src/brightsprout/book_types.py`. Create a JSON plan with `schema_version`, `book_id`, `title`, `category`, `age_range`, and a unique-ID `pages` array, then run:
+
+```bash
+brightsprout validate-plan catalogue/my-book-plan.json
+```
+
+The validator enforces the 0–13 audience boundary, supported categories, unique page IDs and category-specific minimum page profiles. It does not claim to judge literary quality, factual correctness or illustration quality; specialist quality gates are required for those.
+
+## Established colouring/activity product standards
+
+The following requirements remain the defaults for the existing paired colouring/activity pipeline. They are not universal requirements for picture books, chapter books, comics, poetry or reference books.
 
 - Standard trim: A5 (148 × 210 mm).
 - Standard interior: at least 36 pages; covers are separate.
@@ -11,14 +35,14 @@ An automated production system for original children's coloring and activity boo
 - Both editions share the same page numbering, trim size, and layout.
 - Print-ready PDF output and repeatable quality checks are required.
 
-## Premium fairy-tale and folktale books
+## Premium fairy-tale and folktale colouring books
 
-Fairy-tale and folktale coloring books are a separate premium product category, not standard-length coloring books.
+When a fairy tale or folktale is produced specifically as a paired colouring product, it is a separate premium category, not a standard-length colouring book.
 
 - They must contain at least 36 interior pages.
 - The page count must increase whenever necessary to tell and illustrate the complete tale.
 - The story must retain its beginning, main characters, important events, turning point/climax, and satisfying resolution. Story events must not be omitted or squeezed together merely to hit a page target.
-- Every story coloring edition must have a matching full-colour solution edition with the same number of interior pages and matching page numbers.
+- Every story colouring edition must have a matching full-colour solution edition with the same number of interior pages and matching page numbers. Ordinary storybooks and picture books do not automatically require a solution edition.
 - Premium pricing must be higher than the standard-book price. The price should reflect the final page count, illustration workload, and verified printing cost; it must not be forced into the standard-book price targets.
 
 ## Commercial planning targets
@@ -65,7 +89,7 @@ Never commit API keys, passwords, access tokens, private customer data, or other
 
 The first production-engine milestone is now in `src/brightsprout/production.py`:
 
-- Validates versioned JSON book manifests, unique page IDs, at least 36 interior pages, and the presence of both original and solution artwork for every page.
+- Validates versioned JSON manifests for the paired colouring/activity production profile, including unique page IDs, at least 36 interior pages, and the presence of both original and solution artwork for every page.
 - For fairy-tale and folktale books, requires all five story-structure checkpoints and premium original/solution prices above the standard planning prices (UGX 8,000 and UGX 10,000).
 - Builds two separate A5 interior PDFs from the same ordered page manifest, preserving page-for-page pairing and page numbers.
 - Reopens both PDFs for page-count and A5-dimension preflight checks.
@@ -183,3 +207,8 @@ brightsprout quality-report generated/book-generated-manifest.json --output buil
 The report checks minimum image dimensions, preferred A5 300-DPI dimensions, visible colour in solution art, grayscale colouring art, white/open background area, visible line presence, heavy dark coverage and excessive grey shading. It records page-level failures and warnings.
 
 These are technical screening checks only. They cannot reliably detect incorrect anatomy, awkward expressions, story mismatch, character identity drift or whether an illustration is commercially attractive. Those still require stronger vision-based evaluation and a visual review of the first model-specific prototype. A technical pass must never be presented as proof of artistic quality.
+
+
+## General-purpose publishing architecture (new foundation)
+
+The general-purpose catalogue and validator have been added without removing the established colouring/activity workflow. New categories use category-specific page-count profiles and can declare companion editions only when useful. The next implementation stages are specialist content engines (story, educational, puzzle, comic, reference and early-learning), category-specific layout templates, and matching quality gates. The fal.ai provider remains an optional configurable illustration backend; its exact model endpoint is still supplied through runtime configuration.
