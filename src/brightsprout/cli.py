@@ -19,6 +19,7 @@ from brightsprout.generators.story_illustrations import create_story_illustratio
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
 from brightsprout.layout_renderer import LayoutError, render_book_pdfs
+from brightsprout.design_system import render_cover_pdf
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -114,6 +115,9 @@ def main() -> None:
     comic.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
     comic.add_argument("--pages", type=int, default=8)
     comic.add_argument("--output", type=Path, default=Path("catalogue/comic-plan.json"))
+    cover = sub.add_parser("render-book-cover", help="Create a themed front-cover design proof")
+    cover.add_argument("plan", type=Path)
+    cover.add_argument("--output", type=Path, default=Path("build/cover-proof.pdf"))
     pdf = sub.add_parser("render-book-pdfs", help="Render general-purpose book plans as draft interior PDFs")
     pdf.add_argument("plan", type=Path)
     pdf.add_argument("--output", type=Path, default=Path("build/pdfs"))
@@ -149,6 +153,11 @@ def main() -> None:
         if args.command == "create-comic-plan":
             target = create_comic_plan(args.output, args.title, args.age_band, args.pages)
             print(f"Created comic script plan (art not rendered): {target}")
+            return
+        if args.command == "render-book-cover":
+            target = render_cover_pdf(args.plan, args.output)
+            print(f"Created cover design proof: {target}")
+            print("The artwork area is a placeholder; this is not a print-ready full-wrap cover.")
             return
         if args.command == "render-book-pdfs":
             outputs = render_book_pdfs(args.plan, args.output)
