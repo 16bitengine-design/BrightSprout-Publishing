@@ -32,6 +32,8 @@ def validate_spec() -> int:
         "solution edition required": defaults.get("pairing", {}).get("required") is True,
         "matching page numbering": defaults.get("pairing", {}).get("identical_page_numbering") is True,
         "premium storybook category": spec.get("book_types", {}).get("fairy_tale_or_folktale", {}).get("premium_pricing_required") is True,
+        "general audience ages 0–13": spec.get("catalogue", {}).get("audience_age_min") == 0 and spec.get("catalogue", {}).get("audience_age_max") == 13,
+        "multiple supported book categories": len(spec.get("catalogue", {}).get("book_categories", [])) >= 12,
     }
     for name, passed in checks.items():
         print(f"[{'PASS' if passed else 'FAIL'}] {name}")
