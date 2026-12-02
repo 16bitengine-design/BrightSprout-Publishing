@@ -14,6 +14,7 @@ from brightsprout.story_planner import create_story_plan
 from brightsprout.generators.storybooks import create_storybook_plan
 from brightsprout.generators.math_workbooks import create_math_workbook_plan
 from brightsprout.generators.puzzle_books import create_puzzle_book_plan
+from brightsprout.generators.specialty_books import (create_early_learning_plan, create_reference_book_plan, create_stem_plan, create_comic_plan)
 from brightsprout.generators.story_illustrations import create_story_illustration_plan
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
@@ -93,6 +94,26 @@ def main() -> None:
     puzzlebook.add_argument("--pages", type=int, default=12)
     puzzlebook.add_argument("--puzzle-types", nargs="+", choices=["shape_pattern", "number_sequence", "odd_one_out", "simple_math", "logic_equation", "word_order"], default=None)
     puzzlebook.add_argument("--output", type=Path, default=Path("catalogue/brain-games.json"))
+    early = sub.add_parser("create-early-learning-plan", help="Create an age-banded early-learning book with an answer guide")
+    early.add_argument("--title", default="Little Learners: Letters and Numbers")
+    early.add_argument("--age-band", default="3-5", choices=["3-5", "6-8"])
+    early.add_argument("--pages", type=int, default=8)
+    early.add_argument("--output", type=Path, default=Path("catalogue/early-learning.json"))
+    reference = sub.add_parser("create-reference-book-plan", help="Create a knowledge and reference book draft")
+    reference.add_argument("--title", default="Discover Our World")
+    reference.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    reference.add_argument("--pages", type=int, default=12)
+    reference.add_argument("--output", type=Path, default=Path("catalogue/reference-book.json"))
+    stem = sub.add_parser("create-stem-plan", help="Create a supervised, safety-reviewed STEM exploration draft")
+    stem.add_argument("--title", default="Curious Minds: Safe STEM Explorations")
+    stem.add_argument("--age-band", default="6-8", choices=["6-8", "9-10", "11-13"])
+    stem.add_argument("--pages", type=int, default=8)
+    stem.add_argument("--output", type=Path, default=Path("catalogue/stem-explorations.json"))
+    comic = sub.add_parser("create-comic-plan", help="Create a panel-by-panel comic script with art placeholders")
+    comic.add_argument("--title", default="Maya and Kito: The Garden Mystery")
+    comic.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    comic.add_argument("--pages", type=int, default=8)
+    comic.add_argument("--output", type=Path, default=Path("catalogue/comic-plan.json"))
     pdf = sub.add_parser("render-book-pdfs", help="Render general-purpose book plans as draft interior PDFs")
     pdf.add_argument("plan", type=Path)
     pdf.add_argument("--output", type=Path, default=Path("build/pdfs"))
@@ -112,6 +133,22 @@ def main() -> None:
         if args.command == "validate-plan":
             plan = load_and_validate_book_plan(args.plan)
             print(f"Book plan is valid: {plan['title']} ({plan['category']}, ages {plan['age_range']['min_age']}–{plan['age_range']['max_age']}, {len(plan['pages'])} pages)")
+            return
+        if args.command == "create-early-learning-plan":
+            target = create_early_learning_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created early-learning plan and answer guide: {target}")
+            return
+        if args.command == "create-reference-book-plan":
+            target = create_reference_book_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created knowledge/reference plan (fact-checking required): {target}")
+            return
+        if args.command == "create-stem-plan":
+            target = create_stem_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created supervised STEM exploration plan: {target}")
+            return
+        if args.command == "create-comic-plan":
+            target = create_comic_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created comic script plan (art not rendered): {target}")
             return
         if args.command == "render-book-pdfs":
             outputs = render_book_pdfs(args.plan, args.output)
