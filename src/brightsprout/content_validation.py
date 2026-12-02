@@ -15,9 +15,9 @@ _TEXT_FIELDS = (
     "body", "question", "description",
 )
 _FREE_DRAWING_PATTERNS = (
-    re.compile(r"\\b(?:draw|sketch|illustrate)\\b", re.IGNORECASE),
-    re.compile(r"\\bmake\\s+(?:your|their|a)\\s+(?:own\\s+)?(?:picture|drawing|illustration)\\b", re.IGNORECASE),
-    re.compile(r"\\bcreate\\s+(?:your|their)\\s+(?:own\\s+)?(?:picture|drawing|illustration)\\b", re.IGNORECASE),
+    re.compile(r"\b(?:draw|sketch|illustrate)\b", re.IGNORECASE),
+    re.compile(r"\bmake\s+(?:your|their|a)\s+(?:own\s+)?(?:picture|drawing|illustration)\b", re.IGNORECASE),
+    re.compile(r"\bcreate\s+(?:your|their)\s+(?:own\s+)?(?:picture|drawing|illustration)\b", re.IGNORECASE),
 )
 
 
