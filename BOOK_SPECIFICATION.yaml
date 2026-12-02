@@ -1,8 +1,38 @@
 project:
   name: BrightSprout Publishing
-  purpose: Automated production of original children's coloring and activity books with matching solution editions
+  purpose: Autonomous production of original books across multiple children's genres and educational categories for ages 0–13
   distribution: offline
 
+catalogue:
+  audience_age_min: 0
+  audience_age_max: 13
+  book_categories:
+    - picture_book
+    - storybook
+    - fairy_tale_folktale
+    - early_learning
+    - educational
+    - activity
+    - colouring
+    - puzzle
+    - beginner_reader
+    - chapter_book
+    - comic
+    - poetry_rhymes
+    - knowledge_reference
+    - stem_exploration
+    - life_skills
+  age_bands:
+    - { name: babies_and_toddlers, min_age: 0, max_age: 2 }
+    - { name: preschool, min_age: 3, max_age: 5 }
+    - { name: early_primary, min_age: 6, max_age: 8 }
+    - { name: middle_primary, min_age: 9, max_age: 10 }
+    - { name: older_children, min_age: 11, max_age: 13 }
+  page_count_policy: category_specific_not_universal
+  companion_editions: optional_and_category_specific
+
+# These defaults remain the established colouring/activity product profile;
+# they are not universal requirements for every BrightSprout title.
 defaults:
   trim_size:
     name: A5
@@ -50,6 +80,8 @@ book_types:
     solution_page_count_must_match_original: true
 
 audiences:
+  - age_range: "0-2"
+    complexity: sensory_simple_first_words
   - age_range: "2-3"
     complexity: very_simple
   - age_range: "3-5"
@@ -60,6 +92,8 @@ audiences:
     complexity: detailed
   - age_range: "9-12"
     complexity: advanced
+  - age_range: "11-13"
+    complexity: age_appropriate_independent_reading_and_complex_tasks
 
 quality_gates:
   - original_artwork_is_original_or_properly_licensed
