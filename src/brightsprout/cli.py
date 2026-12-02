@@ -12,6 +12,7 @@ from brightsprout.production import ProductionError, build_pair, load_manifest
 from brightsprout.procedural_art import render_book_plan
 from brightsprout.story_planner import create_story_plan
 from brightsprout.generators.storybooks import create_storybook_plan
+from brightsprout.generators.math_workbooks import create_math_workbook_plan
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
 
@@ -76,6 +77,12 @@ def main() -> None:
     storybook.add_argument("--age-band", default="6-8", choices=["0-2", "3-5", "6-8", "9-10", "11-13"])
     storybook.add_argument("--pages", type=int, default=18)
     storybook.add_argument("--output", type=Path, default=Path("catalogue/storybook-plan.json"))
+    mathbook = sub.add_parser("create-math-workbook-plan", help="Create an age-banded maths workbook with a verified answer key")
+    mathbook.add_argument("--title", default="Maths Skills Builder")
+    mathbook.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    mathbook.add_argument("--pages", type=int, default=8)
+    mathbook.add_argument("--operations", nargs="+", choices=["addition", "subtraction", "multiplication", "division"], default=None)
+    mathbook.add_argument("--output", type=Path, default=Path("catalogue/maths-skills-builder.json"))
     fal_art = sub.add_parser("generate-fal-art", help="Generate paired illustrations using a configured fal.ai model")
     fal_art.add_argument("plan", type=Path)
     fal_art.add_argument("--output", type=Path, default=Path("generated"))
@@ -93,6 +100,10 @@ def main() -> None:
         if args.command == "validate-plan":
             plan = load_and_validate_book_plan(args.plan)
             print(f"Book plan is valid: {plan['title']} ({plan['category']}, ages {plan['age_range']['min_age']}–{plan['age_range']['max_age']}, {len(plan['pages'])} pages)")
+            return
+        if args.command == "create-math-workbook-plan":
+            target = create_math_workbook_plan(args.output, args.title, args.age_band, args.pages, args.operations)
+            print(f"Created mathematics workbook plan with computed answer key: {target}")
             return
         if args.command == "create-storybook-plan":
             target = create_storybook_plan(args.output, args.title, args.hero, args.friend, args.setting, args.age_band, args.pages)
