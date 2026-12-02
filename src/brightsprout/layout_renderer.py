@@ -128,7 +128,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                 raise LayoutError(f"{page.get('page_id')}: not enough room for the illustration brief")
             pdf.setFillColor(colors.HexColor("#F1F5F8"))
             pdf.roundRect(margin, cursor - box_height, content_width, box_height, 5, fill=1, stroke=0)
-            cursor = _paragraph(pdf, "ILLUSTRATION PLACEHOLDER — NOT FINAL ARTWORK",
+            cursor = _paragraph(pdf, "ILLUSTRATION PLACEHOLDER (NOT FINAL)",
                                 margin + 8 * mm, cursor - 7 * mm, content_width - 16 * mm,
                                 section_style, box_height - 10 * mm)
             _paragraph(pdf, scene, margin + 8 * mm, cursor - 2 * mm,
