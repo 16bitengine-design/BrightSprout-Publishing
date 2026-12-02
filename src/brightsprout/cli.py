@@ -11,6 +11,7 @@ from brightsprout.fal_provider import FalGenerationError, generate_book_art
 from brightsprout.production import ProductionError, build_pair, load_manifest
 from brightsprout.procedural_art import render_book_plan
 from brightsprout.story_planner import create_story_plan
+from brightsprout.generators.storybooks import create_storybook_plan
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
 
@@ -67,6 +68,14 @@ def main() -> None:
     story.add_argument("--age-band", default="5-7", choices=["2-3", "3-5", "5-7", "7-9", "9-12"])
     story.add_argument("--pages", type=int, default=38)
     story.add_argument("--output", type=Path, default=Path("catalogue/the-little-rivers-big-journey.json"))
+    storybook = sub.add_parser("create-storybook-plan", help="Create a general-purpose storybook plan for ages 0–13")
+    storybook.add_argument("--title", required=True)
+    storybook.add_argument("--hero", required=True)
+    storybook.add_argument("--friend", required=True)
+    storybook.add_argument("--setting", required=True)
+    storybook.add_argument("--age-band", default="6-8", choices=["0-2", "3-5", "6-8", "9-10", "11-13"])
+    storybook.add_argument("--pages", type=int, default=18)
+    storybook.add_argument("--output", type=Path, default=Path("catalogue/storybook-plan.json"))
     fal_art = sub.add_parser("generate-fal-art", help="Generate paired illustrations using a configured fal.ai model")
     fal_art.add_argument("plan", type=Path)
     fal_art.add_argument("--output", type=Path, default=Path("generated"))
@@ -84,6 +93,10 @@ def main() -> None:
         if args.command == "validate-plan":
             plan = load_and_validate_book_plan(args.plan)
             print(f"Book plan is valid: {plan['title']} ({plan['category']}, ages {plan['age_range']['min_age']}–{plan['age_range']['max_age']}, {len(plan['pages'])} pages)")
+            return
+        if args.command == "create-storybook-plan":
+            target = create_storybook_plan(args.output, args.title, args.hero, args.friend, args.setting, args.age_band, args.pages)
+            print(f"Created general-purpose storybook plan: {target}")
             return
         if args.command == "create-story-plan":
             target = create_story_plan(args.output, args.title, args.hero, args.setting, args.age_band, args.pages)
