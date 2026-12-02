@@ -41,13 +41,14 @@ jobs:
         run: |
           brightsprout create-early-learning-plan --title "CI Little Learners" --age-band 3-5 --pages 8 --output /tmp/brightsprout-ci-early.json
           brightsprout render-book-pdfs /tmp/brightsprout-ci-early.json --output /tmp/brightsprout-ci-specialty-pdfs
+          brightsprout render-book-cover /tmp/brightsprout-ci-early.json --output /tmp/brightsprout-ci-specialty-pdfs/ci-early-cover.pdf
           brightsprout create-reference-book-plan --title "CI Discover Our World" --age-band 6-8 --pages 12 --output /tmp/brightsprout-ci-reference.json
           brightsprout render-book-pdfs /tmp/brightsprout-ci-reference.json --output /tmp/brightsprout-ci-specialty-pdfs
           brightsprout create-stem-plan --title "CI Curious Minds" --age-band 6-8 --pages 8 --output /tmp/brightsprout-ci-stem.json
           brightsprout render-book-pdfs /tmp/brightsprout-ci-stem.json --output /tmp/brightsprout-ci-specialty-pdfs
           brightsprout create-comic-plan --title "CI Garden Mystery" --age-band 6-8 --pages 8 --output /tmp/brightsprout-ci-comic.json
           brightsprout render-book-pdfs /tmp/brightsprout-ci-comic.json --output /tmp/brightsprout-ci-specialty-pdfs
-          python -c "from pathlib import Path; from pypdf import PdfReader; files=list(Path('/tmp/brightsprout-ci-specialty-pdfs').glob('*.pdf')); assert len(files) == 5, files; assert all(len(PdfReader(str(p)).pages) > 0 for p in files)"
+          python -c "from pathlib import Path; from pypdf import PdfReader; files=list(Path('/tmp/brightsprout-ci-specialty-pdfs').glob('*.pdf')); assert len(files) == 6, files; assert all(len(PdfReader(str(p)).pages) > 0 for p in files)"
       - name: Generate storybook, maths and puzzle draft PDFs
         run: |
           brightsprout create-storybook-plan --title "CI River Friends" --hero "Mina" --friend "Toto" --setting "a river valley" --age-band 6-8 --pages 18 --output /tmp/brightsprout-ci-story.json
