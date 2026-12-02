@@ -27,3 +27,7 @@ jobs:
         run: brightsprout validate-spec
       - name: Validate general-purpose picture-book example
         run: brightsprout validate-plan catalogue/examples/woodland-picture-book.json
+      - name: Generate and validate an arithmetic workbook example
+        run: |
+          brightsprout create-math-workbook-plan --title "CI Maths Workbook" --age-band 9-10 --pages 8 --output /tmp/brightsprout-ci-maths.json
+          brightsprout validate-plan /tmp/brightsprout-ci-maths.json
