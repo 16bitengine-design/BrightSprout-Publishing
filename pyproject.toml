@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "brightsprout-publishing"
 version = "0.2.0"
-description = "Automated production tools for children's coloring and activity books"
+description = "General-purpose automated publishing tools for original children's books ages 0–13"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["PyYAML>=6.0", "Pillow>=10.0", "reportlab>=4.0", "pypdf>=5.0"]
