@@ -187,3 +187,16 @@ Children are not asked to create their own drawings in BrightSprout activity, pu
 ## Category-specific production
 
 The general-purpose plan validator does not impose the 36-page A5 paired-edition format on every genre. It uses a minimum page profile for each category, enforces the 0–13 age boundary, and requires an answer-key companion for puzzle books. Storybooks, picture books, comics, poetry and reference books can use their own lengths, layouts and illustration densities. The older `validate-book` / `build-pair` commands remain specialised for the paired colouring/activity production manifest.
+
+
+## Visual design system and cover proofs
+
+BrightSprout now has four reusable visual themes: Bright Sprout, Ocean, Woodland and Cosmic. Interior PDFs use the selected `design_theme` and adapt typography to the declared age range. If no theme is selected, the Bright Sprout theme is used.
+
+A front-cover design proof can be created from any validated general-purpose book plan:
+
+```bash
+brightsprout render-book-cover catalogue/my-book-plan.json --output build/cover-proof.pdf
+```
+
+The proof includes title/subtitle, age range, category, BrightSprout branding and a reserved artwork area. It is a front-cover concept only: it does not contain final illustration, spine width, back-cover production copy, bleed or printer-specific wrap dimensions. It must not be sent to a printer as a finished cover.
