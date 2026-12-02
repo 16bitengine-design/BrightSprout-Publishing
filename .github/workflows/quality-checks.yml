@@ -31,3 +31,8 @@ jobs:
         run: |
           brightsprout create-math-workbook-plan --title "CI Maths Workbook" --age-band 9-10 --pages 8 --output /tmp/brightsprout-ci-maths.json
           brightsprout validate-plan /tmp/brightsprout-ci-maths.json
+
+      - name: Generate and validate a puzzle-book example with answer key
+        run: |
+          brightsprout create-puzzle-book-plan --title "CI Brain Games" --age-band 6-8 --pages 12 --output /tmp/brightsprout-ci-puzzles.json
+          brightsprout validate-plan /tmp/brightsprout-ci-puzzles.json
