@@ -25,3 +25,5 @@ jobs:
         run: pytest
       - name: Validate production specification
         run: brightsprout validate-spec
+      - name: Validate general-purpose picture-book example
+        run: brightsprout validate-plan catalogue/examples/woodland-picture-book.json
