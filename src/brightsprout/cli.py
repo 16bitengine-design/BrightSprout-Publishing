@@ -14,6 +14,7 @@ from brightsprout.story_planner import create_story_plan
 from brightsprout.generators.storybooks import create_storybook_plan
 from brightsprout.generators.math_workbooks import create_math_workbook_plan
 from brightsprout.generators.puzzle_books import create_puzzle_book_plan
+from brightsprout.generators.story_illustrations import create_story_illustration_plan
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
 
@@ -90,6 +91,9 @@ def main() -> None:
     puzzlebook.add_argument("--pages", type=int, default=12)
     puzzlebook.add_argument("--puzzle-types", nargs="+", choices=["shape_pattern", "number_sequence", "odd_one_out", "simple_math", "logic_equation", "word_order"], default=None)
     puzzlebook.add_argument("--output", type=Path, default=Path("catalogue/brain-games.json"))
+    story_art = sub.add_parser("create-story-illustration-plan", help="Create page prompts and character reference sheets for a storybook plan")
+    story_art.add_argument("plan", type=Path)
+    story_art.add_argument("--output", type=Path, default=Path("build/story-illustration-plan.json"))
     fal_art = sub.add_parser("generate-fal-art", help="Generate paired illustrations using a configured fal.ai model")
     fal_art.add_argument("plan", type=Path)
     fal_art.add_argument("--output", type=Path, default=Path("generated"))
@@ -107,6 +111,10 @@ def main() -> None:
         if args.command == "validate-plan":
             plan = load_and_validate_book_plan(args.plan)
             print(f"Book plan is valid: {plan['title']} ({plan['category']}, ages {plan['age_range']['min_age']}–{plan['age_range']['max_age']}, {len(plan['pages'])} pages)")
+            return
+        if args.command == "create-story-illustration-plan":
+            target = create_story_illustration_plan(args.plan, args.output)
+            print(f"Created story illustration prompt package (not rendered artwork): {target}")
             return
         if args.command == "create-puzzle-book-plan":
             target = create_puzzle_book_plan(args.output, args.title, args.age_band, args.pages, args.puzzle_types)
