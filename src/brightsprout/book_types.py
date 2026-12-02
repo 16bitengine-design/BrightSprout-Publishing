@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from brightsprout.content_validation import ContentValidationError, validate_activity_instructions
+
 AGE_MIN = 0
 AGE_MAX = 13
 
@@ -88,11 +90,20 @@ def validate_book_plan(data: dict[str, Any]) -> None:
     companion = data.get("companion_edition")
     if companion is not None and not isinstance(companion, dict):
         raise BookPlanError("companion_edition must be an object when supplied")
+    if category == "puzzle":
+        if not isinstance(companion, dict) or companion.get("type") not in {"answer_key", "solutions"}:
+            raise BookPlanError("Puzzle books require a companion_edition of type answer_key or solutions")
+
     trim = data.get("trim_size", "A5")
     if trim not in {"A4", "A5", "A6", "US_LETTER", "CUSTOM"}:
         raise BookPlanError("trim_size must be A4, A5, A6, US_LETTER or CUSTOM")
     if trim == "CUSTOM" and not isinstance(data.get("custom_trim_mm"), dict):
         raise BookPlanError("CUSTOM trim_size requires custom_trim_mm")
+
+    try:
+        validate_activity_instructions(data)
+    except ContentValidationError as exc:
+        raise BookPlanError(str(exc)) from exc
 
 
 def load_and_validate_book_plan(path: str | Path) -> dict[str, Any]:
