@@ -25,15 +25,16 @@ def validate_spec() -> int:
     spec = yaml.safe_load(SPEC_PATH.read_text(encoding="utf-8"))
     defaults = spec.get("defaults", {})
     trim = defaults.get("trim_size", {})
+    categories = spec.get("catalogue", {}).get("book_categories", [])
     checks = {
-        "A5 width": trim.get("width_mm") == 148,
-        "A5 height": trim.get("height_mm") == 210,
-        "36 interior pages": defaults.get("interior_pages") == 36,
-        "solution edition required": defaults.get("pairing", {}).get("required") is True,
-        "matching page numbering": defaults.get("pairing", {}).get("identical_page_numbering") is True,
-        "premium storybook category": spec.get("book_types", {}).get("fairy_tale_or_folktale", {}).get("premium_pricing_required") is True,
+        "A5 colouring/activity default": trim.get("width_mm") == 148 and trim.get("height_mm") == 210,
+        "36-page colouring/activity default": defaults.get("interior_pages") == 36,
+        "paired editions retained for colouring/activity products": defaults.get("pairing", {}).get("required") is True,
+        "premium fairy-tale/folktale profile": spec.get("book_types", {}).get("fairy_tale_or_folktale", {}).get("premium_pricing_required") is True,
         "general audience ages 0–13": spec.get("catalogue", {}).get("audience_age_min") == 0 and spec.get("catalogue", {}).get("audience_age_max") == 13,
-        "multiple supported book categories": len(spec.get("catalogue", {}).get("book_categories", [])) >= 12,
+        "broad multi-genre catalogue": len(categories) >= 12,
+        "page count is category-specific": spec.get("catalogue", {}).get("page_count_policy") == "category_specific_not_universal",
+        "companion editions are optional by category": spec.get("catalogue", {}).get("companion_editions") == "optional_and_category_specific",
     }
     for name, passed in checks.items():
         print(f"[{'PASS' if passed else 'FAIL'}] {name}")
@@ -41,7 +42,7 @@ def validate_spec() -> int:
     if failed:
         print("Specification validation failed: " + ", ".join(failed))
         return 1
-    print("BrightSprout production specification is valid.")
+    print("BrightSprout general-purpose publishing specification is valid.")
     return 0
 
 
