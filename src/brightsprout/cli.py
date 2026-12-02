@@ -13,6 +13,7 @@ from brightsprout.procedural_art import render_book_plan
 from brightsprout.story_planner import create_story_plan
 from brightsprout.generators.storybooks import create_storybook_plan
 from brightsprout.generators.math_workbooks import create_math_workbook_plan
+from brightsprout.generators.puzzle_books import create_puzzle_book_plan
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
 
@@ -83,6 +84,12 @@ def main() -> None:
     mathbook.add_argument("--pages", type=int, default=8)
     mathbook.add_argument("--operations", nargs="+", choices=["addition", "subtraction", "multiplication", "division"], default=None)
     mathbook.add_argument("--output", type=Path, default=Path("catalogue/maths-skills-builder.json"))
+    puzzlebook = sub.add_parser("create-puzzle-book-plan", help="Create an age-banded puzzle book and matching answer key")
+    puzzlebook.add_argument("--title", default="Brain Games for Bright Minds")
+    puzzlebook.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    puzzlebook.add_argument("--pages", type=int, default=12)
+    puzzlebook.add_argument("--puzzle-types", nargs="+", choices=["shape_pattern", "number_sequence", "odd_one_out", "simple_math", "logic_equation", "word_order"], default=None)
+    puzzlebook.add_argument("--output", type=Path, default=Path("catalogue/brain-games.json"))
     fal_art = sub.add_parser("generate-fal-art", help="Generate paired illustrations using a configured fal.ai model")
     fal_art.add_argument("plan", type=Path)
     fal_art.add_argument("--output", type=Path, default=Path("generated"))
@@ -100,6 +107,10 @@ def main() -> None:
         if args.command == "validate-plan":
             plan = load_and_validate_book_plan(args.plan)
             print(f"Book plan is valid: {plan['title']} ({plan['category']}, ages {plan['age_range']['min_age']}–{plan['age_range']['max_age']}, {len(plan['pages'])} pages)")
+            return
+        if args.command == "create-puzzle-book-plan":
+            target = create_puzzle_book_plan(args.output, args.title, args.age_band, args.pages, args.puzzle_types)
+            print(f"Created puzzle-book plan with matching answer key: {target}")
             return
         if args.command == "create-math-workbook-plan":
             target = create_math_workbook_plan(args.output, args.title, args.age_band, args.pages, args.operations)
