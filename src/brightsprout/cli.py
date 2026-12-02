@@ -8,7 +8,6 @@ from pathlib import Path
 import yaml
 
 from brightsprout.illustration_briefs import create_illustration_briefs
-from brightsprout.fal_provider import FalGenerationError, generate_book_art
 from brightsprout.production import ProductionError, build_pair, load_manifest
 from brightsprout.procedural_art import render_book_plan
 from brightsprout.story_planner import create_story_plan
@@ -96,10 +95,6 @@ def main() -> None:
     story_art = sub.add_parser("create-story-illustration-plan", help="Create page prompts and character reference sheets for a storybook plan")
     story_art.add_argument("plan", type=Path)
     story_art.add_argument("--output", type=Path, default=Path("build/story-illustration-plan.json"))
-    fal_art = sub.add_parser("generate-fal-art", help="Generate paired illustrations using a configured fal.ai model")
-    fal_art.add_argument("plan", type=Path)
-    fal_art.add_argument("--output", type=Path, default=Path("generated"))
-    fal_art.add_argument("--model-id", default=None, help="Override FAL_MODEL_ID for this run")
     render = sub.add_parser("render-book-plan", help="Generate paired artwork locally from a page plan")
     render.add_argument("plan", type=Path)
     render.add_argument("--output", type=Path, default=Path("generated"))
@@ -142,9 +137,6 @@ def main() -> None:
         elif args.command == "validate-book":
             load_manifest(args.manifest)
             print("Book manifest and artwork assets are valid.")
-        elif args.command == "generate-fal-art":
-            manifest = generate_book_art(args.plan, args.output, args.model_id)
-            print(f"Generated fal.ai artwork; manifest awaits quality validation: {manifest}")
         elif args.command == "render-book-plan":
             manifest = render_book_plan(args.plan, args.output)
             print(f"Generated paired local artwork and manifest: {manifest}")
@@ -155,7 +147,7 @@ def main() -> None:
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
-    except (ProductionError, FalGenerationError, BookPlanError, ValueError) as exc:
+    except (ProductionError, BookPlanError, ValueError) as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
 
 
