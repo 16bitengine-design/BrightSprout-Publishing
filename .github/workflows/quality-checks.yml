@@ -37,7 +37,13 @@ jobs:
           brightsprout create-puzzle-book-plan --title "CI Brain Games" --age-band 6-8 --pages 12 --output /tmp/brightsprout-ci-puzzles.json
           brightsprout validate-plan /tmp/brightsprout-ci-puzzles.json
 
-      - name: Generate and validate a story illustration prompt package
+      - name: Generate storybook, maths and puzzle draft PDFs
         run: |
           brightsprout create-storybook-plan --title "CI River Friends" --hero "Mina" --friend "Toto" --setting "a river valley" --age-band 6-8 --pages 18 --output /tmp/brightsprout-ci-story.json
+          brightsprout render-book-pdfs /tmp/brightsprout-ci-story.json --output /tmp/brightsprout-ci-pdfs
+          brightsprout create-math-workbook-plan --title "CI Maths PDF" --age-band 9-10 --pages 8 --output /tmp/brightsprout-ci-maths-pdf.json
+          brightsprout render-book-pdfs /tmp/brightsprout-ci-maths-pdf.json --output /tmp/brightsprout-ci-pdfs
+          brightsprout create-puzzle-book-plan --title "CI Puzzle PDF" --age-band 6-8 --pages 12 --output /tmp/brightsprout-ci-puzzles-pdf.json
+          brightsprout render-book-pdfs /tmp/brightsprout-ci-puzzles-pdf.json --output /tmp/brightsprout-ci-pdfs
+          python -c "from pathlib import Path; from pypdf import PdfReader; files=list(Path('/tmp/brightsprout-ci-pdfs').glob('*.pdf')); assert len(files) == 5, files; assert all(len(PdfReader(str(p)).pages) > 0 for p in files)"
           brightsprout create-story-illustration-plan /tmp/brightsprout-ci-story.json --output /tmp/brightsprout-ci-story-art.json
