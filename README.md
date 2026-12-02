@@ -158,7 +158,7 @@ Customise the title, hero, setting, age band, length, and output path:
 brightsprout create-story-plan --title "The Clever Little Tortoise" --hero turtle --setting "African savanna" --age-band 5-7 --pages 40 --output catalogue/tortoise.json
 ```
 
-The story planner is an original template-based first-draft engine, not a claim of literary perfection. It records story text and illustration notes on every page. The next creative milestone is connecting the plan to the fal.ai image-generation provider using the user's existing model endpoint, then implementing character-reference conditioning and visual quality gates. The exact fal.ai model ID will remain configurable and is intentionally not hard-coded until the user supplies it.
+The story planner is an original template-based first-draft engine, not a claim of literary perfection. It records story text and illustration notes on every page. The next creative milestone is selecting an image-generation backend through a provider-neutral adapter, then implementing character-reference conditioning and visual quality gates.
 
 
 ## Artwork technical quality preflight
