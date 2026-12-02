@@ -14,7 +14,6 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, A5, A6, LETTER
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
 
@@ -112,9 +111,9 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             label = answer.get("puzzle_id") or answer.get("question_id") or f"Answer {index}"
             value = answer.get("answer", "")
             explanation = answer.get("explanation")
-            line = f"<b>{label}.</b> {value}"
+            line = f"{label}. {value}"
             if explanation:
-                line += f"<br/><font size='9'>{_safe(explanation)}</font>"
+                line += f"\n{explanation}"
             cursor = _paragraph(pdf, line, margin, cursor, content_width,
                                 body_style, cursor - bottom)
     elif plan.get("category") == "storybook" or plan.get("category") == "picture_book" or plan.get("category") == "fairy_tale_folktale":
@@ -146,13 +145,13 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             instruction_text = puzzle.get("instruction")
             prompt = puzzle.get("prompt")
             options = puzzle.get("options") or puzzle.get("items")
-            content = f"<b>{index}.</b> "
+            content = f"{index}. "
             if instruction_text:
-                content += f"{_safe(instruction_text)}<br/>"
+                content += f"{instruction_text}\n"
             if prompt:
-                content += f"<b>{_safe(prompt)}</b><br/>"
+                content += f"{prompt}\n"
             if options:
-                content += "   ".join(_safe(option) for option in options)
+                content += "   ".join(str(option) for option in options)
             cursor = _paragraph(pdf, content, margin, cursor, content_width,
                                 body_style, cursor - bottom)
     else:
