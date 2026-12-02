@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import yaml
@@ -78,6 +79,7 @@ def main() -> None:
     storybook.add_argument("--setting", required=True)
     storybook.add_argument("--age-band", default="6-8", choices=["0-2", "3-5", "6-8", "9-10", "11-13"])
     storybook.add_argument("--pages", type=int, default=18)
+    storybook.add_argument("--characters-json", type=Path, default=None, help="JSON file containing named characters with species and design details")
     storybook.add_argument("--output", type=Path, default=Path("catalogue/storybook-plan.json"))
     mathbook = sub.add_parser("create-math-workbook-plan", help="Create an age-banded maths workbook with a verified answer key")
     mathbook.add_argument("--title", default="Maths Skills Builder")
@@ -125,7 +127,8 @@ def main() -> None:
             print(f"Created mathematics workbook plan with computed answer key: {target}")
             return
         if args.command == "create-storybook-plan":
-            target = create_storybook_plan(args.output, args.title, args.hero, args.friend, args.setting, args.age_band, args.pages)
+            characters = json.loads(args.characters_json.read_text(encoding="utf-8")) if args.characters_json else None
+            target = create_storybook_plan(args.output, args.title, args.hero, args.friend, args.setting, args.age_band, args.pages, characters)
             print(f"Created general-purpose storybook plan: {target}")
             return
         if args.command == "create-story-plan":
