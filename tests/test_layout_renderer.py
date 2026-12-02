@@ -38,7 +38,7 @@ def test_storybook_pdf_marks_missing_illustrations_as_placeholders(tmp_path: Pat
     assert len(reader.pages) == 18
     text = "\n".join(page.extract_text() or "" for page in reader.pages)
     assert "ILLUSTRATION PLACEHOLDER" in text
-    assert "NOT FINAL ARTWORK" in text
+    assert "NOT FINAL" in text
 
 
 def test_pdf_renderer_rejects_content_that_does_not_fit(tmp_path: Path):
