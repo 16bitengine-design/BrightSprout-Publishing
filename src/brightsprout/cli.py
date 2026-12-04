@@ -21,6 +21,7 @@ from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
 from brightsprout.layout_renderer import LayoutError, render_book_pdfs
 from brightsprout.design_system import render_cover_pdf
+from brightsprout.review_package import ReviewPackageError, build_review_package, validate_review_package
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -141,6 +142,11 @@ def main() -> None:
     activity.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
     activity.add_argument("--pages", type=int, default=12)
     activity.add_argument("--output", type=Path, default=Path("catalogue/activity-book.json"))
+    package = sub.add_parser("build-review-package", help="Build an integrity-checked draft package for editorial review")
+    package.add_argument("plan", type=Path)
+    package.add_argument("--output", type=Path, default=Path("build/review-package"))
+    package_check = sub.add_parser("validate-review-package", help="Verify a review package and its PDF checksums")
+    package_check.add_argument("package", type=Path)
     cover = sub.add_parser("render-book-cover", help="Create a themed front-cover design proof")
     cover.add_argument("plan", type=Path)
     cover.add_argument("--output", type=Path, default=Path("build/cover-proof.pdf"))
@@ -200,6 +206,15 @@ def main() -> None:
             target = create_activity_book_plan(args.output, args.title, args.age_band, args.pages)
             print(f"Created activity-book plan and answer guide: {target}")
             return
+        if args.command == "build-review-package":
+            archive = build_review_package(args.plan, args.output)
+            print(f"Created integrity-checked review package: {archive}")
+            print("Package is a review draft, not a commercially approved or printer-ready release.")
+            return
+        if args.command == "validate-review-package":
+            report = validate_review_package(args.package)
+            print(f"Review package passed: {report['files_checked']} files checked; commercial release remains blocked.")
+            return
         if args.command == "render-book-cover":
             target = render_cover_pdf(args.plan, args.output)
             print(f"Created cover design proof: {target}")
@@ -249,7 +264,7 @@ def main() -> None:
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
-    except (ProductionError, BookPlanError, LayoutError, ValueError) as exc:
+    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ValueError) as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
 
 
