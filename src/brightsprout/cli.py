@@ -15,7 +15,7 @@ from brightsprout.generators.storybooks import create_storybook_plan
 from brightsprout.generators.math_workbooks import create_math_workbook_plan
 from brightsprout.generators.puzzle_books import create_puzzle_book_plan
 from brightsprout.generators.specialty_books import (create_early_learning_plan, create_reference_book_plan, create_stem_plan, create_comic_plan)
-from brightsprout.generators.additional_books import (create_fairy_tale_plan, create_picture_book_plan, create_beginner_reader_plan, create_chapter_book_plan, create_poetry_book_plan, create_life_skills_plan, create_activity_book_plan)
+from brightsprout.generators.additional_books import (create_fairy_tale_plan, create_picture_book_plan, create_beginner_reader_plan, create_chapter_book_plan, create_poetry_book_plan, create_life_skills_plan, create_activity_book_plan, create_reading_comprehension_plan)
 from brightsprout.generators.story_illustrations import create_story_illustration_plan
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
@@ -148,6 +148,11 @@ def main() -> None:
     poetry.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
     poetry.add_argument("--pages", type=int, default=12)
     poetry.add_argument("--output", type=Path, default=Path("catalogue/poetry-book.json"))
+    reading = sub.add_parser("create-reading-comprehension-plan", help="Create reading passages with questions and a matched answer guide")
+    reading.add_argument("--title", default="Read, Think and Understand")
+    reading.add_argument("--age-band", default="6-8", choices=["6-8", "9-10"])
+    reading.add_argument("--pages", type=int, default=8)
+    reading.add_argument("--output", type=Path, default=Path("catalogue/reading-comprehension.json"))
     life = sub.add_parser("create-life-skills-plan", help="Create scenario-based life-skills lessons and an answer guide")
     life.add_argument("--title", default="Everyday Choices: Life Skills for Kids")
     life.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
@@ -226,6 +231,10 @@ def main() -> None:
         if args.command == "create-poetry-book-plan":
             target = create_poetry_book_plan(args.output, args.title, args.age_band, args.pages)
             print(f"Created poetry-book draft: {target}")
+            return
+        if args.command == "create-reading-comprehension-plan":
+            target = create_reading_comprehension_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created reading-comprehension plan and answer guide: {target}")
             return
         if args.command == "create-life-skills-plan":
             target = create_life_skills_plan(args.output, args.title, args.age_band, args.pages)
