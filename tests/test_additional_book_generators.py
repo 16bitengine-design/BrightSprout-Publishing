@@ -9,6 +9,7 @@ from pypdf import PdfReader
 from brightsprout.generators.additional_books import (
     create_activity_book_plan,
     create_fairy_tale_plan,
+    create_reading_comprehension_plan,
     create_picture_book_plan,
     create_beginner_reader_plan,
     create_chapter_book_plan,
@@ -136,3 +137,37 @@ def test_fairy_tale_generator_preserves_complete_long_form_story_and_beats(tmp_p
 def test_fairy_tale_generator_rejects_short_versions(tmp_path: Path):
     with pytest.raises(ValueError, match="at least 36 pages"):
         create_fairy_tale_plan(tmp_path / "short-folktale.json", pages=35)
+
+
+
+def test_reading_comprehension_has_passages_questions_and_matched_answers(tmp_path: Path):
+    path = create_reading_comprehension_plan(tmp_path / "reading.json", age_band="6-8", pages=8)
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    assert plan["category"] == "educational"
+    assert plan["subject"] == "literacy"
+    assert all(page.get("passage") and len(page["questions"]) == 3 for page in plan["pages"])
+    question_ids = {
+        question["question_id"]
+        for page in plan["pages"]
+        for question in page["questions"]
+    }
+    answer_ids = {
+        answer["question_id"]
+        for page in plan["companion_edition"]["pages"]
+        for answer in page["answers"]
+    }
+    assert question_ids == answer_ids
+    pdfs = render_book_pdfs(path, tmp_path / "reading-pdfs")
+    assert len(pdfs) == 2
+    reader_text = "\n".join(page.extract_text() or "" for page in PdfReader(str(pdfs[0])).pages)
+    answer_text = "\n".join(page.extract_text() or "" for page in PdfReader(str(pdfs[1])).pages)
+    assert "The School Garden" in reader_text
+    assert "Amina" in reader_text
+    assert "Wooden supports" in answer_text
+
+
+def test_reading_comprehension_rejects_unsupported_age_and_repeated_passages(tmp_path: Path):
+    with pytest.raises(ValueError):
+        create_reading_comprehension_plan(tmp_path / "older.json", age_band="11-13")
+    with pytest.raises(ValueError, match="at most"):
+        create_reading_comprehension_plan(tmp_path / "repeat.json", pages=9)
