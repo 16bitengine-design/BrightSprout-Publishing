@@ -49,6 +49,12 @@ def _recipes(plans_dir: Path) -> list[dict[str, Any]]:
             ),
         },
         {
+            "category": "picture_book", "title": "My First Little Nature Book",
+            "create": lambda path: create_picture_book_plan(
+                path, "My First Little Nature Book", "Mina", "Toto", "a sunny garden", "0-2", 12
+            ),
+        },
+        {
             "category": "storybook", "title": "The Woodland Friends",
             "create": lambda path: create_storybook_plan(
                 path, "The Woodland Friends", "Mina", "Toto", "a woodland garden", "6-8", 18
