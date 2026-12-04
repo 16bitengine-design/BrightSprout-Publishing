@@ -8,6 +8,7 @@ from pypdf import PdfReader
 
 from brightsprout.generators.additional_books import (
     create_activity_book_plan,
+    create_fairy_tale_plan,
     create_picture_book_plan,
     create_beginner_reader_plan,
     create_chapter_book_plan,
@@ -117,3 +118,21 @@ def test_picture_book_supports_toddler_age_band(tmp_path: Path):
 def test_generators_reject_page_counts_that_would_repeat_templates(tmp_path: Path, generator, limit: int):
     with pytest.raises(ValueError, match="at most"):
         generator(tmp_path / f"too-many-{generator.__name__}.json", pages=limit)
+
+
+
+def test_fairy_tale_generator_preserves_complete_long_form_story_and_beats(tmp_path: Path):
+    path = create_fairy_tale_plan(tmp_path / "folktale.json", age_band="5-7", pages=36)
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    assert plan["category"] == "fairy_tale_folktale"
+    assert len(plan["pages"]) >= 36
+    assert set(plan["story_beats"]).issubset({page["story_beat"] for page in plan["pages"]})
+    assert plan["pricing_ugx"]["original"] > 8000
+    assert plan["pricing_ugx"]["solution"] > 10000
+    pdfs = render_book_pdfs(path, tmp_path / "folktale-pdfs")
+    assert len(PdfReader(str(pdfs[0])).pages) == len(plan["pages"])
+
+
+def test_fairy_tale_generator_rejects_short_versions(tmp_path: Path):
+    with pytest.raises(ValueError, match="at least 36 pages"):
+        create_fairy_tale_plan(tmp_path / "short-folktale.json", pages=35)
