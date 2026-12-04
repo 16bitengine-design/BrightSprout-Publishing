@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from brightsprout.generators.additional_books import create_life_skills_plan, create_picture_book_plan
+from brightsprout.generators.puzzle_books import create_puzzle_book_plan
 from brightsprout.review_package import (
     ReviewPackageError,
     build_review_package,
@@ -67,3 +68,16 @@ def test_review_manifest_blocks_missing_picture_book_illustrations(tmp_path: Pat
     assert manifest["illustration_pages_with_assets"] == 0
     assert manifest["illustration_pages_missing_assets"] == 12
     assert manifest["release_gates"]["illustration_quality"] == "blocked_missing_artwork"
+
+
+
+def test_review_manifest_does_not_claim_declared_but_missing_answer_key_passed(tmp_path: Path):
+    plan_path = create_puzzle_book_plan(tmp_path / "puzzle.json")
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    plan["companion_edition"] = {"type": "answer_key", "title": "Answer key not yet generated"}
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+    package_dir = tmp_path / "puzzle-review"
+    build_review_package(plan_path, package_dir)
+
+    manifest = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["release_gates"]["answer_key_integrity"] == "declared_not_generated"
