@@ -140,7 +140,7 @@ class PageIllustrator:
                 self.line_path([(leaf_x + 6, leaf_y + 26), (leaf_x + 70, leaf_y + 5)], 2)
         if "path" in text:
             self.polygon([(330, 1240), (540, 1240), (480, 960), (405, 960)],
-                         self.fill("paper" if self.colour else "paper"))
+                         self.fill("ground"))
         if "splash" in text:
             for drop_x, drop_y in ((155, 940), (240, 1010), (690, 930), (760, 1040)):
                 self.ellipse((drop_x, drop_y, drop_x + 18, drop_y + 28), self.fill("water"), 3)
