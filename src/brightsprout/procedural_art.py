@@ -16,11 +16,13 @@ from PIL import Image, ImageDraw
 
 CANVAS = (1748, 2480)  # A5 at approximately 300 DPI
 BASE_W, BASE_H = 874, 1240
-ANIMALS = ("lion", "elephant", "giraffe", "rabbit", "fox", "monkey", "bear", "bird", "turtle")
+ANIMALS = ("lion", "elephant", "giraffe", "rabbit", "fox", "monkey", "bear", "bird", "turtle", "child_a", "child_b")
 PALETTE = {
     "sky": "#DCEEFF", "hill": "#B8DFA8", "hill2": "#8CCB8C",
     "sun": "#FFD76A", "tree": "#6EAD68", "leaf": "#A8D58A",
     "animal": "#E8A85B", "accent": "#E98775", "ground": "#D8C18D",
+    "skin_medium": "#B97954", "skin_light": "#E8B78F", "hair": "#49352C",
+    "shirt_blue": "#6FA8D8", "shirt_green": "#78B978",
     "water": "#91D4E8", "flower": "#E98DB4", "dark": "#263238",
 }
 
@@ -231,7 +233,7 @@ class PageIllustrator:
 
     def animal(self, kind: str, x: float, y: float, scale: float, seed: int, action: str = "standing"):
         kind = kind if kind in ANIMALS else "rabbit"
-        body = self.fill("animal")
+        body = self.fill("skin_medium" if kind == "child_a" else "skin_light" if kind == "child_b" else "animal")
         dark = self.outline()
         # All characters share a stable silhouette, eye style and limb proportions.
         self.ellipse((x-125*scale, y-90*scale, x+110*scale, y+100*scale), body, 6)
@@ -374,6 +376,35 @@ class PageIllustrator:
             self.ellipse((x+35*scale,y-235*scale,x+85*scale,y-185*scale), self.fill("accent"), 4)
             self.ellipse((x-35*scale,y-150*scale,x+45*scale,y-90*scale), self.fill("paper"), 4)
             face_x, face_y = x + 5*scale, y - 155*scale
+
+        elif kind in {"child_a", "child_b"}:
+            shirt = self.fill("shirt_blue" if kind == "child_a" else "shirt_green")
+            self.draw.rounded_rectangle(
+                self.box(x-100*scale, y-78*scale, x+88*scale, y+65*scale),
+                radius=round(24*self.sx), fill=shirt, outline=dark, width=5,
+            )
+            self.ellipse((x-55*scale,y-250*scale,x+62*scale,y-118*scale), body, 6)
+            self.draw.rectangle(self.box(x-18*scale,y-125*scale,x+22*scale,y-82*scale),
+                                fill=body, outline=dark, width=3)
+            hair = self.fill("hair")
+            if kind == "child_a":
+                self.ellipse((x-62*scale,y-270*scale,x+68*scale,y-188*scale), hair, 5)
+                self.polygon([(x-62*scale,y-220*scale),(x-45*scale,y-270*scale),
+                              (x-15*scale,y-240*scale),(x+10*scale,y-275*scale),
+                              (x+58*scale,y-225*scale)], hair)
+            else:
+                self.ellipse((x-65*scale,y-270*scale,x+70*scale,y-188*scale), hair, 5)
+                self.ellipse((x+42*scale,y-225*scale,x+100*scale,y-150*scale), hair, 5)
+                self.polygon([(x-65*scale,y-220*scale),(x-45*scale,y-270*scale),
+                              (x+5*scale,y-250*scale),(x+48*scale,y-270*scale),
+                              (x+70*scale,y-215*scale)], hair)
+            self.ellipse((x-72*scale,y-190*scale,x-48*scale,y-160*scale), body, 3)
+            self.ellipse((x+54*scale,y-190*scale,x+78*scale,y-160*scale), body, 3)
+            self.polygon([(x-18*scale,y-75*scale),(x+18*scale,y-75*scale),
+                          (x,y-48*scale)], self.fill("paper"))
+            self.ellipse((x-14*scale,y-2*scale,x+2*scale,y+14*scale), self.fill("sun"), 2)
+            self.ellipse((x+18*scale,y-2*scale,x+34*scale,y+14*scale), self.fill("sun"), 2)
+            face_x, face_y = x + 5*scale, y - 185*scale
 
         # Consistent, expressive faces; the eye line follows each species' head.
         self.ellipse((face_x-28*scale, face_y-8*scale, face_x-12*scale, face_y+8*scale), dark, 2)
