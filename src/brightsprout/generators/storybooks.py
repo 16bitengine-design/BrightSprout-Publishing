@@ -120,7 +120,8 @@ def create_storybook_plan(
         "production_status": "draft_requires_editorial_and_illustration_quality_checks",
         "reader_support": (
             {"shared_reading": True, "one_short_phrase_per_page": True,
-             "single_visual_focus": True, "age_band_note": "Adult-supported reading for ages 0-2"}
+             "single_visual_focus": True, "high_contrast_illustration_recommended": True,
+             "age_band_note": "Adult-supported reading for ages 0-2"}
             if age_band == "0-2" else
             {"shared_reading": True, "age_band_note": "Read aloud and vocabulary review recommended"}
         ),
