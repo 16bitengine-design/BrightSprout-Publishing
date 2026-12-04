@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
@@ -155,7 +156,7 @@ def render_full_wrap_cover(
         "backCopy", fontName="Helvetica", fontSize=9, leading=13,
         textColor=palette["ink"], alignment=TA_LEFT,
     )
-    back = Paragraph(str(back_copy).replace("&", "&amp;"), back_style)
+    back = Paragraph(escape(str(back_copy)), back_style)
     _, back_height = back.wrap(trim_w - 2 * safe, trim_h * 0.55)
     back.drawOn(pdf, margin, trim_y + trim_h - safe - back_height)
 
@@ -172,7 +173,7 @@ def render_full_wrap_cover(
     # Front panel title, age/category labels and reserved final-artwork area.
     front_margin = front_x + safe
     title = Paragraph(
-        str(plan["title"]).replace("&", "&amp;"),
+        escape(str(plan["title"])),
         ParagraphStyle("wrapTitle", fontName="Helvetica-Bold",
                        fontSize=design["type"]["title"] + 4,
                        leading=design["type"]["title"] + 7,
@@ -181,7 +182,7 @@ def render_full_wrap_cover(
     _, title_h = title.wrap(trim_w - 2 * safe, trim_h * 0.22)
     title.drawOn(pdf, front_margin, trim_y + trim_h - safe - title_h)
     subtitle_text = plan.get("subtitle") or plan.get("tagline") or "A BrightSprout book for curious young minds"
-    subtitle = Paragraph(str(subtitle_text).replace("&", "&amp;"),
+    subtitle = Paragraph(escape(str(subtitle_text)),
                          ParagraphStyle("wrapSubtitle", fontName="Helvetica", fontSize=9,
                                         leading=12, textColor=palette["muted"]))
     _, subtitle_h = subtitle.wrap(trim_w - 2 * safe, 18 * mm)
