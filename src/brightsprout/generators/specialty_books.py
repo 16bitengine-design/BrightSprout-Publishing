@@ -60,8 +60,6 @@ def create_early_learning_plan(
         raise ValueError("early-learning generator supports age bands 3-5 and 6-8")
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("early-learning books require at least 8 pages")
-    if pages > len(activities):
-        raise ValueError(f"early-learning draft currently supports at most {len(activities)} distinct activities")
     activities = [
         ("Letters", "Circle the letter A.", ["A", "B", "C"], "A"),
         ("Beginning sounds", "Which word begins with the /b/ sound?", ["sun", "ball", "fish"], "ball"),
@@ -72,6 +70,8 @@ def create_early_learning_plan(
         ("Patterns", "What comes next: red, blue, red, blue, ...?", ["red", "green", "yellow"], "red"),
         ("Everyday words", "Which word names something used when it rains?", ["umbrella", "pillow", "plate"], "umbrella"),
     ]
+    if pages > len(activities):
+        raise ValueError(f"early-learning draft currently supports at most {len(activities)} distinct activities")
     pages_data = []
     answers = []
     for index in range(pages):
