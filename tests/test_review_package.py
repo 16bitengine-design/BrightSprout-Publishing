@@ -26,7 +26,7 @@ def test_build_review_package_contains_paired_pdfs_and_explicit_release_gates(tm
 
     manifest = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
     assert manifest["package_status"] == "review_draft_not_print_ready"
-    assert manifest["release_gates"]["illustration_quality"] == "not_verified"
+    assert manifest["release_gates"]["illustration_quality"] == "not_required"
     assert manifest["release_gates"]["printer_specific_preflight"] == "not_completed"
 
 
