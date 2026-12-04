@@ -26,6 +26,7 @@ from brightsprout.colouring_pipeline import ColouringPipelineError, build_colour
 from brightsprout.catalogue_batch import CatalogueBatchError, produce_catalogue_batch, validate_catalogue_batch
 from brightsprout.full_wrap_cover import CoverSpecError, render_full_wrap_cover
 from brightsprout.artwork_assets import ArtworkAssetError, attach_page_artwork
+from brightsprout.procedural_art import render_storybook_artwork
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -175,6 +176,10 @@ def main() -> None:
     colouring.add_argument("--output", type=Path, default=Path("build/colouring-review"))
     colouring_check = sub.add_parser("validate-colouring-package", help="Verify a paired colouring-book review package")
     colouring_check.add_argument("package", type=Path)
+    render_story_art = sub.add_parser("render-storybook-artwork", help="Generate local full-colour draft art for storybook-family plans")
+    render_story_art.add_argument("plan", type=Path)
+    render_story_art.add_argument("--output-dir", type=Path, default=Path("build/storybook-artwork"))
+    render_story_art.add_argument("--output-plan", type=Path, default=Path("build/storybook-artwork/plan-with-artwork.json"))
     attach_art = sub.add_parser("attach-page-artwork", help="Attach high-resolution page illustrations from a local asset folder")
     attach_art.add_argument("plan", type=Path)
     attach_art.add_argument("--artwork-dir", type=Path, required=True)
@@ -276,6 +281,11 @@ def main() -> None:
         if args.command == "validate-colouring-package":
             report = validate_colouring_package(args.package)
             print(f"Colouring review package passed: {report['pages']} pages; commercial release remains blocked.")
+            return
+        if args.command == "render-storybook-artwork":
+            target = render_storybook_artwork(args.plan, args.output_dir, args.output_plan)
+            print(f"Created illustrated draft plan: {target}")
+            print("Procedural artwork is not commercially approved; visual review remains mandatory.")
             return
         if args.command == "attach-page-artwork":
             target = attach_page_artwork(args.plan, args.artwork_dir, args.output)
