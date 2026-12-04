@@ -255,3 +255,14 @@ brightsprout validate-catalogue-batch build/starter-catalogue
 ```
 
 The batch currently creates 15 distinct review packages spanning picture books, storybooks, long-form folktales, early learning, mathematics, reading comprehension, puzzles, activities, beginner readers, chapter books, poetry, life skills, reference, STEM and comics. It records unique book IDs and validates each package. All outputs remain review drafts; this is automated starter-catalogue production, not permission to publish unchecked content.
+
+
+A back/spine/front full-wrap layout proof can be rendered when the printer supplies the exact trim, bleed, spine and safe-area measurements:
+
+```bash
+brightsprout render-full-wrap-cover catalogue/my-book-plan.json \
+  --printer-spec catalogue/examples/a5-printer-profile.example.json \
+  --output build/full-wrap-cover-proof.pdf
+```
+
+The included A5 profile is explicitly a sample, not a printer quotation. Replace its values with the selected printer's confirmed measurements. The result is a layout proof with artwork and barcode placeholders; it is not PDF/X-certified or print-ready.
