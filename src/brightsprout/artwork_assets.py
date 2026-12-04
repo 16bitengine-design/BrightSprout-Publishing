@@ -80,6 +80,12 @@ def attach_page_artwork(
                         f"{candidate.name} is {width}×{height}; {trim} artwork requires at least "
                         f"{required_width}×{required_height} pixels at 300 DPI"
                     )
+                expected_ratio = required_width / required_height
+                actual_ratio = width / height
+                if abs(actual_ratio - expected_ratio) > 0.02:
+                    raise ArtworkAssetError(
+                        f"{candidate.name} aspect ratio does not match the {trim} portrait page"
+                    )
                 if image.mode not in {"RGB", "RGBA", "L", "LA"}:
                     raise ArtworkAssetError(f"{candidate.name} has unsupported image mode {image.mode}")
                 extrema = image.convert("RGB").getextrema()
