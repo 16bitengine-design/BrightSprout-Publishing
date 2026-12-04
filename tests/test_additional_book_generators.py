@@ -101,3 +101,19 @@ def test_picture_book_supports_toddler_age_band(tmp_path: Path):
     assert plan["category"] == "picture_book"
     assert plan["age_range"] == {"min_age": 0, "max_age": 2}
     assert plan["picture_book_design"]["illustration_density"] == "high"
+
+
+
+@pytest.mark.parametrize(
+    "generator,limit",
+    [
+        (create_beginner_reader_plan, 9),
+        (create_chapter_book_plan, 25),
+        (create_poetry_book_plan, 13),
+        (create_life_skills_plan, 9),
+        (create_activity_book_plan, 13),
+    ],
+)
+def test_generators_reject_page_counts_that_would_repeat_templates(tmp_path: Path, generator, limit: int):
+    with pytest.raises(ValueError, match="at most"):
+        generator(tmp_path / f"too-many-{generator.__name__}.json", pages=limit)
