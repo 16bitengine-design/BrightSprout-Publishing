@@ -8,6 +8,7 @@ from pypdf import PdfReader
 
 from brightsprout.generators.additional_books import (
     create_activity_book_plan,
+    create_picture_book_plan,
     create_beginner_reader_plan,
     create_chapter_book_plan,
     create_life_skills_plan,
@@ -20,6 +21,7 @@ from brightsprout.book_types import BookPlanError, validate_book_plan
 @pytest.mark.parametrize(
     "generator,category,page_count,pdf_count",
     [
+        (create_picture_book_plan, "picture_book", 12, 1),
         (create_beginner_reader_plan, "beginner_reader", 8, 1),
         (create_chapter_book_plan, "chapter_book", 24, 1),
         (create_poetry_book_plan, "poetry_rhymes", 12, 1),
@@ -42,7 +44,7 @@ def test_additional_generators_render_category_specific_pdfs(
     extracted = "\n".join(page.extract_text() or "" for page in PdfReader(str(pdfs[0])).pages)
     assert " ".join(plan["title"].split()) in " ".join(extracted.split())
     assert any(word in extracted.lower() for word in {
-        "kite", "map", "morning", "help", "observation"
+        "feather", "kite", "map", "morning", "help", "observation"
     })
 
 
@@ -88,3 +90,14 @@ def test_validator_rejects_duplicate_companion_page_ids(tmp_path: Path):
     plan["companion_edition"]["pages"][1]["page_id"] = plan["companion_edition"]["pages"][0]["page_id"]
     with pytest.raises(BookPlanError, match="Companion page_id values must be unique"):
         validate_book_plan(plan)
+
+
+
+def test_picture_book_supports_toddler_age_band(tmp_path: Path):
+    plan = json.loads(
+        create_picture_book_plan(tmp_path / "picture.json", age_band="0-2", pages=12)
+        .read_text(encoding="utf-8")
+    )
+    assert plan["category"] == "picture_book"
+    assert plan["age_range"] == {"min_age": 0, "max_age": 2}
+    assert plan["picture_book_design"]["illustration_density"] == "high"
