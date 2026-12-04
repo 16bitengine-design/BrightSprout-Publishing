@@ -24,6 +24,7 @@ PALETTE = {
     "animal": "#E8A85B", "accent": "#E98775", "ground": "#D8C18D",
     "skin_medium": "#B97954", "skin_light": "#E8B78F", "hair": "#49352C",
     "shirt_blue": "#6FA8D8", "shirt_green": "#78B978",
+    "night_sky": "#31486F", "leaf": "#4F9C62",
     "water": "#91D4E8", "flower": "#E98DB4", "dark": "#263238",
 }
 
@@ -73,20 +74,31 @@ class PageIllustrator:
         text = description.lower()
         seed = _seed(page_id + description)
         rng = random.Random(seed)
-        self.draw.rectangle(self.box(0, 0, BASE_W, BASE_H), fill=self.fill("sky"))
+        night_scene = any(word in text for word in ("night", "evening", "moonlight", "goodnight"))
+        sky_fill = self.fill("night_sky") if night_scene else self.fill("sky")
+        self.draw.rectangle(self.box(0, 0, BASE_W, BASE_H), fill=sky_fill)
         if not self.colour:
             self.draw.rectangle(self.box(0, 0, BASE_W, BASE_H), fill="white")
 
         # Page-seeded composition changes keep adjacent pages from reusing one
         # identical stock-like scene while preserving deterministic output.
-        sun_x, sun_y = rng.randint(675, 770), rng.randint(95, 205)
-        self.ellipse((sun_x, sun_y, sun_x + 92, sun_y + 92), self.fill("sun"), 5)
+        if night_scene:
+            moon_x, moon_y = rng.randint(675, 770), rng.randint(95, 205)
+            self.ellipse((moon_x, moon_y, moon_x + 78, moon_y + 78), self.fill("sun"), 5)
+            self.ellipse((moon_x + 24, moon_y - 12, moon_x + 88, moon_y + 54), sky_fill, 0)
+            for star_x, star_y in ((125, 190), (260, 125), (560, 250), (730, 360), (420, 170)):
+                self.polygon([(star_x,star_y-12),(star_x+4,star_y-4),(star_x+13,star_y),
+                              (star_x+4,star_y+4),(star_x,star_y+13),(star_x-4,star_y+4),
+                              (star_x-13,star_y),(star_x-4,star_y-4)], self.fill("sun"))
+        else:
+            sun_x, sun_y = rng.randint(675, 770), rng.randint(95, 205)
+            self.ellipse((sun_x, sun_y, sun_x + 92, sun_y + 92), self.fill("sun"), 5)
         for _ in range(3):
             cx, cy = rng.randint(80, 710), rng.randint(120, 340)
             cloud_w = rng.randint(75, 120)
-            self.ellipse((cx, cy, cx + cloud_w, cy + 32), self.fill("sky"), 4)
-            self.ellipse((cx + 18, cy - 18, cx + 62, cy + 25), self.fill("sky"), 4)
-            self.ellipse((cx + 48, cy - 12, cx + 91, cy + 28), self.fill("sky"), 4)
+            self.ellipse((cx, cy, cx + cloud_w, cy + 32), sky_fill, 4)
+            self.ellipse((cx + 18, cy - 18, cx + 62, cy + 25), sky_fill, 4)
+            self.ellipse((cx + 48, cy - 12, cx + 91, cy + 28), sky_fill, 4)
 
         hill_a, hill_b = rng.randint(560, 700), rng.randint(550, 730)
         self.polygon([
@@ -110,6 +122,28 @@ class PageIllustrator:
             for y in (water_top + 80, water_top + 145, water_top + 210):
                 shift = rng.randint(-20, 20)
                 self.line_path([(70 + shift, y), (180, y - 8), (290 - shift, y)], 3)
+        if "feather" in text:
+            feather_x, feather_y = rng.randint(120, 690), rng.randint(1000, 1080)
+            self.polygon([
+                (feather_x, feather_y + 70), (feather_x - 24, feather_y + 18),
+                (feather_x - 14, feather_y - 32), (feather_x + 8, feather_y - 82),
+                (feather_x + 34, feather_y - 24), (feather_x + 25, feather_y + 28),
+            ], self.fill("accent"))
+            self.line_path([(feather_x, feather_y + 70), (feather_x + 8, feather_y - 82)], 4)
+            for offset in (-35, -12, 12, 35):
+                self.line_path([(feather_x + 8, feather_y + offset),
+                                (feather_x + 25, feather_y + offset - 18)], 2)
+        if any(word in text for word in ("leaf", "leaves", "plant", "garden")):
+            for leaf_x, leaf_y in ((105, 940), (745, 990), (610, 870)):
+                self.ellipse((leaf_x, leaf_y, leaf_x + 78, leaf_y + 32),
+                             self.fill("leaf"), 4)
+                self.line_path([(leaf_x + 6, leaf_y + 26), (leaf_x + 70, leaf_y + 5)], 2)
+        if "path" in text:
+            self.polygon([(330, 1240), (540, 1240), (480, 960), (405, 960)],
+                         self.fill("paper" if self.colour else "paper"))
+        if "splash" in text:
+            for drop_x, drop_y in ((155, 940), (240, 1010), (690, 930), (760, 1040)):
+                self.ellipse((drop_x, drop_y, drop_x + 18, drop_y + 28), self.fill("water"), 3)
         if any(word in text for word in ("bridge", "footbridge")):
             bridge_y = rng.randint(880, 1010)
             self.polygon([(110, bridge_y + 30), (760, bridge_y + 30),
