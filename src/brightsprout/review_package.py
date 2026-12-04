@@ -58,6 +58,7 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
         asset_target = asset_dir / f"{safe_page_id}{asset_source.suffix.lower()}"
         shutil.copy2(asset_source, asset_target)
         page["illustration_path"] = asset_target.relative_to(destination).as_posix()
+        page.pop("artwork_path", None)
         asset_files.append(asset_target)
     source_copy.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
