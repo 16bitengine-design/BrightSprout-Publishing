@@ -1,7 +1,7 @@
 from PIL import Image
 import json
 
-from brightsprout.procedural_art import CANVAS, PageIllustrator, infer_page_characters, render_book_plan, render_illustration
+from brightsprout.procedural_art import ANIMALS, CANVAS, PageIllustrator, infer_page_characters, render_book_plan, render_illustration
 
 
 def test_local_renderer_creates_matching_print_resolution_art(tmp_path):
@@ -101,3 +101,20 @@ def test_scene_action_is_passed_into_character_pose(tmp_path, monkeypatch):
     render_illustration("A friendly rabbit is waving beside a tree", "wave-page",
                         "rabbit", tmp_path / "wave.png", colour=True)
     assert captured == ["waving"]
+
+
+
+def test_all_supported_animal_profiles_render_distinct_artwork(tmp_path):
+    import hashlib
+
+    digests = set()
+    for species in ANIMALS:
+        output = render_illustration(
+            "A friendly character explores a woodland garden",
+            f"species-{species}", species, tmp_path / f"{species}.png", colour=True,
+        )
+        with Image.open(output) as rendered:
+            assert rendered.size == CANVAS
+            assert rendered.getbbox() is not None
+        digests.add(hashlib.sha256(output.read_bytes()).hexdigest())
+    assert len(digests) == len(ANIMALS)
