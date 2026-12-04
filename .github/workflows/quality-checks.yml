@@ -77,6 +77,12 @@ jobs:
           brightsprout validate-review-package /tmp/brightsprout-ci-review-package
           python -c "import json; from pathlib import Path; p=Path('/tmp/brightsprout-ci-review-package'); m=json.loads((p/'package-manifest.json').read_text()); assert m['commercially_ready'] is False; assert (p/'ci-review-package-review-package.zip').is_file()"
 
+      - name: Build a complete paired colouring-book review package
+        run: |
+          brightsprout build-colouring-book /tmp/brightsprout-ci-folktale.json --output /tmp/brightsprout-ci-colouring
+          brightsprout validate-colouring-package /tmp/brightsprout-ci-colouring
+          python -c "import json; from pathlib import Path; p=Path('/tmp/brightsprout-ci-colouring'); m=json.loads((p/'production-summary.json').read_text()); assert m['page_count'] >= 36; assert m['commercially_ready'] is False; assert (p/'river-story-colouring-review-package.zip').is_file()"
+
       - name: Generate storybook, maths and puzzle draft PDFs
         run: |
           brightsprout create-storybook-plan --title "CI River Friends" --hero "Mina" --friend "Toto" --setting "a river valley" --age-band 6-8 --pages 18 --output /tmp/brightsprout-ci-story.json
