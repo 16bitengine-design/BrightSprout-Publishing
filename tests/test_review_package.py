@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from brightsprout.generators.additional_books import create_life_skills_plan
+from brightsprout.generators.additional_books import create_life_skills_plan, create_picture_book_plan
 from brightsprout.review_package import (
     ReviewPackageError,
     build_review_package,
@@ -54,3 +54,16 @@ def test_review_package_rejects_manifest_marked_commercially_ready(tmp_path: Pat
 
     with pytest.raises(ReviewPackageError, match="must never be marked commercially ready"):
         validate_review_package(package_dir)
+
+
+
+def test_review_manifest_blocks_missing_picture_book_illustrations(tmp_path: Path):
+    plan = create_picture_book_plan(tmp_path / "picture.json", age_band="3-5", pages=12)
+    package_dir = tmp_path / "picture-review"
+    build_review_package(plan, package_dir)
+
+    manifest = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["illustration_required_pages"] == 12
+    assert manifest["illustration_pages_with_assets"] == 0
+    assert manifest["illustration_pages_missing_assets"] == 12
+    assert manifest["release_gates"]["illustration_quality"] == "blocked_missing_artwork"
