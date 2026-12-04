@@ -215,7 +215,7 @@ brightsprout create-life-skills-plan --age-band 6-8 --pages 8
 brightsprout create-activity-book-plan --age-band 6-8 --pages 12
 ```
 
-Life-skills and activity titles include matched answer-guide plans. Activity pages use selection, matching, counting and observation; no freehand drawing is requested. These are original structured drafts, not finished editorial manuscripts. The PDF renderer gives beginner readers, chapter books, poetry, life-skills pages and activity pages distinct content treatments. Illustration briefs remain placeholders until finished artwork is supplied and inspected.
+Life-skills and activity titles include matched answer-guide plans. Activity pages use selection, matching, counting and observation; no freehand drawing is requested. These are original structured drafts, not finished editorial manuscripts. The PDF renderer gives beginner readers, chapter books, poetry, life-skills pages and activity pages distinct content treatments. Illustration briefs remain placeholders until finished artwork is supplied and inspected. Current curated generators reject requests beyond their distinct content-bank size instead of silently repeating pages; the banks must be expanded before longer editions are offered.
 
 
 ## Integrity-checked review packages
