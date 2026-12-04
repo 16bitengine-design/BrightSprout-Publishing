@@ -66,7 +66,7 @@ class PageIllustrator:
     def polygon(self, points: list[tuple[float, float]], fill: str | None):
         self.draw.polygon([self.xy(*p) for p in points], fill=fill, outline=self.outline(), width=max(2, round(4 * self.sx)))
 
-    def scene(self, description: str, page_id: str, character: str):
+    def scene(self, description: str, page_id: str, character: str | list[str]):
         text = description.lower()
         seed = _seed(page_id + description)
         rng = random.Random(seed)
@@ -114,10 +114,24 @@ class PageIllustrator:
             for _ in range(4):
                 self.flower(rng.randint(70, 810), rng.randint(960, 1120))
 
-        character_x = rng.randint(350, 520)
-        character_y = rng.randint(760, 850)
-        character_scale = rng.uniform(0.82, 1.04)
-        self.animal(character, character_x, character_y, character_scale, seed)
+        cast = character if isinstance(character, list) else [character]
+        cast = list(dict.fromkeys(cast))[:3]
+        if len(cast) == 1:
+            placements = [(rng.randint(350, 520), rng.randint(760, 850), rng.uniform(0.82, 1.04))]
+        elif len(cast) == 2:
+            placements = [
+                (rng.randint(205, 285), rng.randint(790, 850), rng.uniform(0.72, 0.84)),
+                (rng.randint(585, 665), rng.randint(790, 850), rng.uniform(0.72, 0.84)),
+            ]
+        else:
+            placements = [
+                (rng.randint(125, 205), rng.randint(810, 870), rng.uniform(0.64, 0.76)),
+                (rng.randint(355, 445), rng.randint(780, 840), rng.uniform(0.68, 0.80)),
+                (rng.randint(665, 745), rng.randint(810, 870), rng.uniform(0.64, 0.76)),
+            ]
+        for cast_index, (species, placement) in enumerate(zip(cast, placements)):
+            x, y, scale = placement
+            self.animal(species, x, y, scale, seed + cast_index * 97)
 
         if any(word in text for word in ("ball", "play", "game")):
             ball_x, ball_y = rng.randint(610, 720), rng.randint(820, 910)
@@ -213,7 +227,7 @@ class PageIllustrator:
         self.image.save(path, format="PNG", optimize=True, dpi=(300, 300))
 
 
-def render_illustration(description: str, page_id: str, character: str, output: str | Path, colour: bool) -> Path:
+def render_illustration(description: str, page_id: str, character: str | list[str], output: str | Path, colour: bool) -> Path:
     """Render one page in matching line-art or full-colour style."""
     target = Path(output)
     seed = _seed(page_id + "|" + character)
@@ -237,6 +251,25 @@ def infer_character(plan: dict[str, Any], description: str) -> str:
     return "rabbit"
 
 
+def infer_page_characters(plan: dict[str, Any], page_text: str) -> list[str]:
+    """Select up to three declared animal characters actually present on this page."""
+    text = page_text.lower()
+    selected: list[str] = []
+    for declared in plan.get("characters", []):
+        name = str(declared.get("name", "")).strip().lower()
+        species_text = str(declared.get("species", declared.get("name", ""))).lower()
+        species = next((animal for animal in ANIMALS if re.search(rf"\\b{re.escape(animal)}s?\\b", species_text)), None)
+        name_present = bool(name and re.search(rf"\\b{re.escape(name)}\\b", text))
+        species_present = bool(species and re.search(rf"\\b{re.escape(species)}s?\\b", text))
+        if species and (name_present or species_present) and species not in selected:
+            selected.append(species)
+        if len(selected) == 3:
+            break
+    if selected:
+        return selected
+    return [infer_character(plan, page_text)]
+
+
 def render_book_plan(plan_path: str | Path, output_dir: str | Path) -> Path:
     """Generate paired page art and a manifest from a scene-by-scene book plan."""
     import json
@@ -251,7 +284,6 @@ def render_book_plan(plan_path: str | Path, output_dir: str | Path) -> Path:
     requested_root = Path(output_dir)
     root = requested_root.resolve() if requested_root.is_absolute() else (source.parent / requested_root).resolve()
     assets = root / "assets"
-    character = infer_character(plan, " ".join(p.get("scene_description", "") for p in pages))
     manifest_pages = []
     for index, page in enumerate(pages, 1):
         page_id = page.get("page_id") or f"page-{index:03d}"
@@ -260,11 +292,14 @@ def render_book_plan(plan_path: str | Path, output_dir: str | Path) -> Path:
             raise ValueError(f"Page {index} needs a scene_description")
         original = assets / f"{page_id}-line.png"
         solution = assets / f"{page_id}-colour.png"
-        render_illustration(description, page_id, character, original, colour=False)
-        render_illustration(description, page_id, character, solution, colour=True)
+        page_text = description + " " + str(page.get("story_text", page.get("text", "")))
+        page_characters = infer_page_characters(plan, page_text)
+        render_illustration(description, page_id, page_characters, original, colour=False)
+        render_illustration(description, page_id, page_characters, solution, colour=True)
         manifest_pages.append({
             "page_id": page_id, "scene_description": description,
             "story_beat": page.get("story_beat"),
+            "characters": page_characters,
             "story_text": page.get("story_text", page.get("text", "")),
             "illustration_notes": page.get("illustration_notes", ""),
             "original_art": str(original.relative_to(source.parent)),
