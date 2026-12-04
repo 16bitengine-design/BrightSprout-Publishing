@@ -85,6 +85,12 @@ jobs:
           brightsprout validate-colouring-package /tmp/brightsprout-ci-colouring
           python -c "import json; from pathlib import Path; p=Path('/tmp/brightsprout-ci-colouring'); m=json.loads((p/'production-summary.json').read_text()); assert m['page_count'] >= 36; assert m['commercially_ready'] is False; assert (p/'ci-little-river-journey-colouring-review-package.zip').is_file()"
 
+      - name: Produce and validate the autonomous multi-category starter catalogue
+        run: |
+          brightsprout produce-catalogue-batch --output /tmp/brightsprout-ci-catalogue-batch
+          brightsprout validate-catalogue-batch /tmp/brightsprout-ci-catalogue-batch
+          python -c "import json; from pathlib import Path; p=Path('/tmp/brightsprout-ci-catalogue-batch'); m=json.loads((p/'catalogue-batch.json').read_text()); assert m['book_count'] == 15; assert m['commercially_ready'] is False; assert (p.parent/'brightsprout-ci-catalogue-batch-catalogue-batch.zip').is_file()"
+
       - name: Generate storybook, maths and puzzle draft PDFs
         run: |
           brightsprout create-storybook-plan --title "CI River Friends" --hero "Mina" --friend "Toto" --setting "a river valley" --age-band 6-8 --pages 18 --output /tmp/brightsprout-ci-story.json
