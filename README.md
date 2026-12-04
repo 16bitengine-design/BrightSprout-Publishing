@@ -71,7 +71,7 @@ A title is complete only when every output required by its category passes conte
 
 ## Development status
 
-This repository currently contains the project specification and initial automation foundation. The provider-neutral illustration workflow currently creates prompt packages, not final artwork. The general-purpose PDF renderer produces review proofs across the current story, maths, puzzle, early-learning, reference, STEM, comic, beginner-reader, chapter-book, poetry, life-skills and activity-book families; unrendered story and comic illustrations are explicitly marked as placeholders. No title should be treated as commercially complete until final artwork, editorial review and print preflight have passed.
+This repository currently contains the project specification and initial automation foundation. The provider-neutral illustration workflow currently creates prompt packages, not final artwork. The general-purpose PDF renderer produces review proofs across the current picture-book, story, maths, puzzle, early-learning, reference, STEM, comic, beginner-reader, chapter-book, poetry, life-skills and activity-book families; unrendered story and comic illustrations are explicitly marked as placeholders. No title should be treated as commercially complete until final artwork, editorial review and print preflight have passed.
 
 ## Run checks locally
 
@@ -207,6 +207,7 @@ The proof includes title/subtitle, age range, category, BrightSprout branding an
 The following first-draft generators now have dedicated CLI commands and category-aware PDF layouts:
 
 ```bash
+brightsprout create-picture-book-plan --age-band 3-5 --pages 12
 brightsprout create-beginner-reader-plan --age-band 6-8 --pages 8
 brightsprout create-chapter-book-plan --age-band 9-10 --pages 24
 brightsprout create-poetry-book-plan --age-band 6-8 --pages 12
