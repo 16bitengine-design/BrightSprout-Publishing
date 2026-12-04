@@ -15,7 +15,7 @@ from brightsprout.generators.storybooks import create_storybook_plan
 from brightsprout.generators.math_workbooks import create_math_workbook_plan
 from brightsprout.generators.puzzle_books import create_puzzle_book_plan
 from brightsprout.generators.specialty_books import (create_early_learning_plan, create_reference_book_plan, create_stem_plan, create_comic_plan)
-from brightsprout.generators.additional_books import (create_beginner_reader_plan, create_chapter_book_plan, create_poetry_book_plan, create_life_skills_plan, create_activity_book_plan)
+from brightsprout.generators.additional_books import (create_picture_book_plan, create_beginner_reader_plan, create_chapter_book_plan, create_poetry_book_plan, create_life_skills_plan, create_activity_book_plan)
 from brightsprout.generators.story_illustrations import create_story_illustration_plan
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
@@ -117,6 +117,14 @@ def main() -> None:
     comic.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
     comic.add_argument("--pages", type=int, default=8)
     comic.add_argument("--output", type=Path, default=Path("catalogue/comic-plan.json"))
+    picture = sub.add_parser("create-picture-book-plan", help="Create a highly illustrated picture-book narrative plan")
+    picture.add_argument("--title", default="A Feather for Mina")
+    picture.add_argument("--hero", default="Mina")
+    picture.add_argument("--friend", default="Toto")
+    picture.add_argument("--setting", default="a quiet woodland garden")
+    picture.add_argument("--age-band", default="3-5", choices=["0-2", "3-5", "6-8", "9-10", "11-13"])
+    picture.add_argument("--pages", type=int, default=12)
+    picture.add_argument("--output", type=Path, default=Path("catalogue/picture-book.json"))
     beginner = sub.add_parser("create-beginner-reader-plan", help="Create an early reader with controlled vocabulary")
     beginner.add_argument("--title", default="Mina and the Red Kite")
     beginner.add_argument("--age-band", default="6-8", choices=["3-5", "6-8"])
@@ -185,6 +193,10 @@ def main() -> None:
         if args.command == "create-comic-plan":
             target = create_comic_plan(args.output, args.title, args.age_band, args.pages)
             print(f"Created comic script plan (art not rendered): {target}")
+            return
+        if args.command == "create-picture-book-plan":
+            target = create_picture_book_plan(args.output, args.title, args.hero, args.friend, args.setting, args.age_band, args.pages)
+            print(f"Created picture-book narrative plan: {target}")
             return
         if args.command == "create-beginner-reader-plan":
             target = create_beginner_reader_plan(args.output, args.title, args.age_band, args.pages)
