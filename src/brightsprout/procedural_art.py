@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import random
 import re
 from pathlib import Path
 from typing import Any
@@ -36,7 +37,7 @@ def _rgb(hex_colour: str) -> tuple[int, int, int]:
 class PageIllustrator:
     def __init__(self, colour: bool, seed: int):
         self.colour = colour
-        self.rng = _seed(str(seed))
+        self.rng = random.Random(seed)
         self.image = Image.new("RGB", CANVAS, "white")
         self.draw = ImageDraw.Draw(self.image)
         self.sx = CANVAS[0] / BASE_W
@@ -68,41 +69,70 @@ class PageIllustrator:
     def scene(self, description: str, page_id: str, character: str):
         text = description.lower()
         seed = _seed(page_id + description)
+        rng = random.Random(seed)
         self.draw.rectangle(self.box(0, 0, BASE_W, BASE_H), fill=self.fill("sky"))
-        # White remains white in colouring art; colour edition receives a gentle sky tone.
         if not self.colour:
             self.draw.rectangle(self.box(0, 0, BASE_W, BASE_H), fill="white")
-        self.ellipse((665, 95, 785, 215), self.fill("sun"), 5)
-        for cx, cy in ((155, 190), (420, 125), (690, 300)):
-            self.ellipse((cx, cy, cx + 100, cy + 38), self.fill("sky"), 4)
-            self.ellipse((cx + 25, cy - 22, cx + 75, cy + 28), self.fill("sky"), 4)
-        self.polygon([(0, 770), (160, 600), (335, 760), (520, 590), (874, 790), (874, 1240), (0, 1240)], self.fill("hill"))
-        self.polygon([(0, 900), (220, 780), (440, 900), (650, 760), (874, 890), (874, 1240), (0, 1240)], self.fill("hill2"))
-        # Story setting cues are selected from plain-language scene descriptions.
-        if any(word in text for word in ("river", "lake", "pond", "water", "fishing")):
-            self.polygon([(0, 960), (250, 900), (480, 980), (720, 900), (874, 950), (874, 1240), (0, 1240)], self.fill("water"))
-            for y in (1030, 1100, 1170):
-                self.line_path([(70, y), (180, y - 8), (290, y)], 3)
-        if any(word in text for word in ("forest", "tree", "jungle", "wood")):
-            self.tree(110, 660, 0.95)
-            self.tree(750, 680, 0.85)
-        if any(word in text for word in ("garden", "flower", "meadow", "spring")):
-            for x in (95, 210, 650, 790):
-                self.flower(x, 1010 + (x % 3) * 25)
-        self.animal(character, 435, 785, 1.0, seed)
-        # Contextual props are deliberately simple, recognisable and age-friendly.
+
+        # Page-seeded composition changes keep adjacent pages from reusing one
+        # identical stock-like scene while preserving deterministic output.
+        sun_x, sun_y = rng.randint(675, 770), rng.randint(95, 205)
+        self.ellipse((sun_x, sun_y, sun_x + 92, sun_y + 92), self.fill("sun"), 5)
+        for _ in range(3):
+            cx, cy = rng.randint(80, 710), rng.randint(120, 340)
+            cloud_w = rng.randint(75, 120)
+            self.ellipse((cx, cy, cx + cloud_w, cy + 32), self.fill("sky"), 4)
+            self.ellipse((cx + 18, cy - 18, cx + 62, cy + 25), self.fill("sky"), 4)
+            self.ellipse((cx + 48, cy - 12, cx + 91, cy + 28), self.fill("sky"), 4)
+
+        hill_a, hill_b = rng.randint(560, 700), rng.randint(550, 730)
+        self.polygon([
+            (0, 770), (rng.randint(100, 210), hill_a),
+            (335, rng.randint(700, 790)), (520, hill_b),
+            (874, rng.randint(720, 810)), (874, 1240), (0, 1240),
+        ], self.fill("hill"))
+        self.polygon([
+            (0, 900), (rng.randint(150, 280), rng.randint(760, 830)),
+            (440, rng.randint(850, 930)), (650, rng.randint(750, 820)),
+            (874, rng.randint(850, 940)), (874, 1240), (0, 1240),
+        ], self.fill("hill2"))
+
+        if any(word in text for word in ("river", "lake", "pond", "water", "fishing", "stream")):
+            water_top = rng.randint(900, 990)
+            self.polygon([
+                (0, water_top + 20), (250, water_top - 35),
+                (480, water_top + 15), (720, water_top - 40),
+                (874, water_top + 10), (874, 1240), (0, 1240),
+            ], self.fill("water"))
+            for y in (water_top + 80, water_top + 145, water_top + 210):
+                shift = rng.randint(-20, 20)
+                self.line_path([(70 + shift, y), (180, y - 8), (290 - shift, y)], 3)
+        if any(word in text for word in ("forest", "tree", "jungle", "wood", "grove", "woodland")):
+            self.tree(rng.randint(55, 145), rng.randint(590, 700), rng.uniform(0.78, 1.02))
+            self.tree(rng.randint(690, 800), rng.randint(610, 710), rng.uniform(0.72, 0.96))
+        if any(word in text for word in ("garden", "flower", "meadow", "spring", "plant")):
+            for _ in range(4):
+                self.flower(rng.randint(70, 810), rng.randint(960, 1120))
+
+        character_x = rng.randint(350, 520)
+        character_y = rng.randint(760, 850)
+        character_scale = rng.uniform(0.82, 1.04)
+        self.animal(character, character_x, character_y, character_scale, seed)
+
         if any(word in text for word in ("ball", "play", "game")):
-            self.ellipse((635, 840, 735, 940), self.fill("accent"), 5)
-            self.line_path([(685, 840), (680, 940)], 3)
+            ball_x, ball_y = rng.randint(610, 720), rng.randint(820, 910)
+            self.ellipse((ball_x, ball_y, ball_x + 82, ball_y + 82), self.fill("accent"), 5)
+            self.line_path([(ball_x + 42, ball_y), (ball_x + 38, ball_y + 82)], 3)
         if any(word in text for word in ("book", "read", "learn", "school")):
-            self.book(120, 920)
+            self.book(rng.randint(75, 150), rng.randint(900, 980))
         if any(word in text for word in ("star", "night", "dream", "moon")):
-            self.star(160, 360, 45)
-            self.star(710, 420, 32)
-        # Border-free ground details and a few curved grass tufts.
+            self.star(rng.randint(100, 230), rng.randint(300, 430), rng.randint(28, 48))
+            self.star(rng.randint(650, 780), rng.randint(360, 470), rng.randint(24, 38))
+
         for x in range(45, 850, 95):
-            y = 1110 + (x % 4) * 18
-            self.line_path([(x, y), (x - 10, y - 24), (x + 2, y - 12), (x + 15, y - 30)], 3)
+            y = rng.randint(1080, 1190)
+            jitter = rng.randint(-10, 10)
+            self.line_path([(x, y), (x - 10 + jitter, y - 24), (x + 2, y - 12), (x + 15 + jitter, y - 30)], 3)
 
     def tree(self, x: float, y: float, scale: float):
         self.polygon([(x - 22*scale, y + 210*scale), (x + 20*scale, y + 210*scale), (x + 12*scale, y + 20*scale), (x - 12*scale, y + 20*scale)], self.fill("ground"))
