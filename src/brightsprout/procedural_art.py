@@ -9,6 +9,7 @@ import hashlib
 import math
 import random
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -577,6 +578,7 @@ def render_storybook_artwork(
         raise ValueError("No illustrated pages were found in this book plan")
 
     target = attach_page_artwork(source, generated_dir, output_plan_path)
+    shutil.rmtree(generated_dir, ignore_errors=True)
     updated = json.loads(target.read_text(encoding="utf-8"))
     updated["artwork_provenance"] = {
         "method": "BrightSprout deterministic procedural renderer",
