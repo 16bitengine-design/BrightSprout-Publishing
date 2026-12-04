@@ -266,3 +266,18 @@ brightsprout render-full-wrap-cover catalogue/my-book-plan.json \
 ```
 
 The included A5 profile is explicitly a sample, not a printer quotation. Replace its values with the selected printer's confirmed measurements. The result is a layout proof with artwork and barcode placeholders; it is not PDF/X-certified or print-ready.
+
+
+## Provider-neutral illustration attachment
+
+When high-resolution illustrations are available from a local art workflow, attach them without binding BrightSprout to a specific image provider:
+
+```bash
+brightsprout attach-page-artwork catalogue/my-book-plan.json \
+  --artwork-dir build/my-book-art \
+  --output build/my-book-with-artwork.json
+brightsprout build-review-package build/my-book-with-artwork.json \
+  --output build/my-book-review
+```
+
+Name each image after its page ID (for example, `page-001.png`). The attachment step checks missing files, duplicates, image mode, trim aspect ratio and minimum 300-DPI pixel dimensions. Attached artwork is embedded in the interior PDF and copied into the review package. Passing these technical checks does not certify character consistency, composition, originality or artistic quality.
