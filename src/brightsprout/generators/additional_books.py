@@ -51,6 +51,35 @@ def _save(output: str | Path, title: str, category: str, age_band: str,
     return target
 
 
+def create_picture_book_plan(
+    output: str | Path, title: str = "A Feather for Mina",
+    hero: str = "Mina", friend: str = "Toto",
+    setting: str = "a quiet woodland garden",
+    age_band: str = "3-5", pages: int = 12,
+) -> Path:
+    """Create an illustrated picture-book narrative plan for ages 0–13."""
+    from brightsprout.generators.storybooks import create_storybook_plan
+
+    temporary = Path(output).with_name(Path(output).stem + ".storybook-source.json")
+    create_storybook_plan(temporary, title, hero, friend, setting, age_band, pages)
+    plan = json.loads(temporary.read_text(encoding="utf-8"))
+    temporary.unlink(missing_ok=True)
+    plan["category"] = "picture_book"
+    plan["picture_book_design"] = {
+        "illustration_density": "high",
+        "text_to_image_balance": "age_banded",
+        "read_aloud_support": True,
+        "final_artwork_required": True,
+    }
+    plan["production_status"] = "draft_requires_story_editorial_and_final_illustrations"
+    from brightsprout.book_types import validate_book_plan
+    validate_book_plan(plan)
+    target = Path(output)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return target
+
+
 BEGINNER_READER_STORY = [
     ("A New Day", "Mina sees a red kite near the big tree.", "Mina looks up and spots a bright kite."),
     ("A Helpful Friend", "Toto comes to help Mina.", "Toto joins Mina beneath the tree."),
