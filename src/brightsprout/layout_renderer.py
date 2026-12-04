@@ -15,6 +15,7 @@ from reportlab.lib.pagesizes import A4, A5, A6, LETTER
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
+from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Paragraph
 
 from brightsprout.book_types import load_and_validate_book_plan
@@ -128,17 +129,27 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             cursor = _paragraph(pdf, story, margin, cursor, content_width,
                                 body_style, cursor - bottom)
         scene = page.get("scene_description")
-        if scene:
-            box_height = min(65 * mm, max(35 * mm, cursor - bottom - 8 * mm))
+        if scene or page.get("illustration_path"):
+            box_height = min(82 * mm, max(45 * mm, cursor - bottom - 8 * mm))
             if box_height < 28 * mm:
-                raise LayoutError(f"{page.get('page_id')}: not enough room for the illustration brief")
+                raise LayoutError(f"{page.get('page_id')}: not enough room for the illustration")
             pdf.setFillColor(palette["panel"])
             pdf.roundRect(margin, cursor - box_height, content_width, box_height, 5, fill=1, stroke=0)
-            cursor = _paragraph(pdf, "ILLUSTRATION PLACEHOLDER (NOT FINAL)",
-                                margin + 8 * mm, cursor - 7 * mm, content_width - 16 * mm,
-                                section_style, box_height - 10 * mm)
-            _paragraph(pdf, scene, margin + 8 * mm, cursor - 2 * mm,
-                       content_width - 16 * mm, small_style, box_height - 18 * mm)
+            artwork = page.get("illustration_path")
+            asset_base = plan.get("_asset_base_dir")
+            asset_path = (Path(asset_base) / artwork) if asset_base and artwork else None
+            if asset_path and asset_path.is_file():
+                pdf.drawImage(ImageReader(str(asset_path)), margin + 3 * mm,
+                              cursor - box_height + 3 * mm, width=content_width - 6 * mm,
+                              height=box_height - 6 * mm, preserveAspectRatio=True,
+                              anchor="c", mask="auto")
+            else:
+                cursor = _paragraph(pdf, "ILLUSTRATION PLACEHOLDER (NOT FINAL)",
+                                    margin + 8 * mm, cursor - 7 * mm, content_width - 16 * mm,
+                                    section_style, box_height - 10 * mm)
+                _paragraph(pdf, scene or "Final illustration required.",
+                           margin + 8 * mm, cursor - 2 * mm,
+                           content_width - 16 * mm, small_style, box_height - 18 * mm)
             cursor -= box_height + 5 * mm
     elif plan.get("category") in {"beginner_reader", "chapter_book"}:
         heading = page.get("heading")
@@ -150,16 +161,26 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             cursor = _paragraph(pdf, story, margin, cursor, content_width,
                                 body_style, cursor - bottom)
         scene = page.get("illustration_brief")
-        if scene:
-            box_height = min(58 * mm, max(30 * mm, cursor - bottom - 8 * mm))
+        if scene or page.get("illustration_path"):
+            box_height = min(65 * mm, max(30 * mm, cursor - bottom - 8 * mm))
             if box_height >= 28 * mm:
                 pdf.setFillColor(palette["panel"])
                 pdf.roundRect(margin, cursor - box_height, content_width, box_height, 5, fill=1, stroke=0)
-                cursor = _paragraph(pdf, "ILLUSTRATION BRIEF — ARTWORK NOT INCLUDED",
-                                    margin + 6 * mm, cursor - 6 * mm, content_width - 12 * mm,
-                                    small_style, box_height - 8 * mm)
-                _paragraph(pdf, scene, margin + 6 * mm, cursor - 2 * mm,
-                           content_width - 12 * mm, small_style, box_height - 12 * mm)
+                artwork = page.get("illustration_path")
+                asset_base = plan.get("_asset_base_dir")
+                asset_path = (Path(asset_base) / artwork) if asset_base and artwork else None
+                if asset_path and asset_path.is_file():
+                    pdf.drawImage(ImageReader(str(asset_path)), margin + 3 * mm,
+                                  cursor - box_height + 3 * mm, width=content_width - 6 * mm,
+                                  height=box_height - 6 * mm, preserveAspectRatio=True,
+                                  anchor="c", mask="auto")
+                else:
+                    cursor = _paragraph(pdf, "ILLUSTRATION BRIEF — ARTWORK NOT INCLUDED",
+                                        margin + 6 * mm, cursor - 6 * mm, content_width - 12 * mm,
+                                        small_style, box_height - 8 * mm)
+                    _paragraph(pdf, scene or "Final illustration required.",
+                               margin + 6 * mm, cursor - 2 * mm,
+                               content_width - 12 * mm, small_style, box_height - 12 * mm)
                 cursor -= box_height + 4 * mm
     elif plan.get("category") == "poetry_rhymes":
         if page.get("heading"):
@@ -290,6 +311,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
 def render_book_pdfs(plan_path: str | Path, output_dir: str | Path) -> list[Path]:
     """Render a plan and any companion edition to review-proof PDFs."""
     plan = load_and_validate_book_plan(plan_path)
+    plan["_asset_base_dir"] = str(Path(plan_path).resolve().parent)
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     page_size = _page_size(plan)
