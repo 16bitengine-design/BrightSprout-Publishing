@@ -281,3 +281,12 @@ brightsprout build-review-package build/my-book-with-artwork.json \
 ```
 
 Name each image after its page ID (for example, `page-001.png`). The attachment step checks missing files, duplicates, image mode, trim aspect ratio and minimum 300-DPI pixel dimensions. Attached artwork is embedded in the interior PDF and copied into the review package. Passing these technical checks does not certify character consistency, composition, originality or artistic quality.
+
+
+## Current implementation status and release boundary
+
+**Implemented and exercised in CI:** the shared book-plan schema; 15 automated starter-catalogue recipes; specialist generators for the supported book families; companion answer-key checks; review-package assembly and checksum validation; paired 36+ page colouring-book production; printer-profile full-wrap cover proofs; and a provider-neutral path for attaching high-resolution illustrations to picture books, storybooks, folktales and beginner readers.
+
+**Not yet commercially complete:** the local procedural illustrations are technical drafts, not approved commercial artwork. No AI image-generation provider is currently integrated. Attached external artwork can be embedded, but character consistency, originality and artistic quality still require visual review. Editorial, factual and child-safety review must be completed. Full-wrap covers still need final artwork and the chosen printer's confirmed measurements, colour profile and PDF/X or equivalent production requirements. Review PDFs and sample printer profiles must not be treated as final print files.
+
+The catalogue and CI workflows deliberately keep every generated title marked as a review draft until those release gates are satisfied.
