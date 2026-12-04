@@ -101,6 +101,8 @@ def create_beginner_reader_plan(
         raise ValueError("beginner readers support age bands 3-5 and 6-8")
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("beginner readers require at least 8 pages")
+    if pages > len(BEGINNER_READER_STORY):
+        raise ValueError(f"beginner-reader draft currently supports at most {len(BEGINNER_READER_STORY)} distinct pages")
     result = []
     for index in range(pages):
         heading, text, scene = BEGINNER_READER_STORY[index % len(BEGINNER_READER_STORY)]
@@ -158,6 +160,8 @@ def create_chapter_book_plan(
         raise ValueError("chapter books support age bands 9-10 and 11-13")
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 24:
         raise ValueError("chapter books require at least 24 chapters/pages in this profile")
+    if pages > len(CHAPTER_BEATS):
+        raise ValueError(f"chapter-book draft currently supports at most {len(CHAPTER_BEATS)} distinct chapters")
     chapters = []
     for index in range(pages):
         heading, paragraph = CHAPTER_BEATS[index % len(CHAPTER_BEATS)]
@@ -200,6 +204,8 @@ def create_poetry_book_plan(
     """Create original short poems with a theme and read-aloud notes."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("poetry books require at least 8 pages")
+    if pages > len(POEMS):
+        raise ValueError(f"poetry draft currently supports at most {len(POEMS)} distinct poems")
     result = []
     for index in range(pages):
         heading, poem = POEMS[index % len(POEMS)]
@@ -235,6 +241,8 @@ def create_life_skills_plan(
     """Create scenario-based life-skills lessons with answer guidance."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("life-skills books require at least 8 pages")
+    if pages > len(LIFE_SKILLS):
+        raise ValueError(f"life-skills draft currently supports at most {len(LIFE_SKILLS)} distinct scenarios")
     pages_data, answer_pages = [], []
     for index in range(pages):
         skill, scenario, options, answer_index, explanation = LIFE_SKILLS[index % len(LIFE_SKILLS)]
@@ -285,6 +293,8 @@ def create_activity_book_plan(
     """Create varied selection-based activities with a matched answer guide."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 12:
         raise ValueError("activity books require at least 12 pages")
+    if pages > len(ACTIVITY_SETS):
+        raise ValueError(f"activity-book draft currently supports at most {len(ACTIVITY_SETS)} distinct activities")
     pages_data, answer_pages = [], []
     for index in range(pages):
         heading, instruction, options, answers = ACTIVITY_SETS[index % len(ACTIVITY_SETS)]
