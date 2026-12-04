@@ -24,6 +24,7 @@ from brightsprout.design_system import render_cover_pdf
 from brightsprout.review_package import ReviewPackageError, build_review_package, validate_review_package
 from brightsprout.colouring_pipeline import ColouringPipelineError, build_colouring_book, validate_colouring_package
 from brightsprout.catalogue_batch import CatalogueBatchError, produce_catalogue_batch, validate_catalogue_batch
+from brightsprout.full_wrap_cover import CoverSpecError, render_full_wrap_cover
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -173,6 +174,10 @@ def main() -> None:
     colouring.add_argument("--output", type=Path, default=Path("build/colouring-review"))
     colouring_check = sub.add_parser("validate-colouring-package", help="Verify a paired colouring-book review package")
     colouring_check.add_argument("package", type=Path)
+    full_cover = sub.add_parser("render-full-wrap-cover", help="Render a back/spine/front cover proof using printer measurements")
+    full_cover.add_argument("plan", type=Path)
+    full_cover.add_argument("--printer-spec", type=Path, required=True)
+    full_cover.add_argument("--output", type=Path, default=Path("build/full-wrap-cover-proof.pdf"))
     package = sub.add_parser("build-review-package", help="Build an integrity-checked draft package for editorial review")
     package.add_argument("plan", type=Path)
     package.add_argument("--output", type=Path, default=Path("build/review-package"))
@@ -267,6 +272,11 @@ def main() -> None:
             report = validate_colouring_package(args.package)
             print(f"Colouring review package passed: {report['pages']} pages; commercial release remains blocked.")
             return
+        if args.command == "render-full-wrap-cover":
+            target = render_full_wrap_cover(args.plan, args.printer_spec, args.output)
+            print(f"Created printer-profile cover layout proof: {target}")
+            print("This is not a print-ready cover; final artwork and printer approval are still required.")
+            return
         if args.command == "build-review-package":
             archive = build_review_package(args.plan, args.output)
             print(f"Created integrity-checked review package: {archive}")
@@ -325,7 +335,7 @@ def main() -> None:
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
-    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ColouringPipelineError, CatalogueBatchError, ValueError) as exc:
+    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ColouringPipelineError, CatalogueBatchError, CoverSpecError, ValueError) as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
 
 
