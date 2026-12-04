@@ -68,6 +68,28 @@ def _paragraph(pdf: canvas.Canvas, text: Any, x: float, top: float, width: float
     return top - actual_height - style.spaceAfter
 
 
+def _draw_attached_artwork(
+    pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
+    x: float, y: float, width: float, height: float,
+) -> bool:
+    """Embed a page image only when its resolved path stays inside the plan folder."""
+    artwork = page.get("illustration_path") or page.get("artwork_path")
+    if not artwork:
+        return False
+    base_value = plan.get("_asset_base_dir")
+    if not base_value:
+        raise LayoutError(f"{page.get('page_id')}: artwork path has no plan base directory")
+    base = Path(base_value).resolve()
+    asset = (base / artwork).resolve()
+    if base not in asset.parents:
+        raise LayoutError(f"{page.get('page_id')}: artwork path escapes the plan directory")
+    if not asset.is_file():
+        raise LayoutError(f"{page.get('page_id')}: attached artwork file is missing: {artwork}")
+    pdf.drawImage(ImageReader(str(asset)), x, y, width=width, height=height,
+                  preserveAspectRatio=True, anchor="c", mask="auto")
+    return True
+
+
 def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                page_number: int, page_count: int, page_size: tuple[float, float],
                edition: str = "original") -> None:
@@ -135,14 +157,10 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                 raise LayoutError(f"{page.get('page_id')}: not enough room for the illustration")
             pdf.setFillColor(palette["panel"])
             pdf.roundRect(margin, cursor - box_height, content_width, box_height, 5, fill=1, stroke=0)
-            artwork = page.get("illustration_path")
-            asset_base = plan.get("_asset_base_dir")
-            asset_path = (Path(asset_base) / artwork) if asset_base and artwork else None
-            if asset_path and asset_path.is_file():
-                pdf.drawImage(ImageReader(str(asset_path)), margin + 3 * mm,
-                              cursor - box_height + 3 * mm, width=content_width - 6 * mm,
-                              height=box_height - 6 * mm, preserveAspectRatio=True,
-                              anchor="c", mask="auto")
+            if _draw_attached_artwork(pdf, plan, page, margin + 3 * mm,
+                                      cursor - box_height + 3 * mm,
+                                      content_width - 6 * mm, box_height - 6 * mm):
+                pass
             else:
                 cursor = _paragraph(pdf, "ILLUSTRATION PLACEHOLDER (NOT FINAL)",
                                     margin + 8 * mm, cursor - 7 * mm, content_width - 16 * mm,
@@ -166,14 +184,10 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             if box_height >= 28 * mm:
                 pdf.setFillColor(palette["panel"])
                 pdf.roundRect(margin, cursor - box_height, content_width, box_height, 5, fill=1, stroke=0)
-                artwork = page.get("illustration_path")
-                asset_base = plan.get("_asset_base_dir")
-                asset_path = (Path(asset_base) / artwork) if asset_base and artwork else None
-                if asset_path and asset_path.is_file():
-                    pdf.drawImage(ImageReader(str(asset_path)), margin + 3 * mm,
-                                  cursor - box_height + 3 * mm, width=content_width - 6 * mm,
-                                  height=box_height - 6 * mm, preserveAspectRatio=True,
-                                  anchor="c", mask="auto")
+                if _draw_attached_artwork(pdf, plan, page, margin + 3 * mm,
+                                          cursor - box_height + 3 * mm,
+                                          content_width - 6 * mm, box_height - 6 * mm):
+                    pass
                 else:
                     cursor = _paragraph(pdf, "ILLUSTRATION BRIEF — ARTWORK NOT INCLUDED",
                                         margin + 6 * mm, cursor - 6 * mm, content_width - 12 * mm,
