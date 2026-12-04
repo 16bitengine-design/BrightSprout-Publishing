@@ -305,10 +305,26 @@ def render_book_plan(plan_path: str | Path, output_dir: str | Path) -> Path:
             "original_art": str(original.relative_to(source.parent)),
             "solution_art": str(solution.relative_to(source.parent)),
         })
+    declared_species: list[str] = []
+    for declared in plan.get("characters", []):
+        species_text = str(declared.get("species", declared.get("name", ""))).lower()
+        for animal in ANIMALS:
+            if re.search(rf"\b{re.escape(animal)}s?\b", species_text) and animal not in declared_species:
+                declared_species.append(animal)
+    illustrated_species = sorted({
+        species for page in manifest_pages for species in page.get("characters", [])
+    })
+    character_coverage = {
+        "declared_species": declared_species,
+        "illustrated_species": illustrated_species,
+        "missing_species": sorted(set(declared_species) - set(illustrated_species)),
+    }
+
     manifest = {
         "schema_version": 1, "book_id": plan["book_id"], "title": plan["title"],
         "book_type": plan.get("book_type") or ("fairy_tale_or_folktale" if plan.get("category") == "fairy_tale_folktale" else "standard_coloring_or_activity"),
         "story_beats": plan.get("story_beats", []),
+        "character_coverage": character_coverage,
         "pricing_ugx": plan.get("pricing_ugx", {"original": 8000, "solution": 10000}),
         "pages": manifest_pages,
         "artwork_provenance": {
