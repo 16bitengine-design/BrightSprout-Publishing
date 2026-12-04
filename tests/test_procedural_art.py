@@ -1,7 +1,7 @@
 from PIL import Image
 import json
 
-from brightsprout.procedural_art import CANVAS, render_book_plan, render_illustration
+from brightsprout.procedural_art import CANVAS, infer_page_characters, render_book_plan, render_illustration
 
 
 def test_local_renderer_creates_matching_print_resolution_art(tmp_path):
@@ -64,3 +64,25 @@ def test_render_book_plan_keeps_manifest_asset_paths_relative_to_manifest(tmp_pa
     for page in manifest["pages"]:
         assert (tmp_path / page["original_art"]).is_file()
         assert (tmp_path / page["solution_art"]).is_file()
+
+
+
+def test_story_illustrations_select_only_characters_mentioned_on_each_page(tmp_path):
+    plan = {
+        "characters": [
+            {"name": "Nala", "species": "elephant"},
+            {"name": "Tuli", "species": "tortoise"},
+            {"name": "Kena", "species": "weaver bird"},
+            {"name": "Biko", "species": "monkey"},
+        ]
+    }
+    cast = infer_page_characters(plan, "Nala and Tuli meet Kena the weaver bird near the stream.")
+    assert cast == ["elephant", "tortoise", "bird"]
+
+    image = render_illustration(
+        "Nala and Tuli meet Kena the weaver bird near the stream.",
+        "multi-cast-page", cast, tmp_path / "multi-cast.png", colour=True,
+    )
+    assert image.is_file()
+    with Image.open(image) as rendered:
+        assert rendered.size == CANVAS
