@@ -189,8 +189,15 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             cursor = _paragraph(pdf, "Circle, match or select the answer. No drawing is required.",
                                 margin, cursor, content_width, small_style, cursor - bottom)
     elif plan.get("category") == "educational" and page.get("questions"):
-        cursor = _paragraph(pdf, page.get("section", "Practice"), margin, cursor,
-                            content_width, section_style, cursor - bottom)
+        if page.get("heading"):
+            cursor = _paragraph(pdf, page["heading"], margin, cursor,
+                                content_width, section_style, cursor - bottom)
+        if page.get("passage"):
+            cursor = _paragraph(pdf, page["passage"], margin, cursor,
+                                content_width, body_style, cursor - bottom)
+        if page.get("section"):
+            cursor = _paragraph(pdf, page["section"], margin, cursor,
+                                content_width, small_style, cursor - bottom)
         for index, question in enumerate(page["questions"], start=1):
             cursor = _paragraph(pdf, f"{index}. {question.get('prompt', '')}    __________________",
                                 margin, cursor, content_width, body_style, cursor - bottom)
