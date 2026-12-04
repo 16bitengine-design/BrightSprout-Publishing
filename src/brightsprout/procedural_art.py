@@ -107,6 +107,46 @@ class PageIllustrator:
             for y in (water_top + 80, water_top + 145, water_top + 210):
                 shift = rng.randint(-20, 20)
                 self.line_path([(70 + shift, y), (180, y - 8), (290 - shift, y)], 3)
+        if any(word in text for word in ("bridge", "footbridge")):
+            bridge_y = rng.randint(880, 1010)
+            self.polygon([(110, bridge_y + 30), (760, bridge_y + 30),
+                          (720, bridge_y + 88), (150, bridge_y + 88)], self.fill("ground"))
+            self.line_path([(145, bridge_y + 28), (145, bridge_y - 35),
+                            (725, bridge_y - 35), (725, bridge_y + 28)], 7)
+            for rail_x in range(210, 700, 90):
+                self.line_path([(rail_x, bridge_y - 35), (rail_x, bridge_y + 28)], 5)
+        if any(word in text for word in ("rock", "rocks", "stone", "stones", "boulder")):
+            for _ in range(4):
+                rock_x, rock_y = rng.randint(90, 770), rng.randint(930, 1110)
+                rock_w, rock_h = rng.randint(45, 90), rng.randint(28, 55)
+                self.ellipse((rock_x, rock_y, rock_x + rock_w, rock_y + rock_h),
+                             self.fill("ground"), 4)
+        if any(word in text for word in ("nest", "weaver bird", "eggs")):
+            branch_y = rng.randint(520, 650)
+            self.line_path([(90, branch_y), (410, branch_y + 28), (780, branch_y - 12)], 12)
+            nest_x = rng.randint(420, 610)
+            self.ellipse((nest_x, branch_y - 18, nest_x + 125, branch_y + 65),
+                         self.fill("ground"), 5)
+            for egg_x in (nest_x + 35, nest_x + 68):
+                self.ellipse((egg_x, branch_y + 2, egg_x + 24, branch_y + 36),
+                             self.fill("paper"), 3)
+        if any(word in text for word in ("house", "school", "home", "classroom", "village")):
+            house_x, house_y = rng.randint(80, 190), rng.randint(720, 840)
+            self.draw.rectangle(self.box(house_x, house_y, house_x + 205, house_y + 165),
+                                fill=self.fill("ground"), outline=self.outline(), width=5)
+            self.polygon([(house_x - 22, house_y), (house_x + 102, house_y - 105),
+                          (house_x + 230, house_y)], self.fill("accent"))
+            self.draw.rectangle(self.box(house_x + 78, house_y + 75, house_x + 128, house_y + 165),
+                                fill=self.fill("tree"), outline=self.outline(), width=4)
+        if "market" in text:
+            stall_x, stall_y = rng.randint(540, 650), rng.randint(760, 850)
+            self.draw.rectangle(self.box(stall_x, stall_y, stall_x + 170, stall_y + 140),
+                                fill=self.fill("ground"), outline=self.outline(), width=5)
+            self.polygon([(stall_x - 15, stall_y), (stall_x + 85, stall_y - 70),
+                          (stall_x + 185, stall_y)], self.fill("accent"))
+            for fruit_x in (stall_x + 35, stall_x + 75, stall_x + 115):
+                self.ellipse((fruit_x, stall_y + 50, fruit_x + 30, stall_y + 82),
+                             self.fill("sun"), 3)
         if any(word in text for word in ("forest", "tree", "jungle", "wood", "grove", "woodland")):
             self.tree(rng.randint(55, 145), rng.randint(590, 700), rng.uniform(0.78, 1.02))
             self.tree(rng.randint(690, 800), rng.randint(610, 710), rng.uniform(0.72, 0.96))
