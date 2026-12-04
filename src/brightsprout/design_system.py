@@ -47,7 +47,9 @@ def resolve_design(plan: dict[str, Any]) -> dict[str, Any]:
     age = plan.get("age_range", {})
     minimum, maximum = age.get("min_age", 6), age.get("max_age", 8)
     midpoint = (minimum + maximum) / 2
-    if midpoint <= 5:
+    if midpoint <= 2:
+        scale = {"title": 27, "section": 19, "body": 17, "leading": 23}
+    elif midpoint <= 5:
         scale = {"title": 23, "section": 15, "body": 13, "leading": 18}
     elif midpoint <= 8:
         scale = {"title": 20, "section": 12, "body": 10.5, "leading": 15}
