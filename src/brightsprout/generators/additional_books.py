@@ -182,6 +182,7 @@ def create_beginner_reader_plan(
         })
     return _save(
         output, title, "beginner_reader", age_band, result,
+        characters=[{"name": "Mina", "species": "child_a", "role": "lead reader character"}],
         reading_design={"short_sentences": True, "read_aloud_support": True,
                         "illustration_density": "high", "review_required": True},
     )
