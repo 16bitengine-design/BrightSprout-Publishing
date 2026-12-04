@@ -81,3 +81,13 @@ def test_review_manifest_does_not_claim_declared_but_missing_answer_key_passed(t
 
     manifest = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
     assert manifest["release_gates"]["answer_key_integrity"] == "declared_not_generated"
+
+
+
+def test_review_package_rejects_artwork_paths_outside_source_directory(tmp_path: Path):
+    plan_path = create_picture_book_plan(tmp_path / "picture.json", age_band="3-5", pages=12)
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    plan["pages"][0]["illustration_path"] = "../../outside.png"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+    with pytest.raises(ValueError, match="Unsafe attached illustration path"):
+        build_review_package(plan_path, tmp_path / "unsafe-review")
