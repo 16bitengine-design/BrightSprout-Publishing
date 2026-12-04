@@ -81,3 +81,15 @@ def test_colour_detection_handles_balanced_channel_averages(tmp_path):
     data = sample(tmp_path)
     data["pages"][0]["solution_art"] = "balanced.png"
     validate_manifest(data, tmp_path)
+
+
+
+def test_story_requires_every_declared_character_to_appear_in_artwork(tmp_path):
+    data = sample(tmp_path, "fairy_tale_or_folktale")
+    data["character_coverage"] = {
+        "declared_species": ["elephant", "tortoise"],
+        "illustrated_species": ["elephant"],
+        "missing_species": ["tortoise"],
+    }
+    with pytest.raises(ProductionError, match="Story characters missing from all illustrations"):
+        validate_manifest(data, tmp_path)
