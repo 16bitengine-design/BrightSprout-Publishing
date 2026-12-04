@@ -77,6 +77,8 @@ jobs:
           brightsprout create-life-skills-plan --title "CI Review Package" --age-band 6-8 --pages 8 --output /tmp/brightsprout-ci-review-plan.json
           brightsprout build-review-package /tmp/brightsprout-ci-review-plan.json --output /tmp/brightsprout-ci-review-package
           brightsprout validate-review-package /tmp/brightsprout-ci-review-package
+          brightsprout render-full-wrap-cover /tmp/brightsprout-ci-review-plan.json --printer-spec catalogue/examples/a5-printer-profile.example.json --output /tmp/brightsprout-ci-full-wrap-cover.pdf
+          python -c "from pathlib import Path; from pypdf import PdfReader; p=Path('/tmp/brightsprout-ci-full-wrap-cover.pdf'); assert p.is_file(); assert len(PdfReader(str(p)).pages) == 1"
           python -c "import json; from pathlib import Path; p=Path('/tmp/brightsprout-ci-review-package'); m=json.loads((p/'package-manifest.json').read_text()); assert m['commercially_ready'] is False; assert (p/'ci-review-package-review-package.zip').is_file()"
 
       - name: Build a complete paired colouring-book review package
