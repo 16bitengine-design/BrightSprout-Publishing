@@ -59,6 +59,16 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
             record["page_count"] = len(PdfReader(str(path)).pages)
         files.append(record)
 
+    required_illustration_pages = [
+        page for page in plan["pages"]
+        if page.get("illustration_required") or page.get("scene_description") or page.get("illustration_brief")
+    ]
+    attached_illustration_pages = [
+        page for page in required_illustration_pages
+        if page.get("illustration_path") or page.get("artwork_path")
+    ]
+    missing_illustration_count = len(required_illustration_pages) - len(attached_illustration_pages)
+
     manifest = {
         "schema_version": 1,
         "book_id": plan["book_id"],
@@ -67,13 +77,16 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
         "age_range": plan["age_range"],
         "trim_size": plan.get("trim_size", "A5"),
         "interior_page_count": len(plan["pages"]),
+        "illustration_required_pages": len(required_illustration_pages),
+        "illustration_pages_with_assets": len(attached_illustration_pages),
+        "illustration_pages_missing_assets": missing_illustration_count,
         "companion_page_count": len((plan.get("companion_edition") or {}).get("pages", [])),
         "package_status": "review_draft_not_print_ready",
         "commercially_ready": False,
         "release_gates": {
             "plan_structure": "passed",
             "answer_key_integrity": "passed_by_plan_validator" if plan.get("companion_edition") else "not_applicable",
-            "illustration_quality": "not_verified",
+            "illustration_quality": "blocked_missing_artwork" if missing_illustration_count else "not_verified",
             "editorial_review": "not_completed",
             "educational_or_safety_review": "not_completed",
             "printer_specific_preflight": "not_completed",
