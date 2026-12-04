@@ -1,0 +1,280 @@
+"""Additional category-specific first-draft generators.
+
+The generators create structured original drafts for book families that do not
+fit the story, maths, puzzle, early-learning, reference, STEM or comic engines.
+They never ask children to create freehand drawings. Content is explicitly
+labelled as a draft and remains subject to age, editorial and pedagogical review.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+AGE_BANDS = {
+    "3-5": (3, 5),
+    "6-8": (6, 8),
+    "9-10": (9, 10),
+    "11-13": (11, 13),
+}
+
+
+def _slug(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "brightsprout-book"
+
+
+def _save(output: str | Path, title: str, category: str, age_band: str,
+          pages: list[dict[str, Any]], **metadata: Any) -> Path:
+    from brightsprout.book_types import validate_book_plan
+
+    if not isinstance(title, str) or not title.strip():
+        raise ValueError("title must be a non-empty string")
+    if age_band not in AGE_BANDS:
+        raise ValueError(f"age_band must be one of: {', '.join(AGE_BANDS)}")
+    low, high = AGE_BANDS[age_band]
+    plan: dict[str, Any] = {
+        "schema_version": 1,
+        "book_id": _slug(title),
+        "title": title.strip(),
+        "category": category,
+        "age_range": {"min_age": low, "max_age": high},
+        "trim_size": "A5",
+        "pages": pages,
+        "production_status": "draft_requires_age_editorial_and_layout_review",
+    }
+    plan.update(metadata)
+    validate_book_plan(plan)
+    target = Path(output)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return target
+
+
+BEGINNER_READER_STORY = [
+    ("A New Day", "Mina sees a red kite near the big tree.", "Mina looks up and spots a bright kite."),
+    ("A Helpful Friend", "Toto comes to help Mina.", "Toto joins Mina beneath the tree."),
+    ("The Kite Moves", "The wind lifts the kite over the grass.", "The kite rises as the friends watch."),
+    ("A Little Problem", "The kite lands beside a low bush.", "The kite rests safely beside a bush."),
+    ("A Careful Plan", "Mina and Toto ask an adult to help.", "The friends speak with a nearby adult."),
+    ("Working Together", "The adult helps them reach the kite safely.", "The adult retrieves the kite while the children wait."),
+    ("Back in the Sky", "The kite flies high again.", "The kite floats above the field."),
+    ("A Happy Ending", "Mina and Toto smile. They helped each other.", "The friends wave beneath the flying kite."),
+]
+
+
+def create_beginner_reader_plan(
+    output: str | Path, title: str = "Mina and the Red Kite",
+    age_band: str = "6-8", pages: int = 8,
+) -> Path:
+    """Create a short, sequential reader with controlled vocabulary and picture cues."""
+    if age_band not in {"3-5", "6-8"}:
+        raise ValueError("beginner readers support age bands 3-5 and 6-8")
+    if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
+        raise ValueError("beginner readers require at least 8 pages")
+    result = []
+    for index in range(pages):
+        heading, text, scene = BEGINNER_READER_STORY[index % len(BEGINNER_READER_STORY)]
+        result.append({
+            "page_id": f"page-{index + 1:03d}",
+            "heading": heading,
+            "story_text": text,
+            "illustration_brief": scene,
+            "reading_support": {
+                "read_aloud": True,
+                "focus_words": [word.strip(".,") for word in text.split() if len(word.strip(".,").lower()) <= 4][:5],
+            },
+        })
+    return _save(
+        output, title, "beginner_reader", age_band, result,
+        reading_design={"short_sentences": True, "read_aloud_support": True,
+                        "illustration_density": "high", "review_required": True},
+    )
+
+
+CHAPTER_BEATS = [
+    ("The Old Map", "A folded map appears inside a library book, showing a path to a place called Whispering Hill."),
+    ("A Strange Mark", "Nia notices that one mark on the map matches a symbol carved into the school gate."),
+    ("The Team", "Nia asks her careful friend Sam and their curious cousin Jo to help investigate."),
+    ("A First Clue", "The friends find a blue stone near the old footbridge, exactly where the map predicts."),
+    ("The Wrong Turn", "A shortcut leads them to a fenced field, so they stop and choose the public path."),
+    ("A Message in Leaves", "A pattern of fallen leaves points towards the community garden."),
+    ("The Garden Keeper", "The garden keeper recognises the map and explains that it marks an old nature trail."),
+    ("A Missing Page", "The map seems incomplete; a torn corner hides the next direction."),
+    ("A Library Search", "The friends compare old local books and find a picture of the missing symbol."),
+    ("The Rain Arrives", "Rain begins, and the group shelters safely while protecting the map."),
+    ("A New Detail", "The wet paper reveals a faint line that was difficult to see before."),
+    ("The Hill Path", "The friends follow the marked public trail with an adult and reach the foot of the hill."),
+    ("A Difficult Choice", "A narrow unmarked track looks shorter, but the friends stay on the safe trail."),
+    ("The Stone Circle", "At the top they discover a small circle of stones arranged around a young tree."),
+    ("The Hidden Note", "A weatherproof note explains that the place was created for the whole community."),
+    ("The Real Treasure", "The note describes a collection of memories, not gold or jewels."),
+    ("A Familiar Name", "One memory mentions a teacher who still works at their school."),
+    ("A Conversation", "The teacher explains how pupils planted the tree many years ago."),
+    ("A Community Story", "The friends learn how neighbours cared for the hill and its wildlife."),
+    ("A Better Idea", "They decide to share the story and invite others to protect the trail."),
+    ("Preparing the Exhibit", "The school helps the friends prepare a small display using copied photographs and captions."),
+    ("The Open Day", "Families visit the display and add memories with the teacher's help."),
+    ("A Promise", "The friends promise to keep the trail clean and respect plants and animals."),
+    ("The Map Continues", "A new blank space on the map invites the next class to record another community memory."),
+]
+
+
+def create_chapter_book_plan(
+    output: str | Path, title: str = "The Map of Whispering Hill",
+    age_band: str = "9-10", pages: int = 24,
+) -> Path:
+    """Create a chapter-by-chapter middle-grade adventure outline and draft prose."""
+    if age_band not in {"9-10", "11-13"}:
+        raise ValueError("chapter books support age bands 9-10 and 11-13")
+    if not isinstance(pages, int) or isinstance(pages, bool) or pages < 24:
+        raise ValueError("chapter books require at least 24 chapters/pages in this profile")
+    chapters = []
+    for index in range(pages):
+        heading, paragraph = CHAPTER_BEATS[index % len(CHAPTER_BEATS)]
+        if index >= len(CHAPTER_BEATS):
+            paragraph = f"The friends reflect on what they learned and find a new detail to investigate. {paragraph}"
+        chapters.append({
+            "page_id": f"chapter-{index + 1:03d}",
+            "chapter_number": index + 1,
+            "heading": heading if index < len(CHAPTER_BEATS) else f"{heading}: A New Discovery",
+            "text": paragraph,
+            "chapter_role": "opening" if index < 3 else "development" if index < pages - 3 else "resolution",
+        })
+    return _save(
+        output, title, "chapter_book", age_band, chapters,
+        story_design={"arc": ["setup", "investigation", "setbacks", "discovery", "resolution"],
+                      "draft_notice": "Outline-level chapter prose; expand and edit before publication."},
+    )
+
+
+POEMS = [
+    ("Morning Light", "The morning paints the sky with gold,\nA brand-new day begins to unfold.\nThe birds wake up and greet the sun,\nA little hope for everyone."),
+    ("The Patient Seed", "A tiny seed beneath the ground,\nWaits for rain without a sound.\nWith light and care it starts to grow,\nA little leaf begins to show."),
+    ("My Helpful Hands", "I lend a hand, I share, I care,\nI make a little kindness there.\nA gentle word, a thoughtful deed,\nCan help a friend in time of need."),
+    ("The Busy River", "The river travels past the tree,\nIt hums a bright and winding melody.\nIt carries clouds in drops of rain,\nThen finds the open fields again."),
+    ("A Book Can Fly", "A book can take me far away,\nTo places near and lands that sway.\nI turn a page, I learn, I see,\nA world of wonder waits for me."),
+    ("Count the Stars", "One star shines and then there are two,\nThree little lights in a sky of blue.\nI count them softly, one by one,\nThe night is calm; the day is done."),
+    ("Different and Dear", "Some run fast and some walk slow,\nSome like rain and some like snow.\nDifferent ways make friendships strong,\nThere is room for all to belong."),
+    ("The Little Bee", "A little bee goes flower to flower,\nWorking gently hour by hour.\nIt helps the garden bloom and grow,\nA busy friend we rarely know."),
+    ("A Brave Question", "I do not know, and that is fine,\nA question starts a curious mind.\nI ask, I listen, then I try,\nAnd learn a little more each time."),
+    ("The Quiet Moon", "The moon looks down with silver light,\nA gentle lamp across the night.\nThe world grows still, the stars appear,\nTomorrow's dawn is drawing near."),
+    ("Clean and Green", "We keep our playground bright and clean,\nWith careful hands and spaces green.\nWe use each bin and do our part,\nTo show the Earth a caring heart."),
+    ("The Team", "I may be small, but so are you,\nTogether there is much we can do.\nWe share ideas, we take our turn,\nAnd help each other grow and learn."),
+]
+
+
+def create_poetry_book_plan(
+    output: str | Path, title: str = "Little Poems for Bright Days",
+    age_band: str = "6-8", pages: int = 12,
+) -> Path:
+    """Create original short poems with a theme and read-aloud notes."""
+    if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
+        raise ValueError("poetry books require at least 8 pages")
+    result = []
+    for index in range(pages):
+        heading, poem = POEMS[index % len(POEMS)]
+        result.append({
+            "page_id": f"poem-{index + 1:03d}",
+            "heading": heading,
+            "poem": poem,
+            "reading_prompt": "Read aloud slowly. Notice the rhythm and the words that rhyme.",
+            "illustration_brief": f"An original, child-friendly scene inspired by the poem '{heading}'.",
+        })
+    return _save(
+        output, title, "poetry_rhymes", age_band, result,
+        content_note="Original draft poems; check rhythm, vocabulary and age suitability before publication.",
+    )
+
+
+LIFE_SKILLS = [
+    ("Asking for Help", "You cannot understand an instruction at school.", ["Pretend you understand", "Ask the teacher politely", "Leave the task unfinished"], 1, "A trusted adult can explain the instruction."),
+    ("Taking Turns", "Two friends want to use the same game at once.", ["Take turns", "Grab the game", "Stop speaking to each other"], 0, "Agreeing on turns helps everyone participate."),
+    ("Online Safety", "A stranger online asks for your home address.", ["Send the address", "Keep it private and tell a trusted adult", "Ask the stranger for theirs"], 1, "Keep personal information private and involve a trusted adult."),
+    ("Managing Feelings", "You feel angry after losing a game.", ["Take a breath and talk calmly", "Break something", "Blame another player"], 0, "Pause, breathe and choose a safe response."),
+    ("Healthy Routines", "You are preparing for a school day.", ["Skip breakfast and rush", "Prepare what you need and get enough rest", "Stay up all night"], 1, "Planning and rest can make the morning easier."),
+    ("Respecting Differences", "A new pupil speaks or learns differently.", ["Leave them out", "Listen and include them", "Make fun of them"], 1, "Respect and inclusion help people feel welcome."),
+    ("Solving Problems", "Your group cannot agree on a project idea.", ["Listen to each idea and compare them", "Shout until others agree", "Give up immediately"], 0, "Listening helps a group find a fair solution."),
+    ("Caring for Shared Places", "You see litter in a playground.", ["Ignore it every time", "Tell an adult and use a bin safely", "Throw more litter"], 1, "Keep shared spaces clean and ask for help when needed."),
+]
+
+
+def create_life_skills_plan(
+    output: str | Path, title: str = "Everyday Choices: Life Skills for Kids",
+    age_band: str = "6-8", pages: int = 8,
+) -> Path:
+    """Create scenario-based life-skills lessons with answer guidance."""
+    if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
+        raise ValueError("life-skills books require at least 8 pages")
+    pages_data, answer_pages = [], []
+    for index in range(pages):
+        skill, scenario, options, answer_index, explanation = LIFE_SKILLS[index % len(LIFE_SKILLS)]
+        question_id = f"choice-{index + 1:03d}"
+        pages_data.append({
+            "page_id": f"page-{index + 1:03d}",
+            "heading": skill,
+            "scenario": scenario,
+            "instruction": "Choose the safest and kindest response.",
+            "options": options,
+            "question_id": question_id,
+            "child_action": "circle_or_select_one_answer",
+        })
+        answer_pages.append({
+            "page_id": f"answer-{index + 1:03d}",
+            "answers": [{"question_id": question_id, "answer": options[answer_index],
+                         "explanation": explanation}],
+        })
+    return _save(
+        output, title, "life_skills", age_band, pages_data,
+        companion_edition={"type": "solutions", "title": f"{title} — Grown-up Guide",
+                           "pages": answer_pages},
+        learning_design={"scenario_based": True, "answer_key_complete": True,
+                         "no_free_drawing_tasks": True},
+    )
+
+
+ACTIVITY_SETS = [
+    ("Observation", "Look at the supplied picture and circle the three objects that belong outdoors.", ["tree", "cloud", "bird", "toaster", "shoe"], ["tree", "cloud", "bird"]),
+    ("Sorting", "Circle the two animals.", ["goat", "spoon", "fish", "chair"], ["goat", "fish"]),
+    ("Sequence", "Choose what comes next: morning, afternoon, ...", ["evening", "yesterday", "breakfast"], ["evening"]),
+    ("Matching", "Match each item to its use by selecting the correct pair.", ["cup — drinking", "pillow — writing", "shoe — cooking"], ["cup — drinking", "shoe — walking"]),
+    ("Counting", "Count the four objects shown in the supplied illustration and select the number.", ["3", "4", "5"], ["4"]),
+    ("Healthy choices", "Circle the two habits that help keep us healthy.", ["wash hands", "sleep well", "skip all meals", "never drink water"], ["wash hands", "sleep well"]),
+    ("Word knowledge", "Choose the word that means the opposite of 'hot'.", ["cold", "bright", "wide"], ["cold"]),
+    ("Patterns", "What comes next: circle, square, circle, square, ...?", ["triangle", "circle", "star"], ["circle"]),
+    ("Road awareness", "Choose the safest place to cross a road.", ["at a safe crossing with an adult", "between parked cars", "anywhere while running"], ["at a safe crossing with an adult"]),
+    ("Nature", "Which two things help most plants grow?", ["water", "light", "plastic toys", "coins"], ["water", "light"]),
+    ("Time", "Which activity usually happens before bedtime?", ["getting ready to sleep", "starting the school day", "eating breakfast"], ["getting ready to sleep"]),
+    ("Kindness", "Choose a helpful response when a friend feels sad.", ["listen and offer support", "laugh at them", "ignore them"], ["listen and offer support"]),
+]
+
+
+def create_activity_book_plan(
+    output: str | Path, title: str = "Think, Choose and Explore",
+    age_band: str = "6-8", pages: int = 12,
+) -> Path:
+    """Create varied selection-based activities with a matched answer guide."""
+    if not isinstance(pages, int) or isinstance(pages, bool) or pages < 12:
+        raise ValueError("activity books require at least 12 pages")
+    pages_data, answer_pages = [], []
+    for index in range(pages):
+        heading, instruction, options, answers = ACTIVITY_SETS[index % len(ACTIVITY_SETS)]
+        question_id = f"activity-{index + 1:03d}"
+        pages_data.append({
+            "page_id": f"page-{index + 1:03d}",
+            "heading": heading,
+            "instruction": instruction,
+            "options": options,
+            "question_id": question_id,
+            "child_action": "circle_match_count_or_select",
+        })
+        answer_pages.append({
+            "page_id": f"answer-{index + 1:03d}",
+            "answers": [{"question_id": question_id, "answers": answers}],
+        })
+    return _save(
+        output, title, "activity", age_band, pages_data,
+        companion_edition={"type": "answer_key", "title": f"{title} — Answer Guide",
+                           "pages": answer_pages},
+        interaction_policy="Use supplied pictures and circle, match, count or select. Never ask for freehand drawing.",
+    )
