@@ -71,7 +71,7 @@ A title is complete only when every output required by its category passes conte
 
 ## Development status
 
-This repository currently contains the project specification and initial automation foundation. The provider-neutral illustration workflow currently creates prompt packages, not final artwork. The general-purpose PDF renderer produces review proofs across seven book families; story and comic illustrations are explicitly marked as placeholders. No title should be treated as commercially complete until final artwork, editorial review and print preflight have passed.
+This repository currently contains the project specification and initial automation foundation. The provider-neutral illustration workflow currently creates prompt packages, not final artwork. The general-purpose PDF renderer produces review proofs across the current story, maths, puzzle, early-learning, reference, STEM, comic, beginner-reader, chapter-book, poetry, life-skills and activity-book families; unrendered story and comic illustrations are explicitly marked as placeholders. No title should be treated as commercially complete until final artwork, editorial review and print preflight have passed.
 
 ## Run checks locally
 
@@ -215,3 +215,15 @@ brightsprout create-activity-book-plan --age-band 6-8 --pages 12
 ```
 
 Life-skills and activity titles include matched answer-guide plans. Activity pages use selection, matching, counting and observation; no freehand drawing is requested. These are original structured drafts, not finished editorial manuscripts. The PDF renderer gives beginner readers, chapter books, poetry, life-skills pages and activity pages distinct content treatments. Illustration briefs remain placeholders until finished artwork is supplied and inspected.
+
+
+## Integrity-checked review packages
+
+Build a reproducible review package from any valid general-purpose plan:
+
+```bash
+brightsprout build-review-package catalogue/my-book-plan.json --output build/my-book-review
+brightsprout validate-review-package build/my-book-review
+```
+
+The package contains the source plan, interior PDF(s), a front-cover design proof, a SHA-256 manifest and a ZIP archive. Validation checks file integrity and PDF page counts. The manifest deliberately keeps commercial release blocked until illustration quality, editorial, educational/safety and printer-specific checks are completed. A passing package-integrity check is not a print-readiness or artistic-quality approval.
