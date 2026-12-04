@@ -23,6 +23,7 @@ from brightsprout.layout_renderer import LayoutError, render_book_pdfs
 from brightsprout.design_system import render_cover_pdf
 from brightsprout.review_package import ReviewPackageError, build_review_package, validate_review_package
 from brightsprout.colouring_pipeline import ColouringPipelineError, build_colouring_book, validate_colouring_package
+from brightsprout.catalogue_batch import CatalogueBatchError, produce_catalogue_batch, validate_catalogue_batch
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -163,6 +164,10 @@ def main() -> None:
     activity.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
     activity.add_argument("--pages", type=int, default=12)
     activity.add_argument("--output", type=Path, default=Path("catalogue/activity-book.json"))
+    batch = sub.add_parser("produce-catalogue-batch", help="Automatically generate review drafts across supported book families")
+    batch.add_argument("--output", type=Path, default=Path("build/catalogue-batch"))
+    batch_check = sub.add_parser("validate-catalogue-batch", help="Validate every review package in an automated catalogue batch")
+    batch_check.add_argument("directory", type=Path)
     colouring = sub.add_parser("build-colouring-book", help="Generate paired colouring artwork, run preflight and assemble A5 PDFs")
     colouring.add_argument("plan", type=Path)
     colouring.add_argument("--output", type=Path, default=Path("build/colouring-review"))
@@ -244,6 +249,15 @@ def main() -> None:
             target = create_activity_book_plan(args.output, args.title, args.age_band, args.pages)
             print(f"Created activity-book plan and answer guide: {target}")
             return
+        if args.command == "produce-catalogue-batch":
+            archive = produce_catalogue_batch(args.output)
+            print(f"Created automated starter catalogue: {archive}")
+            print("All entries are review drafts; no title is commercially approved.")
+            return
+        if args.command == "validate-catalogue-batch":
+            report = validate_catalogue_batch(args.directory)
+            print(f"Catalogue batch passed: {report['book_count']} unique review drafts; release remains blocked.")
+            return
         if args.command == "build-colouring-book":
             archive = build_colouring_book(args.plan, args.output)
             print(f"Created paired colouring-book review package: {archive}")
@@ -311,7 +325,7 @@ def main() -> None:
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
-    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ColouringPipelineError, ValueError) as exc:
+    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ColouringPipelineError, CatalogueBatchError, ValueError) as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
 
 
