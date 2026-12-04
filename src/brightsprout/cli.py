@@ -15,7 +15,7 @@ from brightsprout.generators.storybooks import create_storybook_plan
 from brightsprout.generators.math_workbooks import create_math_workbook_plan
 from brightsprout.generators.puzzle_books import create_puzzle_book_plan
 from brightsprout.generators.specialty_books import (create_early_learning_plan, create_reference_book_plan, create_stem_plan, create_comic_plan)
-from brightsprout.generators.additional_books import (create_picture_book_plan, create_beginner_reader_plan, create_chapter_book_plan, create_poetry_book_plan, create_life_skills_plan, create_activity_book_plan)
+from brightsprout.generators.additional_books import (create_fairy_tale_plan, create_picture_book_plan, create_beginner_reader_plan, create_chapter_book_plan, create_poetry_book_plan, create_life_skills_plan, create_activity_book_plan)
 from brightsprout.generators.story_illustrations import create_story_illustration_plan
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
@@ -117,6 +117,13 @@ def main() -> None:
     comic.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
     comic.add_argument("--pages", type=int, default=8)
     comic.add_argument("--output", type=Path, default=Path("catalogue/comic-plan.json"))
+    folktale = sub.add_parser("create-fairy-tale-plan", help="Create a complete 36+ page fairy-tale or folktale draft")
+    folktale.add_argument("--title", default="The Little River's Big Journey")
+    folktale.add_argument("--hero", default="elephant", choices=["elephant", "lion", "giraffe", "rabbit", "turtle", "monkey", "bird", "fox", "bear"])
+    folktale.add_argument("--setting", default="African woodland")
+    folktale.add_argument("--age-band", default="5-7", choices=["3-5", "5-7", "7-9", "9-12"])
+    folktale.add_argument("--pages", type=int, default=36)
+    folktale.add_argument("--output", type=Path, default=Path("catalogue/fairy-tale.json"))
     picture = sub.add_parser("create-picture-book-plan", help="Create a highly illustrated picture-book narrative plan")
     picture.add_argument("--title", default="A Feather for Mina")
     picture.add_argument("--hero", default="Mina")
@@ -193,6 +200,10 @@ def main() -> None:
         if args.command == "create-comic-plan":
             target = create_comic_plan(args.output, args.title, args.age_band, args.pages)
             print(f"Created comic script plan (art not rendered): {target}")
+            return
+        if args.command == "create-fairy-tale-plan":
+            target = create_fairy_tale_plan(args.output, args.title, args.hero, args.setting, args.age_band, args.pages)
+            print(f"Created complete fairy-tale/folktale draft: {target}")
             return
         if args.command == "create-picture-book-plan":
             target = create_picture_book_plan(args.output, args.title, args.hero, args.friend, args.setting, args.age_band, args.pages)
