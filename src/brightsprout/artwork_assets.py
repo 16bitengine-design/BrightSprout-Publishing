@@ -1,0 +1,114 @@
+"""Attach high-resolution page artwork to a validated book plan.
+
+This adapter is provider-neutral: artwork may come from a local drawing workflow
+or any separately approved image tool. It does not generate images itself.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+from brightsprout.book_types import load_and_validate_book_plan, validate_book_plan
+
+
+class ArtworkAssetError(ValueError):
+    """Raised when an illustration asset is missing, duplicated or unsuitable."""
+
+
+TRIM_PIXELS_300_DPI = {
+    "A4": (2480, 3508),
+    "A5": (1748, 2480),
+    "A6": (1240, 1748),
+}
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def attach_page_artwork(
+    plan_path: str | Path,
+    artwork_dir: str | Path,
+    output_path: str | Path,
+) -> Path:
+    """Attach one named, print-resolution PNG/JPEG asset to each illustrated page."""
+    source = Path(plan_path).resolve()
+    plan = load_and_validate_book_plan(source)
+    source_art = Path(artwork_dir).resolve()
+    target = Path(output_path).resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    asset_output = target.parent / f"{target.stem}-artwork"
+    asset_output.mkdir(parents=True, exist_ok=True)
+
+    trim = plan.get("trim_size", "A5")
+    if trim not in TRIM_PIXELS_300_DPI:
+        raise ArtworkAssetError(f"Artwork attachment currently supports standard trim sizes, not {trim}")
+    required_width, required_height = TRIM_PIXELS_300_DPI[trim]
+    seen_hashes: set[str] = set()
+    attached = 0
+
+    for page in plan["pages"]:
+        requires_art = bool(
+            page.get("illustration_required") or page.get("scene_description") or page.get("illustration_brief")
+        )
+        if not requires_art:
+            continue
+        page_id = str(page["page_id"])
+        candidate = next(
+            (source_art / f"{page_id}{suffix}" for suffix in (".png", ".jpg", ".jpeg")
+             if (source_art / f"{page_id}{suffix}").is_file()),
+            None,
+        )
+        if candidate is None:
+            raise ArtworkAssetError(f"Missing artwork for page {page_id}; expected {page_id}.png or JPEG")
+        try:
+            with Image.open(candidate) as image:
+                image.verify()
+            with Image.open(candidate) as image:
+                width, height = image.size
+                if width < required_width or height < required_height:
+                    raise ArtworkAssetError(
+                        f"{candidate.name} is {width}×{height}; {trim} artwork requires at least "
+                        f"{required_width}×{required_height} pixels at 300 DPI"
+                    )
+                if image.mode not in {"RGB", "RGBA", "L", "LA"}:
+                    raise ArtworkAssetError(f"{candidate.name} has unsupported image mode {image.mode}")
+                extrema = image.convert("RGB").getextrema()
+                if all(low == high for low, high in extrema):
+                    raise ArtworkAssetError(f"{candidate.name} appears to be a blank image")
+        except ArtworkAssetError:
+            raise
+        except Exception as exc:
+            raise ArtworkAssetError(f"Could not read artwork file {candidate.name}: {exc}") from exc
+
+        digest = _sha256(candidate)
+        if digest in seen_hashes:
+            raise ArtworkAssetError(f"Duplicate artwork detected: {candidate.name}")
+        seen_hashes.add(digest)
+
+        suffix = candidate.suffix.lower()
+        copied = asset_output / f"{page_id}{suffix}"
+        shutil.copy2(candidate, copied)
+        page["illustration_path"] = copied.relative_to(target.parent).as_posix()
+        attached += 1
+
+    if attached == 0:
+        raise ArtworkAssetError("No pages in this plan require illustration assets")
+    plan["artwork_provenance"] = {
+        "method": "provider-neutral attached artwork",
+        "asset_count": attached,
+        "status": "awaiting_visual_and_editorial_review",
+    }
+    plan["production_status"] = "draft_with_artwork_assets_attached_requires_visual_review"
+    validate_book_plan(plan)
+    target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return target
