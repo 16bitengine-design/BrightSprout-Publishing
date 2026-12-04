@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+from PIL import Image, ImageDraw
+from pypdf import PdfReader
+
+from brightsprout.artwork_assets import ArtworkAssetError, attach_page_artwork
+from brightsprout.generators.additional_books import create_picture_book_plan
+from brightsprout.review_package import build_review_package, validate_review_package
+
+
+def make_artwork_set(plan_path: Path, artwork_dir: Path, *, low_resolution: bool = False,
+                     duplicate_second: bool = False, omit_last: bool = False):
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    artwork_dir.mkdir(parents=True, exist_ok=True)
+    width, height = (600, 800) if low_resolution else (1748, 2480)
+    for index, page in enumerate(plan["pages"]):
+        if omit_last and index == len(plan["pages"]) - 1:
+            continue
+        target = artwork_dir / f"{page['page_id']}.png"
+        if duplicate_second and index == 1:
+            shutil.copy2(artwork_dir / f"{plan['pages'][0]['page_id']}.png", target)
+            continue
+        image = Image.new("RGB", (width, height), "white")
+        draw = ImageDraw.Draw(image)
+        colour = ((index * 17) % 255, (60 + index * 11) % 255, (120 + index * 7) % 255)
+        draw.ellipse((120 + index * 4, 220, 650 + index * 4, 760), fill=colour)
+        image.save(target, dpi=(300, 300))
+
+
+def test_attached_artwork_is_embedded_and_preserved_in_review_package(tmp_path: Path):
+    plan_path = create_picture_book_plan(tmp_path / "picture.json", age_band="3-5", pages=12)
+    artwork_dir = tmp_path / "artwork"
+    make_artwork_set(plan_path, artwork_dir)
+    attached_plan = attach_page_artwork(plan_path, artwork_dir, tmp_path / "picture-with-art.json")
+
+    plan = json.loads(attached_plan.read_text(encoding="utf-8"))
+    assert all(page.get("illustration_path") for page in plan["pages"])
+
+    package_dir = tmp_path / "review-package"
+    build_review_package(attached_plan, package_dir)
+    report = validate_review_package(package_dir)
+    assert report["passed"] is True
+    manifest = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["illustration_pages_missing_assets"] == 0
+    assert manifest["illustration_pages_with_assets"] == 12
+    assert manifest["release_gates"]["illustration_quality"] == "not_verified"
+    assert len(list((package_dir / "artwork_assets").glob("*.png"))) == 12
+
+    packaged_plan = json.loads((package_dir / "source-plan.json").read_text(encoding="utf-8"))
+    assert (package_dir / packaged_plan["pages"][0]["illustration_path"]).is_file()
+    interior = next((package_dir / "interiors").glob("*-interior.pdf"))
+    assert len(PdfReader(str(interior)).pages[0].images) >= 1
+
+
+def test_artwork_attachment_rejects_low_resolution_images(tmp_path: Path):
+    plan_path = create_picture_book_plan(tmp_path / "picture.json", age_band="3-5", pages=12)
+    artwork_dir = tmp_path / "low-res"
+    make_artwork_set(plan_path, artwork_dir, low_resolution=True)
+    with pytest.raises(ArtworkAssetError, match="requires at least"):
+        attach_page_artwork(plan_path, artwork_dir, tmp_path / "low-res-plan.json")
+
+
+def test_artwork_attachment_rejects_duplicate_and_missing_images(tmp_path: Path):
+    plan_path = create_picture_book_plan(tmp_path / "picture.json", age_band="3-5", pages=12)
+    duplicate_dir = tmp_path / "duplicates"
+    make_artwork_set(plan_path, duplicate_dir, duplicate_second=True)
+    with pytest.raises(ArtworkAssetError, match="Duplicate artwork"):
+        attach_page_artwork(plan_path, duplicate_dir, tmp_path / "duplicate-plan.json")
+
+    missing_dir = tmp_path / "missing"
+    make_artwork_set(plan_path, missing_dir, omit_last=True)
+    with pytest.raises(ArtworkAssetError, match="Missing artwork"):
+        attach_page_artwork(plan_path, missing_dir, tmp_path / "missing-plan.json")
