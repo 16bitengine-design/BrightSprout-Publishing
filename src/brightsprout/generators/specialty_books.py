@@ -60,6 +60,8 @@ def create_early_learning_plan(
         raise ValueError("early-learning generator supports age bands 3-5 and 6-8")
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("early-learning books require at least 8 pages")
+    if pages > len(activities):
+        raise ValueError(f"early-learning draft currently supports at most {len(activities)} distinct activities")
     activities = [
         ("Letters", "Circle the letter A.", ["A", "B", "C"], "A"),
         ("Beginning sounds", "Which word begins with the /b/ sound?", ["sun", "ball", "fish"], "ball"),
@@ -119,6 +121,8 @@ def create_reference_book_plan(
     """Create a topic-card reference book from a small, review-required fact bank."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 12:
         raise ValueError("knowledge/reference books require at least 12 pages")
+    if pages > len(REFERENCE_ENTRIES):
+        raise ValueError(f"reference draft currently supports at most {len(REFERENCE_ENTRIES)} distinct topics")
     pages_data = []
     for index in range(pages):
         topic, fact, detail, prompt = REFERENCE_ENTRIES[index % len(REFERENCE_ENTRIES)]
@@ -158,6 +162,8 @@ def create_stem_plan(
         raise ValueError("STEM exploration supports age bands 6-8, 9-10 and 11-13")
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("STEM books require at least 8 pages")
+    if pages > len(STEM_ACTIVITIES):
+        raise ValueError(f"STEM draft currently supports at most {len(STEM_ACTIVITIES)} distinct activities")
     pages_data = []
     for index in range(pages):
         name, materials, equipment, method, safety, reflect = STEM_ACTIVITIES[index % len(STEM_ACTIVITIES)]
@@ -201,6 +207,8 @@ def create_comic_plan(
     """Create a panel-by-panel comic script; art remains an explicit placeholder."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("comic books require at least 8 pages")
+    if pages > len(COMIC_BEATS):
+        raise ValueError(f"comic script draft currently supports at most {len(COMIC_BEATS)} distinct scenes")
     pages_data = []
     for index in range(pages):
         beat = COMIC_BEATS[index % len(COMIC_BEATS)]
