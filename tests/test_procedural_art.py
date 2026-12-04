@@ -31,6 +31,7 @@ def test_local_renderer_is_deterministic(tmp_path):
 
 def test_render_book_plan_keeps_manifest_asset_paths_relative_to_manifest(tmp_path, monkeypatch):
     def fake_render(description, page_id, character, output, colour):
+        output.parent.mkdir(parents=True, exist_ok=True)
         Image.new("RGB", (200, 200), "white" if not colour else "green").save(output)
         return output
 
