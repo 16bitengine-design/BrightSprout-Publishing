@@ -114,6 +114,12 @@ class PageIllustrator:
             for _ in range(4):
                 self.flower(rng.randint(70, 810), rng.randint(960, 1120))
 
+        action = next((
+            keyword for keyword in (
+                "running", "jumping", "climbing", "waving", "helping",
+                "pushing", "carrying", "reading", "playing", "walking", "singing",
+            ) if keyword in text
+        ), "standing")
         cast = character if isinstance(character, list) else [character]
         cast = list(dict.fromkeys(cast))[:3]
         if len(cast) == 1:
@@ -131,7 +137,7 @@ class PageIllustrator:
             ]
         for cast_index, (species, placement) in enumerate(zip(cast, placements)):
             x, y, scale = placement
-            self.animal(species, x, y, scale, seed + cast_index * 97)
+            self.animal(species, x, y, scale, seed + cast_index * 97, action)
 
         if any(word in text for word in ("ball", "play", "game")):
             ball_x, ball_y = rng.randint(610, 720), rng.randint(820, 910)
@@ -172,16 +178,65 @@ class PageIllustrator:
         self.polygon([(x+70, y-18), (x+140, y), (x+140, y+78), (x+70, y+62)], self.fill("accent"))
         self.line_path([(x+70, y-18), (x+70, y+62)], 4)
 
-    def animal(self, kind: str, x: float, y: float, scale: float, seed: int):
+    def animal(self, kind: str, x: float, y: float, scale: float, seed: int, action: str = "standing"):
         kind = kind if kind in ANIMALS else "rabbit"
         body = self.fill("animal")
         dark = self.outline()
         # All characters share a stable silhouette, eye style and limb proportions.
         self.ellipse((x-125*scale, y-90*scale, x+110*scale, y+100*scale), body, 6)
-        # Four visible legs with rounded feet.
-        for lx in (-78, 62):
-            self.line_path([(x+lx*scale, y+55*scale), (x+(lx-8)*scale, y+145*scale)], 12)
-            self.ellipse((x+(lx-28)*scale, y+132*scale, x+(lx+20)*scale, y+160*scale), body, 4)
+        # Four visible legs with action-dependent poses.
+        if action in {"running", "walking"}:
+            legs = [
+                [(-78, 55), (-112, 105), (-138, 138)],
+                [(62, 55), (88, 112), (126, 130)],
+            ]
+        elif action == "jumping":
+            legs = [
+                [(-78, 55), (-125, 105), (-160, 78)],
+                [(62, 55), (105, 92), (150, 62)],
+            ]
+        elif action == "climbing":
+            legs = [
+                [(-78, 55), (-105, 112), (-126, 95)],
+                [(62, 55), (84, 105), (118, 148)],
+            ]
+        else:
+            legs = [
+                [(-78, 55), (-86, 112), (-86, 145)],
+                [(62, 55), (54, 112), (54, 145)],
+            ]
+        for leg in legs:
+            points = [(x + px * scale, y + py * scale) for px, py in leg]
+            self.line_path(points, 12)
+            foot_x, foot_y = points[-1]
+            self.ellipse((foot_x - 22 * scale, foot_y - 10 * scale,
+                          foot_x + 22 * scale, foot_y + 18 * scale), body, 4)
+
+        # Front-limb gestures make the page action visible instead of leaving
+        # every character in the same passive, front-facing pose.
+        if action == "waving":
+            self.line_path([(x - 72*scale, y - 35*scale), (x - 105*scale, y - 110*scale),
+                            (x - 92*scale, y - 180*scale)], 13)
+            self.ellipse((x - 110*scale, y - 195*scale, x - 75*scale, y - 160*scale), body, 4)
+        elif action in {"helping", "pushing", "playing"}:
+            self.line_path([(x - 75*scale, y - 35*scale), (x - 130*scale, y + 5*scale),
+                            (x - 165*scale, y - 8*scale)], 13)
+            self.line_path([(x + 70*scale, y - 35*scale), (x + 130*scale, y + 5*scale),
+                            (x + 165*scale, y - 8*scale)], 13)
+        elif action in {"carrying", "reading"}:
+            self.line_path([(x - 75*scale, y - 35*scale), (x - 85*scale, y + 30*scale),
+                            (x - 45*scale, y + 45*scale)], 12)
+            self.line_path([(x + 70*scale, y - 35*scale), (x + 85*scale, y + 30*scale),
+                            (x + 45*scale, y + 45*scale)], 12)
+        elif action == "singing":
+            self.ellipse((x - 2*scale, y - 132*scale, x + 28*scale, y - 95*scale), dark, 3)
+        if action == "running":
+            for offset in (0, 22, 44):
+                self.line_path([(x - 175*scale - offset, y - 10*scale),
+                                (x - 205*scale - offset, y - 10*scale)], 4)
+        elif action == "jumping":
+            self.line_path([(x - 150*scale, y + 190*scale), (x - 185*scale, y + 215*scale)], 4)
+            self.line_path([(x + 145*scale, y + 190*scale), (x + 180*scale, y + 215*scale)], 4)
         if kind == "elephant":
             self.ellipse((x-65*scale, y-205*scale, x+100*scale, y-40*scale), body, 6)
             self.ellipse((x-125*scale, y-185*scale, x-35*scale, y-65*scale), self.fill("accent"), 5)
