@@ -66,6 +66,13 @@ jobs:
           done
           python -c "from pathlib import Path; from pypdf import PdfReader; files=list(Path('/tmp/brightsprout-ci-additional-pdfs').glob('*.pdf')); assert len(files) == 7, files; assert all(len(PdfReader(str(p)).pages) > 0 for p in files)"
 
+      - name: Build and validate an integrity-checked review package
+        run: |
+          brightsprout create-life-skills-plan --title "CI Review Package" --age-band 6-8 --pages 8 --output /tmp/brightsprout-ci-review-plan.json
+          brightsprout build-review-package /tmp/brightsprout-ci-review-plan.json --output /tmp/brightsprout-ci-review-package
+          brightsprout validate-review-package /tmp/brightsprout-ci-review-package
+          python -c "import json; from pathlib import Path; p=Path('/tmp/brightsprout-ci-review-package'); m=json.loads((p/'package-manifest.json').read_text()); assert m['commercially_ready'] is False; assert (p/'ci-review-package-review-package.zip').is_file()"
+
       - name: Generate storybook, maths and puzzle draft PDFs
         run: |
           brightsprout create-storybook-plan --title "CI River Friends" --hero "Mina" --friend "Toto" --setting "a river valley" --age-band 6-8 --pages 18 --output /tmp/brightsprout-ci-story.json
