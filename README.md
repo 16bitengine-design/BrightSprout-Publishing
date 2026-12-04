@@ -243,3 +243,15 @@ brightsprout validate-colouring-package build/fairy-tale-review
 ```
 
 The package includes every generated image, the artwork manifest, technical quality report, original and solution PDFs, checksums and a ZIP archive. The renderer uses deterministic local procedural artwork and varies page compositions to avoid exact repeated images. This is a functional technical pipeline, not a claim that the procedural artwork is commercially attractive: artistic review, cover artwork and printer-specific preflight remain release blockers.
+
+
+## Autonomous starter-catalogue batch
+
+BrightSprout can now generate a starter catalogue without manually entering book titles or topics:
+
+```bash
+brightsprout produce-catalogue-batch --output build/starter-catalogue
+brightsprout validate-catalogue-batch build/starter-catalogue
+```
+
+The batch currently creates 15 distinct review packages spanning picture books, storybooks, long-form folktales, early learning, mathematics, reading comprehension, puzzles, activities, beginner readers, chapter books, poetry, life skills, reference, STEM and comics. It records unique book IDs and validates each package. All outputs remain review drafts; this is automated starter-catalogue production, not permission to publish unchecked content.
