@@ -7,6 +7,7 @@ import pytest
 
 from brightsprout.generators.additional_books import create_life_skills_plan, create_picture_book_plan
 from brightsprout.generators.puzzle_books import create_puzzle_book_plan
+from brightsprout.book_types import BookPlanError
 from brightsprout.review_package import (
     ReviewPackageError,
     build_review_package,
@@ -89,5 +90,5 @@ def test_review_package_rejects_artwork_paths_outside_source_directory(tmp_path:
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
     plan["pages"][0]["illustration_path"] = "../../outside.png"
     plan_path.write_text(json.dumps(plan), encoding="utf-8")
-    with pytest.raises(ValueError, match="Unsafe attached illustration path"):
+    with pytest.raises(BookPlanError, match="must stay inside the book plan directory"):
         build_review_package(plan_path, tmp_path / "unsafe-review")
