@@ -40,20 +40,35 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
     destination.mkdir(parents=True, exist_ok=True)
 
     source_copy = destination / "source-plan.json"
-    shutil.copy2(source, source_copy)
+    asset_files: list[Path] = []
+    for page in plan["pages"]:
+        artwork = page.get("illustration_path") or page.get("artwork_path")
+        if not artwork:
+            continue
+        asset_source = source.parent / artwork
+        if not asset_source.is_file():
+            raise ValueError(f"Missing attached illustration asset: {artwork}")
+        asset_dir = destination / "artwork_assets"
+        asset_dir.mkdir(parents=True, exist_ok=True)
+        asset_target = asset_dir / f"{page['page_id']}{asset_source.suffix.lower()}"
+        shutil.copy2(asset_source, asset_target)
+        page["illustration_path"] = asset_target.relative_to(destination).as_posix()
+        asset_files.append(asset_target)
+    source_copy.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     interior_dir = destination / "interiors"
     interior_pdfs = render_book_pdfs(source, interior_dir)
     cover_path = destination / "cover-design-proof.pdf"
     render_cover_pdf(source, cover_path)
 
     files: list[dict[str, Any]] = []
-    for path in [source_copy, cover_path, *interior_pdfs]:
+    for path in [source_copy, cover_path, *interior_pdfs, *asset_files]:
         relative = path.relative_to(destination).as_posix()
         record: dict[str, Any] = {
             "path": relative,
             "sha256": _sha256(path),
             "bytes": path.stat().st_size,
-            "kind": "source_plan" if path == source_copy else "cover_design_proof" if path == cover_path else "interior_review_pdf",
+            "kind": "source_plan" if path == source_copy else "cover_design_proof" if path == cover_path else "illustration_asset" if path in asset_files else "interior_review_pdf",
         }
         if path.suffix.lower() == ".pdf":
             record["page_count"] = len(PdfReader(str(path)).pages)
