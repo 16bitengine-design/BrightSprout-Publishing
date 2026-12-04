@@ -83,3 +83,11 @@ jobs:
           brightsprout render-book-pdfs /tmp/brightsprout-ci-puzzles-pdf.json --output /tmp/brightsprout-ci-pdfs
           python -c "from pathlib import Path; from pypdf import PdfReader; files=list(Path('/tmp/brightsprout-ci-pdfs').glob('*.pdf')); assert len(files) == 5, files; assert all(len(PdfReader(str(p)).pages) > 0 for p in files)"
           brightsprout create-story-illustration-plan /tmp/brightsprout-ci-story.json --output /tmp/brightsprout-ci-story-art.json
+      - name: Retain generated review drafts for inspection
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brightsprout-ci-review-drafts
+          path: /tmp/brightsprout-ci-*
+          if-no-files-found: warn
+          retention-days: 7
