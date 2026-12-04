@@ -200,3 +200,18 @@ brightsprout render-book-cover catalogue/my-book-plan.json --output build/cover-
 ```
 
 The proof includes title/subtitle, age range, category, BrightSprout branding and a reserved artwork area. It is a front-cover concept only: it does not contain final illustration, spine width, back-cover production copy, bleed or printer-specific wrap dimensions. It must not be sent to a printer as a finished cover.
+
+
+## Additional book-family generators
+
+The following first-draft generators now have dedicated CLI commands and category-aware PDF layouts:
+
+```bash
+brightsprout create-beginner-reader-plan --age-band 6-8 --pages 8
+brightsprout create-chapter-book-plan --age-band 9-10 --pages 24
+brightsprout create-poetry-book-plan --age-band 6-8 --pages 12
+brightsprout create-life-skills-plan --age-band 6-8 --pages 8
+brightsprout create-activity-book-plan --age-band 6-8 --pages 12
+```
+
+Life-skills and activity titles include matched answer-guide plans. Activity pages use selection, matching, counting and observation; no freehand drawing is requested. These are original structured drafts, not finished editorial manuscripts. The PDF renderer gives beginner readers, chapter books, poetry, life-skills pages and activity pages distinct content treatments. Illustration briefs remain placeholders until finished artwork is supplied and inspected.
