@@ -242,7 +242,7 @@ brightsprout build-colouring-book catalogue/fairy-tale.json --output build/fairy
 brightsprout validate-colouring-package build/fairy-tale-review
 ```
 
-The package includes every generated image, the artwork manifest, technical quality report, original and solution PDFs, checksums and a ZIP archive. The renderer uses deterministic local procedural artwork and varies page compositions to avoid exact repeated images. This is a functional technical pipeline, not a claim that the procedural artwork is commercially attractive: artistic review, cover artwork and printer-specific preflight remain release blockers.
+The package includes every generated image, the artwork manifest, technical quality report, original and solution PDFs, checksums and a ZIP archive. The renderer uses deterministic local procedural artwork, selects up to three declared characters actually mentioned on each page, varies page compositions and adds action-specific poses to avoid exact repeated images. This is a functional technical pipeline, not a claim that the procedural artwork is commercially attractive: artistic review, cover artwork and printer-specific preflight remain release blockers.
 
 
 ## Autonomous starter-catalogue batch
