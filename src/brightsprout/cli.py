@@ -25,6 +25,7 @@ from brightsprout.review_package import ReviewPackageError, build_review_package
 from brightsprout.colouring_pipeline import ColouringPipelineError, build_colouring_book, validate_colouring_package
 from brightsprout.catalogue_batch import CatalogueBatchError, produce_catalogue_batch, validate_catalogue_batch
 from brightsprout.full_wrap_cover import CoverSpecError, render_full_wrap_cover
+from brightsprout.artwork_assets import ArtworkAssetError, attach_page_artwork
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -174,6 +175,10 @@ def main() -> None:
     colouring.add_argument("--output", type=Path, default=Path("build/colouring-review"))
     colouring_check = sub.add_parser("validate-colouring-package", help="Verify a paired colouring-book review package")
     colouring_check.add_argument("package", type=Path)
+    attach_art = sub.add_parser("attach-page-artwork", help="Attach high-resolution page illustrations from a local asset folder")
+    attach_art.add_argument("plan", type=Path)
+    attach_art.add_argument("--artwork-dir", type=Path, required=True)
+    attach_art.add_argument("--output", type=Path, default=Path("build/plan-with-artwork.json"))
     full_cover = sub.add_parser("render-full-wrap-cover", help="Render a back/spine/front cover proof using printer measurements")
     full_cover.add_argument("plan", type=Path)
     full_cover.add_argument("--printer-spec", type=Path, required=True)
@@ -272,6 +277,11 @@ def main() -> None:
             report = validate_colouring_package(args.package)
             print(f"Colouring review package passed: {report['pages']} pages; commercial release remains blocked.")
             return
+        if args.command == "attach-page-artwork":
+            target = attach_page_artwork(args.plan, args.artwork_dir, args.output)
+            print(f"Attached high-resolution illustrations to: {target}")
+            print("Assets are attached but remain subject to visual and editorial review.")
+            return
         if args.command == "render-full-wrap-cover":
             target = render_full_wrap_cover(args.plan, args.printer_spec, args.output)
             print(f"Created printer-profile cover layout proof: {target}")
@@ -335,7 +345,7 @@ def main() -> None:
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
-    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ColouringPipelineError, CatalogueBatchError, CoverSpecError, ValueError) as exc:
+    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ColouringPipelineError, CatalogueBatchError, CoverSpecError, ArtworkAssetError, ValueError) as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
 
 
