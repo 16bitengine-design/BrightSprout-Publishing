@@ -15,6 +15,7 @@ from brightsprout.generators.storybooks import create_storybook_plan
 from brightsprout.generators.math_workbooks import create_math_workbook_plan
 from brightsprout.generators.puzzle_books import create_puzzle_book_plan
 from brightsprout.generators.specialty_books import (create_early_learning_plan, create_reference_book_plan, create_stem_plan, create_comic_plan)
+from brightsprout.generators.additional_books import (create_beginner_reader_plan, create_chapter_book_plan, create_poetry_book_plan, create_life_skills_plan, create_activity_book_plan)
 from brightsprout.generators.story_illustrations import create_story_illustration_plan
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
@@ -115,6 +116,31 @@ def main() -> None:
     comic.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
     comic.add_argument("--pages", type=int, default=8)
     comic.add_argument("--output", type=Path, default=Path("catalogue/comic-plan.json"))
+    beginner = sub.add_parser("create-beginner-reader-plan", help="Create an early reader with controlled vocabulary")
+    beginner.add_argument("--title", default="Mina and the Red Kite")
+    beginner.add_argument("--age-band", default="6-8", choices=["3-5", "6-8"])
+    beginner.add_argument("--pages", type=int, default=8)
+    beginner.add_argument("--output", type=Path, default=Path("catalogue/beginner-reader.json"))
+    chapter = sub.add_parser("create-chapter-book-plan", help="Create a middle-grade chapter-book draft")
+    chapter.add_argument("--title", default="The Map of Whispering Hill")
+    chapter.add_argument("--age-band", default="9-10", choices=["9-10", "11-13"])
+    chapter.add_argument("--pages", type=int, default=24)
+    chapter.add_argument("--output", type=Path, default=Path("catalogue/chapter-book.json"))
+    poetry = sub.add_parser("create-poetry-book-plan", help="Create an original children's poetry collection")
+    poetry.add_argument("--title", default="Little Poems for Bright Days")
+    poetry.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    poetry.add_argument("--pages", type=int, default=12)
+    poetry.add_argument("--output", type=Path, default=Path("catalogue/poetry-book.json"))
+    life = sub.add_parser("create-life-skills-plan", help="Create scenario-based life-skills lessons and an answer guide")
+    life.add_argument("--title", default="Everyday Choices: Life Skills for Kids")
+    life.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    life.add_argument("--pages", type=int, default=8)
+    life.add_argument("--output", type=Path, default=Path("catalogue/life-skills.json"))
+    activity = sub.add_parser("create-activity-book-plan", help="Create selection-based activities and an answer guide")
+    activity.add_argument("--title", default="Think, Choose and Explore")
+    activity.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    activity.add_argument("--pages", type=int, default=12)
+    activity.add_argument("--output", type=Path, default=Path("catalogue/activity-book.json"))
     cover = sub.add_parser("render-book-cover", help="Create a themed front-cover design proof")
     cover.add_argument("plan", type=Path)
     cover.add_argument("--output", type=Path, default=Path("build/cover-proof.pdf"))
@@ -153,6 +179,26 @@ def main() -> None:
         if args.command == "create-comic-plan":
             target = create_comic_plan(args.output, args.title, args.age_band, args.pages)
             print(f"Created comic script plan (art not rendered): {target}")
+            return
+        if args.command == "create-beginner-reader-plan":
+            target = create_beginner_reader_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created beginner-reader plan: {target}")
+            return
+        if args.command == "create-chapter-book-plan":
+            target = create_chapter_book_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created chapter-book draft: {target}")
+            return
+        if args.command == "create-poetry-book-plan":
+            target = create_poetry_book_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created poetry-book draft: {target}")
+            return
+        if args.command == "create-life-skills-plan":
+            target = create_life_skills_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created life-skills plan and answer guide: {target}")
+            return
+        if args.command == "create-activity-book-plan":
+            target = create_activity_book_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created activity-book plan and answer guide: {target}")
             return
         if args.command == "render-book-cover":
             target = render_cover_pdf(args.plan, args.output)
