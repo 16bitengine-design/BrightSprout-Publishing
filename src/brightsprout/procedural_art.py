@@ -253,10 +253,8 @@ def render_book_plan(plan_path: str | Path, output_dir: str | Path) -> Path:
             "status": "code_generated_original_art",
         },
     }
-    # Paths are relative to the manifest, so keep the manifest at the plan directory root.
+    # Asset paths were already made relative to source.parent above; the
+    # manifest lives beside the source plan, so do not prefix the output root again.
     manifest_path = source.parent / f"{plan['book_id']}-generated-manifest.json"
-    for page in manifest["pages"]:
-        page["original_art"] = str((root / page["original_art"]).resolve().relative_to(source.parent))
-        page["solution_art"] = str((root / page["solution_art"]).resolve().relative_to(source.parent))
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return manifest_path
