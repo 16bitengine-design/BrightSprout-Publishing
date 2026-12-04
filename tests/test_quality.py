@@ -2,7 +2,7 @@ import json
 
 from PIL import Image, ImageDraw
 
-from brightsprout.quality import inspect_manifest
+from brightsprout.quality import inspect_manifest, write_quality_report
 
 
 def make_line_art(path):
@@ -52,3 +52,22 @@ def test_quality_report_rejects_low_resolution_art(tmp_path):
     report = inspect_manifest(path)
     assert report["passed"] is False
     assert "p1" in report["failed_page_ids"]
+
+
+
+def test_written_quality_report_is_valid_json(tmp_path):
+    make_line_art(tmp_path / "line.png")
+    with Image.open(tmp_path / "line.png") as im:
+        draw = ImageDraw.Draw(im)
+        draw.rectangle((300, 300, 1400, 1800), fill=(30, 150, 80))
+        im.save(tmp_path / "colour.png")
+    manifest = {
+        "book_id": "json-report",
+        "title": "JSON report",
+        "pages": [{"page_id": "p1", "original_art": "line.png", "solution_art": "colour.png"}],
+    }
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest))
+    report_path = tmp_path / "report.json"
+    report = write_quality_report(manifest_path, report_path)
+    assert json.loads(report_path.read_text()) == report
