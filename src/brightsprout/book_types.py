@@ -101,6 +101,9 @@ def validate_book_plan(data: dict[str, Any]) -> None:
     if len(page_ids) != len(set(page_ids)):
         raise BookPlanError("page_id values must be unique")
 
+    if any(Path(pid).name != pid or "/" in pid or "\\" in pid or pid in {".", ".."} for pid in page_ids):
+        raise BookPlanError("page_id values must be safe filename components")
+
     minimum_pages = BOOK_PROFILES[category]["min_pages"]
     requested_minimum = data.get("minimum_pages", minimum_pages)
     if not isinstance(requested_minimum, int) or isinstance(requested_minimum, bool) or requested_minimum < 1:
