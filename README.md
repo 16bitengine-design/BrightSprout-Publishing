@@ -276,6 +276,18 @@ The included A5 profile is explicitly a sample, not a printer quotation. Replace
 
 When high-resolution illustrations are available from a local art workflow, attach them without binding BrightSprout to a specific image provider:
 
+For an entirely local draft, the code renderer can also create full-colour illustrations for picture books, storybooks, folktales and beginner readers:
+
+```bash
+brightsprout render-storybook-artwork catalogue/my-book-plan.json \
+  --output-dir build/my-book-art \
+  --output-plan build/my-book-with-artwork.json
+brightsprout build-review-package build/my-book-with-artwork.json \
+  --output build/my-book-review
+```
+
+These procedural images are useful for layout and pipeline testing only. The release manifest explicitly blocks them pending artistic review; they are not a substitute for commercially approved illustrations.
+
 ```bash
 brightsprout attach-page-artwork catalogue/my-book-plan.json \
   --artwork-dir build/my-book-art \
