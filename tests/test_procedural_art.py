@@ -77,7 +77,7 @@ def test_story_illustrations_select_only_characters_mentioned_on_each_page(tmp_p
         ]
     }
     cast = infer_page_characters(plan, "Nala and Tuli meet Kena the weaver bird near the stream.")
-    assert cast == ["elephant", "tortoise", "bird"]
+    assert cast == ["elephant", "turtle", "bird"]
 
     image = render_illustration(
         "Nala and Tuli meet Kena the weaver bird near the stream.",
