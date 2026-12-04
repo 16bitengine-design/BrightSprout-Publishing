@@ -20,7 +20,11 @@ The category registry and shared plan validator are in `src/brightsprout/book_ty
 
 ```bash
 brightsprout validate-plan catalogue/my-book-plan.json
-brightsprout render-book-pdfs catalogue/my-book-plan.json --output build/pdfs\nbrightsprout create-early-learning-plan --age-band 3-5 --pages 8\nbrightsprout create-reference-book-plan --age-band 6-8 --pages 12\nbrightsprout create-stem-plan --age-band 9-10 --pages 8\nbrightsprout create-comic-plan --age-band 6-8 --pages 8
+brightsprout render-book-pdfs catalogue/my-book-plan.json --output build/pdfs
+brightsprout create-early-learning-plan --age-band 3-5 --pages 8
+brightsprout create-reference-book-plan --age-band 6-8 --pages 12
+brightsprout create-stem-plan --age-band 9-10 --pages 8
+brightsprout create-comic-plan --age-band 6-8 --pages 8
 ```
 
 The validator enforces the 0–13 audience boundary, supported categories, unique page IDs and category-specific minimum page profiles. It does not claim to judge literary quality, factual correctness or illustration quality; specialist quality gates are required for those.
