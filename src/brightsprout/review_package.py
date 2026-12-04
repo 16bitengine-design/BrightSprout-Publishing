@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -45,12 +46,16 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
         artwork = page.get("illustration_path") or page.get("artwork_path")
         if not artwork:
             continue
-        asset_source = source.parent / artwork
-        if not asset_source.is_file():
-            raise ValueError(f"Missing attached illustration asset: {artwork}")
+        relative_asset = Path(artwork)
+        if relative_asset.is_absolute() or ".." in relative_asset.parts:
+            raise ValueError(f"Unsafe attached illustration path: {artwork}")
+        asset_source = (source.parent / relative_asset).resolve()
+        if source.parent not in asset_source.parents or not asset_source.is_file():
+            raise ValueError(f"Missing or unsafe attached illustration asset: {artwork}")
         asset_dir = destination / "artwork_assets"
         asset_dir.mkdir(parents=True, exist_ok=True)
-        asset_target = asset_dir / f"{page['page_id']}{asset_source.suffix.lower()}"
+        safe_page_id = re.sub(r"[^A-Za-z0-9_-]+", "-", str(page["page_id"]))
+        asset_target = asset_dir / f"{safe_page_id}{asset_source.suffix.lower()}"
         shutil.copy2(asset_source, asset_target)
         page["illustration_path"] = asset_target.relative_to(destination).as_posix()
         asset_files.append(asset_target)
