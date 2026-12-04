@@ -154,7 +154,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                                 body_style, cursor - bottom)
         scene = page.get("scene_description")
         if scene or page.get("illustration_path"):
-            box_height = min(138 * mm, max(55 * mm, cursor - bottom - 8 * mm))
+            box_height = min(138 * mm, cursor - bottom - 8 * mm)
             if box_height < 28 * mm:
                 raise LayoutError(f"{page.get('page_id')}: not enough room for the illustration")
             artwork = bool(page.get("illustration_path") or page.get("artwork_path"))
@@ -167,11 +167,11 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                                       image_width - 6 * mm, box_height - 6 * mm):
                 pass
             else:
-                cursor = _paragraph(pdf, "ILLUSTRATION PLACEHOLDER (NOT FINAL)",
-                                    margin + 8 * mm, cursor - 7 * mm, content_width - 16 * mm,
-                                    section_style, box_height - 10 * mm)
+                placeholder_cursor = _paragraph(pdf, "ILLUSTRATION PLACEHOLDER (NOT FINAL)",
+                                                 margin + 8 * mm, cursor - 7 * mm, content_width - 16 * mm,
+                                                 section_style, box_height - 10 * mm)
                 _paragraph(pdf, scene or "Final illustration required.",
-                           margin + 8 * mm, cursor - 2 * mm,
+                           margin + 8 * mm, placeholder_cursor - 2 * mm,
                            content_width - 16 * mm, small_style, box_height - 18 * mm)
             cursor -= box_height + 5 * mm
     elif plan.get("category") in {"beginner_reader", "chapter_book"}:
@@ -185,7 +185,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                                 body_style, cursor - bottom)
         scene = page.get("illustration_brief")
         if scene or page.get("illustration_path"):
-            box_height = min(128 * mm, max(50 * mm, cursor - bottom - 8 * mm))
+            box_height = min(128 * mm, cursor - bottom - 8 * mm)
             if box_height >= 28 * mm:
                 artwork = bool(page.get("illustration_path") or page.get("artwork_path"))
                 image_width = min(content_width - 6 * mm, (box_height - 6 * mm) * (874 / 1240)) if artwork else content_width
@@ -197,11 +197,11 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                                           image_width - 6 * mm, box_height - 6 * mm):
                     pass
                 else:
-                    cursor = _paragraph(pdf, "ILLUSTRATION BRIEF — ARTWORK NOT INCLUDED",
-                                        margin + 6 * mm, cursor - 6 * mm, content_width - 12 * mm,
-                                        small_style, box_height - 8 * mm)
+                    placeholder_cursor = _paragraph(pdf, "ILLUSTRATION BRIEF — ARTWORK NOT INCLUDED",
+                                                     margin + 6 * mm, cursor - 6 * mm, content_width - 12 * mm,
+                                                     small_style, box_height - 8 * mm)
                     _paragraph(pdf, scene or "Final illustration required.",
-                               margin + 6 * mm, cursor - 2 * mm,
+                               margin + 6 * mm, placeholder_cursor - 2 * mm,
                                content_width - 12 * mm, small_style, box_height - 12 * mm)
                 cursor -= box_height + 4 * mm
     elif plan.get("category") == "poetry_rhymes":
