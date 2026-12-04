@@ -296,25 +296,31 @@ class PageIllustrator:
 def render_illustration(description: str, page_id: str, character: str | list[str], output: str | Path, colour: bool) -> Path:
     """Render one page in matching line-art or full-colour style."""
     target = Path(output)
-    seed = _seed(page_id + "|" + character)
+    cast_key = "|".join(character) if isinstance(character, list) else character
+    seed = _seed(page_id + "|" + cast_key)
     illustrator = PageIllustrator(colour, seed)
     illustrator.scene(description, page_id, character)
     illustrator.save(target)
     return target
 
 
+def _canonical_animal(species_text: str) -> str | None:
+    text = species_text.lower()
+    if re.search(r"\btortoise\b", text):
+        return "turtle"
+    for animal in ANIMALS:
+        if re.search(rf"\b{re.escape(animal)}s?\b", text):
+            return animal
+    return None
+
+
 def infer_character(plan: dict[str, Any], description: str) -> str:
     declared = plan.get("characters", [])
     if declared:
-        name = str(declared[0].get("species", declared[0].get("name", ""))).lower()
-        for animal in ANIMALS:
-            if animal in name:
-                return animal
-    text = description.lower()
-    for animal in ANIMALS:
-        if re.search(rf"\b{animal}s?\b", text):
-            return animal
-    return "rabbit"
+        species = _canonical_animal(str(declared[0].get("species", declared[0].get("name", ""))))
+        if species:
+            return species
+    return _canonical_animal(description) or "rabbit"
 
 
 def infer_page_characters(plan: dict[str, Any], page_text: str) -> list[str]:
@@ -324,7 +330,7 @@ def infer_page_characters(plan: dict[str, Any], page_text: str) -> list[str]:
     for declared in plan.get("characters", []):
         name = str(declared.get("name", "")).strip().lower()
         species_text = str(declared.get("species", declared.get("name", ""))).lower()
-        species = next((animal for animal in ANIMALS if re.search(rf"\b{re.escape(animal)}s?\b", species_text)), None)
+        species = _canonical_animal(species_text)
         name_present = bool(name and re.search(rf"\b{re.escape(name)}\b", text))
         species_present = bool(species and re.search(rf"\b{re.escape(species)}s?\b", text))
         if species and (name_present or species_present) and species not in selected:
@@ -374,9 +380,9 @@ def render_book_plan(plan_path: str | Path, output_dir: str | Path) -> Path:
     declared_species: list[str] = []
     for declared in plan.get("characters", []):
         species_text = str(declared.get("species", declared.get("name", ""))).lower()
-        for animal in ANIMALS:
-            if re.search(rf"\b{re.escape(animal)}s?\b", species_text) and animal not in declared_species:
-                declared_species.append(animal)
+        animal = _canonical_animal(species_text)
+        if animal and animal not in declared_species:
+            declared_species.append(animal)
     illustrated_species = sorted({
         species for page in manifest_pages for species in page.get("characters", [])
     })
