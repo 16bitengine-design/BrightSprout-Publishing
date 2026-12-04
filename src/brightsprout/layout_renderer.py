@@ -121,8 +121,10 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
     pdf.setFillColor(palette["primary"])
     pdf.rect(0, height - 5 * mm, width, 5 * mm, fill=1, stroke=0)
     cursor = top - 5 * mm
-    cursor = _paragraph(pdf, plan["title"], margin, cursor, content_width,
-                        title_style, cursor - bottom)
+    illustrated_families = {"picture_book", "storybook", "fairy_tale_folktale", "beginner_reader"}
+    if edition == "answer_key" or page_number == 1 or plan.get("category") not in illustrated_families:
+        cursor = _paragraph(pdf, plan["title"], margin, cursor, content_width,
+                            title_style, cursor - bottom)
     if edition == "answer_key":
         cursor = _paragraph(pdf, "Answer key", margin, cursor, content_width,
                             section_style, cursor - bottom)
@@ -152,14 +154,17 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                                 body_style, cursor - bottom)
         scene = page.get("scene_description")
         if scene or page.get("illustration_path"):
-            box_height = min(82 * mm, max(45 * mm, cursor - bottom - 8 * mm))
+            box_height = min(138 * mm, max(55 * mm, cursor - bottom - 8 * mm))
             if box_height < 28 * mm:
                 raise LayoutError(f"{page.get('page_id')}: not enough room for the illustration")
+            artwork = bool(page.get("illustration_path") or page.get("artwork_path"))
+            image_width = min(content_width - 6 * mm, (box_height - 6 * mm) * (874 / 1240)) if artwork else content_width
+            image_x = margin + (content_width - image_width) / 2
             pdf.setFillColor(palette["panel"])
-            pdf.roundRect(margin, cursor - box_height, content_width, box_height, 5, fill=1, stroke=0)
-            if _draw_attached_artwork(pdf, plan, page, margin + 3 * mm,
+            pdf.roundRect(image_x, cursor - box_height, image_width, box_height, 5, fill=1, stroke=0)
+            if _draw_attached_artwork(pdf, plan, page, image_x + 3 * mm,
                                       cursor - box_height + 3 * mm,
-                                      content_width - 6 * mm, box_height - 6 * mm):
+                                      image_width - 6 * mm, box_height - 6 * mm):
                 pass
             else:
                 cursor = _paragraph(pdf, "ILLUSTRATION PLACEHOLDER (NOT FINAL)",
@@ -180,13 +185,16 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                                 body_style, cursor - bottom)
         scene = page.get("illustration_brief")
         if scene or page.get("illustration_path"):
-            box_height = min(65 * mm, max(30 * mm, cursor - bottom - 8 * mm))
+            box_height = min(128 * mm, max(50 * mm, cursor - bottom - 8 * mm))
             if box_height >= 28 * mm:
+                artwork = bool(page.get("illustration_path") or page.get("artwork_path"))
+                image_width = min(content_width - 6 * mm, (box_height - 6 * mm) * (874 / 1240)) if artwork else content_width
+                image_x = margin + (content_width - image_width) / 2
                 pdf.setFillColor(palette["panel"])
-                pdf.roundRect(margin, cursor - box_height, content_width, box_height, 5, fill=1, stroke=0)
-                if _draw_attached_artwork(pdf, plan, page, margin + 3 * mm,
+                pdf.roundRect(image_x, cursor - box_height, image_width, box_height, 5, fill=1, stroke=0)
+                if _draw_attached_artwork(pdf, plan, page, image_x + 3 * mm,
                                           cursor - box_height + 3 * mm,
-                                          content_width - 6 * mm, box_height - 6 * mm):
+                                          image_width - 6 * mm, box_height - 6 * mm):
                     pass
                 else:
                     cursor = _paragraph(pdf, "ILLUSTRATION BRIEF — ARTWORK NOT INCLUDED",
