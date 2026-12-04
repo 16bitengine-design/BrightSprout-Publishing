@@ -44,6 +44,24 @@ def _sentences(hero: str, friend: str, setting: str) -> list[tuple[str, str, str
         ("ending", "From that day on, they remembered that careful thinking and kindness make a strong team.", "A peaceful closing scene with friends beneath the evening sky."),
     ]
 
+def _toddler_sentences(hero: str, friend: str, setting: str) -> list[tuple[str, str, str]]:
+    """Very short shared-reading phrases and single-focus scenes for ages 0-2."""
+    return [
+        ("hello", f"Hello, {hero}!", f"Large friendly portrait of {hero} waving in {setting}."),
+        ("notice", "Look! A feather.", "A single bright feather rests on soft grass."),
+        ("animal", "A little bird.", "One small bird sits clearly on a low branch."),
+        ("friendship", f"{friend} is here.", f"{friend} arrives beside {hero}; both look welcoming."),
+        ("nature", "Green leaves.", "Large simple leaves sway gently in the garden."),
+        ("touch", "Soft, soft grass.", "A clear patch of soft grass with a few flowers."),
+        ("movement", "Follow the path.", f"{hero} and {friend} walk along a simple garden path."),
+        ("water", "Splash! Splash!", "A small clean stream sparkles in the sunlight."),
+        ("discovery", "A tiny nest.", "A small safe nest rests on a branch with a bird nearby."),
+        ("kindness", "Help a friend.", f"{hero} and {friend} gently help the little bird."),
+        ("home", "Home again.", f"The two friends wave goodbye in {setting}."),
+        ("goodnight", "Good night, friends.", "A peaceful evening sky above a cosy garden."),
+    ]
+
+
 def create_storybook_plan(
     output: str | Path,
     title: str,
@@ -63,7 +81,14 @@ def create_storybook_plan(
     if not isinstance(page_count, int) or isinstance(page_count, bool) or page_count < 8:
         raise ValueError("storybook page_count must be an integer of at least 8")
     low, high = AGE_LABELS[age_band]
-    beats = _sentences(hero.strip(), friend.strip(), setting.strip())
+    if age_band == "0-2":
+        if page_count == 18:
+            page_count = 12
+        if page_count > 12:
+            raise ValueError("age 0-2 picture books support 8 to 12 short pages")
+        beats = _toddler_sentences(hero.strip(), friend.strip(), setting.strip())
+    else:
+        beats = _sentences(hero.strip(), friend.strip(), setting.strip())
     pages: list[dict[str, Any]] = []
     for index in range(page_count):
         beat, story_text, scene = beats[index % len(beats)]
@@ -93,6 +118,12 @@ def create_storybook_plan(
         "pages": pages,
         "companion_edition": None,
         "production_status": "draft_requires_editorial_and_illustration_quality_checks",
+        "reader_support": (
+            {"shared_reading": True, "one_short_phrase_per_page": True,
+             "single_visual_focus": True, "age_band_note": "Adult-supported reading for ages 0-2"}
+            if age_band == "0-2" else
+            {"shared_reading": True, "age_band_note": "Read aloud and vocabulary review recommended"}
+        ),
         "quality_gates": [
             "review story arc and age-appropriate vocabulary",
             "check originality and factual claims where applicable",
