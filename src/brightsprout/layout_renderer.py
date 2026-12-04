@@ -113,7 +113,9 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         answers = page.get("answers", [])
         for index, answer in enumerate(answers, start=1):
             label = answer.get("puzzle_id") or answer.get("question_id") or f"Answer {index}"
-            value = answer.get("answer", "")
+            value = answer.get("answer", answer.get("answers", ""))
+            if isinstance(value, list):
+                value = "; ".join(str(item) for item in value)
             explanation = answer.get("explanation")
             line = f"{label}. {value}"
             if explanation:
@@ -138,6 +140,54 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             _paragraph(pdf, scene, margin + 8 * mm, cursor - 2 * mm,
                        content_width - 16 * mm, small_style, box_height - 18 * mm)
             cursor -= box_height + 5 * mm
+    elif plan.get("category") in {"beginner_reader", "chapter_book"}:
+        heading = page.get("heading")
+        if heading:
+            cursor = _paragraph(pdf, heading, margin, cursor, content_width,
+                                section_style, cursor - bottom)
+        story = page.get("story_text") or page.get("text") or page.get("content")
+        if story:
+            cursor = _paragraph(pdf, story, margin, cursor, content_width,
+                                body_style, cursor - bottom)
+        scene = page.get("illustration_brief")
+        if scene:
+            box_height = min(58 * mm, max(30 * mm, cursor - bottom - 8 * mm))
+            if box_height >= 28 * mm:
+                pdf.setFillColor(palette["panel"])
+                pdf.roundRect(margin, cursor - box_height, content_width, box_height, 5, fill=1, stroke=0)
+                cursor = _paragraph(pdf, "ILLUSTRATION BRIEF — ARTWORK NOT INCLUDED",
+                                    margin + 6 * mm, cursor - 6 * mm, content_width - 12 * mm,
+                                    small_style, box_height - 8 * mm)
+                _paragraph(pdf, scene, margin + 6 * mm, cursor - 2 * mm,
+                           content_width - 12 * mm, small_style, box_height - 12 * mm)
+                cursor -= box_height + 4 * mm
+    elif plan.get("category") == "poetry_rhymes":
+        if page.get("heading"):
+            cursor = _paragraph(pdf, page["heading"], margin, cursor, content_width,
+                                section_style, cursor - bottom)
+        if page.get("poem"):
+            cursor = _paragraph(pdf, page["poem"], margin, cursor, content_width,
+                                body_style, cursor - bottom)
+        if page.get("reading_prompt"):
+            cursor = _paragraph(pdf, page["reading_prompt"], margin, cursor,
+                                content_width, small_style, cursor - bottom)
+    elif plan.get("category") in {"life_skills", "activity"}:
+        if page.get("heading"):
+            cursor = _paragraph(pdf, page["heading"], margin, cursor, content_width,
+                                section_style, cursor - bottom)
+        if page.get("scenario"):
+            cursor = _paragraph(pdf, page["scenario"], margin, cursor,
+                                content_width, body_style, cursor - bottom)
+        if page.get("instruction"):
+            cursor = _paragraph(pdf, page["instruction"], margin, cursor,
+                                content_width, body_style, cursor - bottom)
+        for option_index, option in enumerate(page.get("options", []), start=1):
+            cursor = _paragraph(pdf, f"{option_index}. {option}",
+                                margin + 3 * mm, cursor, content_width - 3 * mm,
+                                body_style, cursor - bottom)
+        if page.get("child_action"):
+            cursor = _paragraph(pdf, "Circle, match or select the answer. No drawing is required.",
+                                margin, cursor, content_width, small_style, cursor - bottom)
     elif plan.get("category") == "educational" and page.get("questions"):
         cursor = _paragraph(pdf, page.get("section", "Practice"), margin, cursor,
                             content_width, section_style, cursor - bottom)
