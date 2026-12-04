@@ -1,0 +1,131 @@
+"""Reproducible review-package assembly and integrity validation.
+
+A review package is deliberately not a commercial release. It contains a
+validated source plan, interior review PDFs, a cover design proof and a
+checksum manifest. Artwork, editorial and printer-specific gates remain open.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import zipfile
+from pathlib import Path
+from typing import Any
+
+from pypdf import PdfReader
+
+from brightsprout.book_types import load_and_validate_book_plan
+from brightsprout.design_system import render_cover_pdf
+from brightsprout.layout_renderer import render_book_pdfs
+
+
+class ReviewPackageError(ValueError):
+    """Raised when a review package is incomplete or its contents changed."""
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
+    """Build a self-contained review package and ZIP archive for a validated plan."""
+    source = Path(plan_path).resolve()
+    plan = load_and_validate_book_plan(source)
+    destination = Path(output_dir).resolve()
+    destination.mkdir(parents=True, exist_ok=True)
+
+    source_copy = destination / "source-plan.json"
+    shutil.copy2(source, source_copy)
+    interior_dir = destination / "interiors"
+    interior_pdfs = render_book_pdfs(source, interior_dir)
+    cover_path = destination / "cover-design-proof.pdf"
+    render_cover_pdf(source, cover_path)
+
+    files: list[dict[str, Any]] = []
+    for path in [source_copy, cover_path, *interior_pdfs]:
+        relative = path.relative_to(destination).as_posix()
+        record: dict[str, Any] = {
+            "path": relative,
+            "sha256": _sha256(path),
+            "bytes": path.stat().st_size,
+            "kind": "source_plan" if path == source_copy else "cover_design_proof" if path == cover_path else "interior_review_pdf",
+        }
+        if path.suffix.lower() == ".pdf":
+            record["page_count"] = len(PdfReader(str(path)).pages)
+        files.append(record)
+
+    manifest = {
+        "schema_version": 1,
+        "book_id": plan["book_id"],
+        "title": plan["title"],
+        "category": plan["category"],
+        "age_range": plan["age_range"],
+        "trim_size": plan.get("trim_size", "A5"),
+        "interior_page_count": len(plan["pages"]),
+        "companion_page_count": len((plan.get("companion_edition") or {}).get("pages", [])),
+        "package_status": "review_draft_not_print_ready",
+        "commercially_ready": False,
+        "release_gates": {
+            "plan_structure": "passed",
+            "answer_key_integrity": "passed_by_plan_validator" if plan.get("companion_edition") else "not_applicable",
+            "illustration_quality": "not_verified",
+            "editorial_review": "not_completed",
+            "educational_or_safety_review": "not_completed",
+            "printer_specific_preflight": "not_completed",
+            "full_wrap_cover": "not_created_cover_is_front_design_proof_only",
+        },
+        "files": files,
+    }
+    manifest_path = destination / "package-manifest.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    archive = destination / f"{plan['book_id']}-review-package.zip"
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+        for path in [manifest_path, *[destination / item["path"] for item in files]]:
+            bundle.write(path, path.relative_to(destination).as_posix())
+    validate_review_package(destination)
+    return archive
+
+
+def validate_review_package(package_dir: str | Path) -> dict[str, Any]:
+    """Verify file checksums, PDF page counts and the non-release draft status."""
+    root = Path(package_dir).resolve()
+    manifest_path = root / "package-manifest.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ReviewPackageError(f"Could not read package manifest: {exc}") from exc
+    if manifest.get("schema_version") != 1 or not isinstance(manifest.get("files"), list):
+        raise ReviewPackageError("Unsupported or incomplete review package manifest")
+    if manifest.get("commercially_ready") is not False or manifest.get("package_status") != "review_draft_not_print_ready":
+        raise ReviewPackageError("Review packages must never be marked commercially ready")
+
+    checked = 0
+    for record in manifest["files"]:
+        relative = Path(record.get("path", ""))
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ReviewPackageError("Package file paths must remain inside the package directory")
+        path = (root / relative).resolve()
+        if root not in path.parents or not path.is_file():
+            raise ReviewPackageError(f"Missing or unsafe package file: {relative}")
+        if _sha256(path) != record.get("sha256"):
+            raise ReviewPackageError(f"Checksum mismatch: {relative}")
+        if path.suffix.lower() == ".pdf":
+            actual_pages = len(PdfReader(str(path)).pages)
+            if actual_pages != record.get("page_count"):
+                raise ReviewPackageError(f"PDF page-count mismatch: {relative}")
+        checked += 1
+    if checked == 0:
+        raise ReviewPackageError("Review package contains no files")
+    return {
+        "book_id": manifest["book_id"],
+        "title": manifest["title"],
+        "files_checked": checked,
+        "commercially_ready": False,
+        "passed": True,
+    }

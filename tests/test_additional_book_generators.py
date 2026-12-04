@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from pypdf import PdfReader
+
+from brightsprout.generators.additional_books import (
+    create_activity_book_plan,
+    create_picture_book_plan,
+    create_beginner_reader_plan,
+    create_chapter_book_plan,
+    create_life_skills_plan,
+    create_poetry_book_plan,
+)
+from brightsprout.layout_renderer import render_book_pdfs
+from brightsprout.book_types import BookPlanError, validate_book_plan
+
+
+@pytest.mark.parametrize(
+    "generator,category,page_count,pdf_count",
+    [
+        (create_picture_book_plan, "picture_book", 12, 1),
+        (create_beginner_reader_plan, "beginner_reader", 8, 1),
+        (create_chapter_book_plan, "chapter_book", 24, 1),
+        (create_poetry_book_plan, "poetry_rhymes", 12, 1),
+        (create_life_skills_plan, "life_skills", 8, 2),
+        (create_activity_book_plan, "activity", 12, 2),
+    ],
+)
+def test_additional_generators_render_category_specific_pdfs(
+    tmp_path: Path, generator, category: str, page_count: int, pdf_count: int
+):
+    plan_path = generator(tmp_path / f"{category}.json")
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    assert plan["category"] == category
+    assert len(plan["pages"]) == page_count
+    assert all(page.get("page_id") for page in plan["pages"])
+
+    pdfs = render_book_pdfs(plan_path, tmp_path / "pdfs")
+    assert len(pdfs) == pdf_count
+    assert len(PdfReader(str(pdfs[0])).pages) == page_count
+    extracted = "\n".join(page.extract_text() or "" for page in PdfReader(str(pdfs[0])).pages)
+    assert " ".join(plan["title"].split()) in " ".join(extracted.split())
+    assert any(word in extracted.lower() for word in {
+        "feather", "kite", "map", "morning", "help", "observation"
+    })
+
+
+def test_life_skills_and_activity_answer_guides_match_questions(tmp_path: Path):
+    for generator in (create_life_skills_plan, create_activity_book_plan):
+        plan = json.loads(generator(tmp_path / f"{generator.__name__}.json").read_text(encoding="utf-8"))
+        question_ids = {page["question_id"] for page in plan["pages"]}
+        answer_ids = {
+            answer["question_id"]
+            for page in plan["companion_edition"]["pages"]
+            for answer in page["answers"]
+        }
+        assert question_ids == answer_ids
+
+
+def test_activity_matching_answers_are_present_in_the_options(tmp_path: Path):
+    plan = json.loads(create_activity_book_plan(tmp_path / "activity.json").read_text(encoding="utf-8"))
+    for page, answer_page in zip(plan["pages"], plan["companion_edition"]["pages"]):
+        options = set(page["options"])
+        answers = answer_page["answers"][0]["answers"]
+        assert set(answers).issubset(options)
+
+
+def test_new_generators_reject_short_page_counts_and_wrong_age_bands(tmp_path: Path):
+    with pytest.raises(ValueError):
+        create_chapter_book_plan(tmp_path / "short.json", pages=12)
+    with pytest.raises(ValueError):
+        create_beginner_reader_plan(tmp_path / "wrong-age.json", age_band="11-13")
+    with pytest.raises(ValueError):
+        create_activity_book_plan(tmp_path / "short-activity.json", pages=8)
+
+
+
+def test_validator_rejects_missing_companion_answers(tmp_path: Path):
+    plan = json.loads(create_life_skills_plan(tmp_path / "life.json").read_text(encoding="utf-8"))
+    plan["companion_edition"]["pages"][0]["answers"] = []
+    with pytest.raises(BookPlanError, match="does not match reader questions"):
+        validate_book_plan(plan)
+
+
+def test_validator_rejects_duplicate_companion_page_ids(tmp_path: Path):
+    plan = json.loads(create_activity_book_plan(tmp_path / "activity.json").read_text(encoding="utf-8"))
+    plan["companion_edition"]["pages"][1]["page_id"] = plan["companion_edition"]["pages"][0]["page_id"]
+    with pytest.raises(BookPlanError, match="Companion page_id values must be unique"):
+        validate_book_plan(plan)
+
+
+
+def test_picture_book_supports_toddler_age_band(tmp_path: Path):
+    plan = json.loads(
+        create_picture_book_plan(tmp_path / "picture.json", age_band="0-2", pages=12)
+        .read_text(encoding="utf-8")
+    )
+    assert plan["category"] == "picture_book"
+    assert plan["age_range"] == {"min_age": 0, "max_age": 2}
+    assert plan["picture_book_design"]["illustration_density"] == "high"

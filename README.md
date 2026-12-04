@@ -20,6 +20,7 @@ The category registry and shared plan validator are in `src/brightsprout/book_ty
 
 ```bash
 brightsprout validate-plan catalogue/my-book-plan.json
+brightsprout render-book-pdfs catalogue/my-book-plan.json --output build/pdfs\nbrightsprout create-early-learning-plan --age-band 3-5 --pages 8\nbrightsprout create-reference-book-plan --age-band 6-8 --pages 12\nbrightsprout create-stem-plan --age-band 9-10 --pages 8\nbrightsprout create-comic-plan --age-band 6-8 --pages 8
 ```
 
 The validator enforces the 0–13 audience boundary, supported categories, unique page IDs and category-specific minimum page profiles. It does not claim to judge literary quality, factual correctness or illustration quality; specialist quality gates are required for those.
@@ -57,20 +58,20 @@ These are planning targets for standard books, not confirmed printer quotations:
 
 ## Quality comes before volume
 
-A title is complete only when both editions pass content, artwork, matching, and PDF preflight checks. The system must not count incomplete or failed titles as finished. Storybooks must cover the complete tale, not just reach a page-count threshold. The system should avoid duplicate concepts and illustrations, respect copyright and licensing, and keep a record of source/provenance for generated assets.
+A title is complete only when every output required by its category passes content, artwork, answer-key (where applicable), and PDF preflight checks. Companion editions are optional and category-specific; the system must not count incomplete or failed titles as finished. Storybooks must cover the complete tale, not just reach a page-count threshold. The system should avoid duplicate concepts and illustrations, respect copyright and licensing, and keep a record of source/provenance for generated assets.
 
-## Planned architecture
+## Production architecture
 
-- `engine/`: topic planning, page composition, solution pairing, PDF export.
-- `catalogue/`: topic pools and approved book plans.
-- `templates/`: reusable page and cover layouts.
-- `quality_control/`: validation and preflight checks.
-- `production/`: manifests and job state.
-- `completed_books/`: generated original and solution PDFs, plus metadata.
+- `book_types.py`: age-range, category and page-profile registry.
+- `content_validation.py`: shared content safeguards, including the no-free-drawing rule for activity-style books.
+- Specialist generators: story, early learning, education, puzzles, comics, reference, poetry, STEM and life skills (being added incrementally).
+- Illustrations: provider-neutral prompt packages plus a local procedural renderer for testing; no external image-generation provider is currently configured.
+- Layout and export: a general-purpose draft PDF renderer supports storybooks, maths workbooks, puzzle books, early-learning books, knowledge/reference books, supervised STEM activity books and comic scripts. Matching answer-key PDFs are produced where appropriate. The existing paired A5 colouring pipeline remains a separate specialised route.
+- Quality control: age suitability, content accuracy, originality/provenance, activity answer verification and print preflight.
 
 ## Development status
 
-This repository currently contains the project specification and initial automation foundation. The illustration-generation and PDF-production engines are planned implementation stages; no completed book should be claimed until real PDFs have been generated and validated.
+This repository currently contains the project specification and initial automation foundation. The provider-neutral illustration workflow currently creates prompt packages, not final artwork. The general-purpose PDF renderer produces review proofs across the current picture-book, story, maths, puzzle, early-learning, reference, STEM, comic, beginner-reader, chapter-book, poetry, life-skills and activity-book families; unrendered story and comic illustrations are explicitly marked as placeholders. No title should be treated as commercially complete until final artwork, editorial review and print preflight have passed.
 
 ## Run checks locally
 
@@ -118,7 +119,7 @@ For storybooks, the storyboard must cover every required story beat with at leas
 brightsprout create-art-briefs path/to/book-plan.json --output build/illustration-briefs.json
 ```
 
-This is an instruction-generation stage, not an image renderer. The resulting JSON explicitly records `artwork_status: briefs_only_not_rendered`. The next integration must connect an approved image-generation backend, save generated assets with provenance, and run visual review gates before the PDFs can be treated as finished products.
+This is an instruction-generation stage, not an image renderer. The resulting JSON explicitly records `artwork_status: briefs_only_not_rendered`. A future image-generation backend must save generated assets with provenance and run visual review gates before the PDFs can be treated as finished products.
 
 
 ## Fully local procedural illustration renderer
@@ -158,42 +159,7 @@ Customise the title, hero, setting, age band, length, and output path:
 brightsprout create-story-plan --title "The Clever Little Tortoise" --hero turtle --setting "African savanna" --age-band 5-7 --pages 40 --output catalogue/tortoise.json
 ```
 
-The story planner is an original template-based first-draft engine, not a claim of literary perfection. It records story text and illustration notes on every page. The next creative milestone is connecting the plan to the fal.ai image-generation provider using the user's existing model endpoint, then implementing character-reference conditioning and visual quality gates. The exact fal.ai model ID will remain configurable and is intentionally not hard-coded until the user supplies it.
-
-
-## fal.ai illustration backend (configurable)
-
-BrightSprout now includes an optional fal.ai provider. The model endpoint is not hard-coded: supply the endpoint you already use when it is available. Credentials and endpoint IDs are runtime configuration, never source-code constants.
-
-Install the optional provider:
-
-```bash
-python -m pip install -e ".[fal]"
-```
-
-Set these environment variables locally or as GitHub Actions Secrets:
-
-- `FAL_KEY`: your fal.ai API key.
-- `FAL_MODEL_ID`: the exact model endpoint, such as the endpoint ID shown in your fal.ai dashboard.
-- `FAL_COLOR_ARGUMENTS_JSON`: JSON object matching the model's input schema. The `{prompt}` placeholder is replaced with the full-colour illustration prompt.
-- `FAL_LINE_ARGUMENTS_JSON`: JSON object matching the model's image-to-image input schema. It must contain the `{reference_image_url}` placeholder in the model's supported reference-image field, as well as `{prompt}`.
-
-Example only (the field names must match the selected model's actual schema):
-
-```bash
-FAL_COLOR_ARGUMENTS_JSON='{"prompt":"{prompt}","image_size":"portrait_4_3"}'
-FAL_LINE_ARGUMENTS_JSON='{"prompt":"{prompt}","image_url":"{reference_image_url}"}'
-```
-
-Generate artwork:
-
-```bash
-brightsprout generate-fal-art catalogue/book-plan.json --output generated
-```
-
-For each page, the provider generates a colour reference first, uploads it to fal.ai, and then asks the configured model to create the black-and-white coloring version using that reference. This is intended to improve composition and character matching; automated visual QA must still verify the result. The generated manifest is marked `generated_pending_quality_validation` and must pass `validate-book` before PDF assembly.
-
-The current adapter deliberately does not guess model-specific input field names. The model ID and both JSON argument templates must be configured for the exact model. Generation costs are incurred by fal.ai and should be monitored; the repository does not assume API usage is free.
+The story planner is an original template-based first-draft engine, not a claim of literary perfection. It records story text and illustration notes on every page. The next creative milestone is selecting an image-generation backend through a provider-neutral adapter, then implementing character-reference conditioning and visual quality gates.
 
 
 ## Artwork technical quality preflight
@@ -211,4 +177,54 @@ These are technical screening checks only. They cannot reliably detect incorrect
 
 ## General-purpose publishing architecture (new foundation)
 
-The general-purpose catalogue and validator have been added without removing the established colouring/activity workflow. New categories use category-specific page-count profiles and can declare companion editions only when useful. The next implementation stages are specialist content engines (story, educational, puzzle, comic, reference and early-learning), category-specific layout templates, and matching quality gates. The fal.ai provider remains an optional configurable illustration backend; its exact model endpoint is still supplied through runtime configuration.
+The general-purpose catalogue and validator have been added without removing the established colouring/activity workflow. New categories use category-specific page-count profiles and can declare companion editions only when useful. The next implementation stages are specialist content engines (story, educational, puzzle, comic, reference and early-learning), category-specific layout templates, and matching quality gates. No external image-generation provider is currently selected; future integrations should use a provider-neutral adapter contract.
+
+
+## Activity-book interaction rule
+
+Children are not asked to create their own drawings in BrightSprout activity, puzzle or colouring plans. Activity prompts should use supplied illustrations and structured interactions such as colouring, circling, ticking, counting, matching, mazes, word searches, observation and answering questions. The plan validator rejects explicit free-drawing instructions. Colouring a supplied picture is allowed.
+
+## Category-specific production
+
+The general-purpose plan validator does not impose the 36-page A5 paired-edition format on every genre. It uses a minimum page profile for each category, enforces the 0–13 age boundary, and requires an answer-key companion for puzzle books. Storybooks, picture books, comics, poetry and reference books can use their own lengths, layouts and illustration densities. The older `validate-book` / `build-pair` commands remain specialised for the paired colouring/activity production manifest.
+
+
+## Visual design system and cover proofs
+
+BrightSprout now has four reusable visual themes: Bright Sprout, Ocean, Woodland and Cosmic. Interior PDFs use the selected `design_theme` and adapt typography to the declared age range. If no theme is selected, the Bright Sprout theme is used.
+
+A front-cover design proof can be created from any validated general-purpose book plan:
+
+```bash
+brightsprout render-book-cover catalogue/my-book-plan.json --output build/cover-proof.pdf
+```
+
+The proof includes title/subtitle, age range, category, BrightSprout branding and a reserved artwork area. It is a front-cover concept only: it does not contain final illustration, spine width, back-cover production copy, bleed or printer-specific wrap dimensions. It must not be sent to a printer as a finished cover.
+
+
+## Additional book-family generators
+
+The following first-draft generators now have dedicated CLI commands and category-aware PDF layouts:
+
+```bash
+brightsprout create-picture-book-plan --age-band 3-5 --pages 12
+brightsprout create-beginner-reader-plan --age-band 6-8 --pages 8
+brightsprout create-chapter-book-plan --age-band 9-10 --pages 24
+brightsprout create-poetry-book-plan --age-band 6-8 --pages 12
+brightsprout create-life-skills-plan --age-band 6-8 --pages 8
+brightsprout create-activity-book-plan --age-band 6-8 --pages 12
+```
+
+Life-skills and activity titles include matched answer-guide plans. Activity pages use selection, matching, counting and observation; no freehand drawing is requested. These are original structured drafts, not finished editorial manuscripts. The PDF renderer gives beginner readers, chapter books, poetry, life-skills pages and activity pages distinct content treatments. Illustration briefs remain placeholders until finished artwork is supplied and inspected.
+
+
+## Integrity-checked review packages
+
+Build a reproducible review package from any valid general-purpose plan:
+
+```bash
+brightsprout build-review-package catalogue/my-book-plan.json --output build/my-book-review
+brightsprout validate-review-package build/my-book-review
+```
+
+The package contains the source plan, interior PDF(s), a front-cover design proof, a SHA-256 manifest and a ZIP archive. Validation checks file integrity and PDF page counts. The manifest deliberately keeps commercial release blocked until illustration quality, editorial, educational/safety and printer-specific checks are completed. A passing package-integrity check is not a print-readiness or artistic-quality approval. The CI workflow also retains its generated review-draft PDFs and package files as a seven-day GitHub Actions artifact for inspection.

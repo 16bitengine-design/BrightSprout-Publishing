@@ -1,0 +1,313 @@
+"""Draft PDF interiors for general-purpose BrightSprout book plans.
+
+This renderer creates review proofs from structured plans. It does not invent
+missing illustrations or certify a book as commercially print-ready.
+"""
+from __future__ import annotations
+
+import html
+import re
+from pathlib import Path
+from typing import Any
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4, A5, A6, LETTER
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.pdfgen import canvas
+from reportlab.platypus import Paragraph
+
+from brightsprout.book_types import load_and_validate_book_plan
+from brightsprout.design_system import resolve_design
+
+PAGE_SIZES = {"A4": A4, "A5": A5, "A6": A6, "US_LETTER": LETTER}
+
+
+class LayoutError(ValueError):
+    """Raised when planned page content cannot fit its selected page template."""
+
+
+def _safe(value: Any) -> str:
+    text = str(value if value is not None else "")
+    substitutions = {
+        "●": "(circle)", "○": "(open circle)", "▲": "(triangle)",
+        "★": "(star)", "■": "(square)", "×": "x", "÷": "/",
+        "−": "-", "—": "-", "–": "-", "…": "...",
+        "’": "'", "“": '"', "”": '"',
+    }
+    for source, replacement in substitutions.items():
+        text = text.replace(source, replacement)
+    return html.escape(text).replace("\n", "<br/>")
+
+
+def _page_size(plan: dict[str, Any]) -> tuple[float, float]:
+    trim = plan.get("trim_size", "A5")
+    if trim == "CUSTOM":
+        dimensions = plan.get("custom_trim_mm", {})
+        try:
+            width, height = float(dimensions["width"]), float(dimensions["height"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise LayoutError("CUSTOM trim requires numeric width and height in custom_trim_mm") from exc
+        if not (80 <= width <= 350 and 100 <= height <= 450):
+            raise LayoutError("Custom trim dimensions are outside supported print bounds")
+        return width * mm, height * mm
+    try:
+        return PAGE_SIZES[trim]
+    except KeyError as exc:
+        raise LayoutError(f"Unsupported trim size: {trim}") from exc
+
+
+def _paragraph(pdf: canvas.Canvas, text: Any, x: float, top: float, width: float,
+               style: ParagraphStyle, max_height: float) -> float:
+    paragraph = Paragraph(_safe(text), style)
+    actual_width, actual_height = paragraph.wrap(width, max_height)
+    if actual_height > max_height:
+        raise LayoutError("Page content exceeds the available space; split or edit the planned content")
+    paragraph.drawOn(pdf, x, top - actual_height)
+    return top - actual_height - style.spaceAfter
+
+
+def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
+               page_number: int, page_count: int, page_size: tuple[float, float],
+               edition: str = "original") -> None:
+    width, height = page_size
+    margin = min(18 * mm, width * 0.11)
+    content_width = width - 2 * margin
+    top = height - margin
+    bottom = margin + 12 * mm
+    design = resolve_design(plan)
+    palette = {key: colors.HexColor(value) for key, value in design["palette"].items()}
+    scale = design["type"]
+    title_style = ParagraphStyle(
+        "pageTitle", fontName="Helvetica-Bold", fontSize=scale["title"], leading=scale["title"] + 4,
+        textColor=palette["primary"], spaceAfter=8,
+    )
+    section_style = ParagraphStyle(
+        "section", fontName="Helvetica-Bold", fontSize=scale["section"], leading=scale["section"] + 3,
+        textColor=palette["primary"], spaceBefore=5, spaceAfter=4,
+    )
+    body_style = ParagraphStyle(
+        "body", fontName="Helvetica", fontSize=scale["body"], leading=scale["leading"],
+        textColor=palette["ink"], spaceAfter=7,
+    )
+    small_style = ParagraphStyle(
+        "small", fontName="Helvetica", fontSize=max(8, scale["body"] - 1), leading=max(10, scale["leading"] - 2),
+        textColor=palette["muted"], spaceAfter=5,
+    )
+
+    pdf.setFillColor(palette["primary"])
+    pdf.rect(0, height - 5 * mm, width, 5 * mm, fill=1, stroke=0)
+    cursor = top - 5 * mm
+    cursor = _paragraph(pdf, plan["title"], margin, cursor, content_width,
+                        title_style, cursor - bottom)
+    if edition == "answer_key":
+        cursor = _paragraph(pdf, "Answer key", margin, cursor, content_width,
+                            section_style, cursor - bottom)
+
+    instruction = page.get("instruction")
+    if instruction:
+        cursor = _paragraph(pdf, instruction, margin, cursor, content_width,
+                            body_style, cursor - bottom)
+
+    if edition == "answer_key":
+        answers = page.get("answers", [])
+        for index, answer in enumerate(answers, start=1):
+            label = answer.get("puzzle_id") or answer.get("question_id") or f"Answer {index}"
+            value = answer.get("answer", answer.get("answers", ""))
+            if isinstance(value, list):
+                value = "; ".join(str(item) for item in value)
+            explanation = answer.get("explanation")
+            line = f"{label}. {value}"
+            if explanation:
+                line += f"\n{explanation}"
+            cursor = _paragraph(pdf, line, margin, cursor, content_width,
+                                body_style, cursor - bottom)
+    elif plan.get("category") == "storybook" or plan.get("category") == "picture_book" or plan.get("category") == "fairy_tale_folktale":
+        story = page.get("text") or page.get("page_text") or page.get("content")
+        if story:
+            cursor = _paragraph(pdf, story, margin, cursor, content_width,
+                                body_style, cursor - bottom)
+        scene = page.get("scene_description")
+        if scene:
+            box_height = min(65 * mm, max(35 * mm, cursor - bottom - 8 * mm))
+            if box_height < 28 * mm:
+                raise LayoutError(f"{page.get('page_id')}: not enough room for the illustration brief")
+            pdf.setFillColor(palette["panel"])
+            pdf.roundRect(margin, cursor - box_height, content_width, box_height, 5, fill=1, stroke=0)
+            cursor = _paragraph(pdf, "ILLUSTRATION PLACEHOLDER (NOT FINAL)",
+                                margin + 8 * mm, cursor - 7 * mm, content_width - 16 * mm,
+                                section_style, box_height - 10 * mm)
+            _paragraph(pdf, scene, margin + 8 * mm, cursor - 2 * mm,
+                       content_width - 16 * mm, small_style, box_height - 18 * mm)
+            cursor -= box_height + 5 * mm
+    elif plan.get("category") in {"beginner_reader", "chapter_book"}:
+        heading = page.get("heading")
+        if heading:
+            cursor = _paragraph(pdf, heading, margin, cursor, content_width,
+                                section_style, cursor - bottom)
+        story = page.get("story_text") or page.get("text") or page.get("content")
+        if story:
+            cursor = _paragraph(pdf, story, margin, cursor, content_width,
+                                body_style, cursor - bottom)
+        scene = page.get("illustration_brief")
+        if scene:
+            box_height = min(58 * mm, max(30 * mm, cursor - bottom - 8 * mm))
+            if box_height >= 28 * mm:
+                pdf.setFillColor(palette["panel"])
+                pdf.roundRect(margin, cursor - box_height, content_width, box_height, 5, fill=1, stroke=0)
+                cursor = _paragraph(pdf, "ILLUSTRATION BRIEF — ARTWORK NOT INCLUDED",
+                                    margin + 6 * mm, cursor - 6 * mm, content_width - 12 * mm,
+                                    small_style, box_height - 8 * mm)
+                _paragraph(pdf, scene, margin + 6 * mm, cursor - 2 * mm,
+                           content_width - 12 * mm, small_style, box_height - 12 * mm)
+                cursor -= box_height + 4 * mm
+    elif plan.get("category") == "poetry_rhymes":
+        if page.get("heading"):
+            cursor = _paragraph(pdf, page["heading"], margin, cursor, content_width,
+                                section_style, cursor - bottom)
+        if page.get("poem"):
+            cursor = _paragraph(pdf, page["poem"], margin, cursor, content_width,
+                                body_style, cursor - bottom)
+        if page.get("reading_prompt"):
+            cursor = _paragraph(pdf, page["reading_prompt"], margin, cursor,
+                                content_width, small_style, cursor - bottom)
+    elif plan.get("category") in {"life_skills", "activity"}:
+        if page.get("heading"):
+            cursor = _paragraph(pdf, page["heading"], margin, cursor, content_width,
+                                section_style, cursor - bottom)
+        if page.get("scenario"):
+            cursor = _paragraph(pdf, page["scenario"], margin, cursor,
+                                content_width, body_style, cursor - bottom)
+        if page.get("instruction"):
+            cursor = _paragraph(pdf, page["instruction"], margin, cursor,
+                                content_width, body_style, cursor - bottom)
+        for option_index, option in enumerate(page.get("options", []), start=1):
+            cursor = _paragraph(pdf, f"{option_index}. {option}",
+                                margin + 3 * mm, cursor, content_width - 3 * mm,
+                                body_style, cursor - bottom)
+        if page.get("child_action"):
+            cursor = _paragraph(pdf, "Circle, match or select the answer. No drawing is required.",
+                                margin, cursor, content_width, small_style, cursor - bottom)
+    elif plan.get("category") == "educational" and page.get("questions"):
+        cursor = _paragraph(pdf, page.get("section", "Practice"), margin, cursor,
+                            content_width, section_style, cursor - bottom)
+        for index, question in enumerate(page["questions"], start=1):
+            cursor = _paragraph(pdf, f"{index}. {question.get('prompt', '')}    __________________",
+                                margin, cursor, content_width, body_style, cursor - bottom)
+    elif plan.get("category") == "puzzle" and page.get("puzzles"):
+        for index, puzzle in enumerate(page["puzzles"], start=1):
+            instruction_text = puzzle.get("instruction")
+            prompt = puzzle.get("prompt")
+            options = puzzle.get("options") or puzzle.get("items")
+            content = f"{index}. "
+            if instruction_text:
+                content += f"{instruction_text}\n"
+            if prompt:
+                content += f"{prompt}\n"
+            if options:
+                content += "   ".join(str(option) for option in options)
+            cursor = _paragraph(pdf, content, margin, cursor, content_width,
+                                body_style, cursor - bottom)
+    elif plan.get("category") == "early_learning":
+        cursor = _paragraph(pdf, page.get("heading", "Let's learn!"), margin, cursor,
+                            content_width, section_style, cursor - bottom)
+        if page.get("instruction"):
+            cursor = _paragraph(pdf, page["instruction"], margin, cursor,
+                                content_width, body_style, cursor - bottom)
+        options = page.get("options", [])
+        for option_index, option in enumerate(options, start=1):
+            cursor = _paragraph(pdf, f"{option_index}.  {option}",
+                                margin + 4 * mm, cursor, content_width - 4 * mm,
+                                body_style, cursor - bottom)
+        if page.get("child_action"):
+            cursor = _paragraph(pdf, "Choose one answer.", margin, cursor,
+                                content_width, small_style, cursor - bottom)
+    elif plan.get("category") == "knowledge_reference":
+        cursor = _paragraph(pdf, page.get("heading", "Explore"), margin, cursor,
+                            content_width, section_style, cursor - bottom)
+        for key, label in (("fact", "Did you know?"), ("why_it_matters", "Remember"), ("explore", "Explore safely")):
+            if page.get(key):
+                cursor = _paragraph(pdf, label, margin, cursor, content_width,
+                                    section_style, cursor - bottom)
+                cursor = _paragraph(pdf, page[key], margin, cursor, content_width,
+                                    body_style, cursor - bottom)
+    elif plan.get("category") == "stem_exploration":
+        cursor = _paragraph(pdf, page.get("heading", "Explore"), margin, cursor,
+                            content_width, section_style, cursor - bottom)
+        for key, label in (("materials", "Materials"), ("equipment", "Equipment"), ("method", "What to do"), ("safety", "Safety first"), ("reflect", "Think about it")):
+            if page.get(key):
+                cursor = _paragraph(pdf, label, margin, cursor, content_width,
+                                    section_style, cursor - bottom)
+                cursor = _paragraph(pdf, page[key], margin, cursor, content_width,
+                                    body_style, cursor - bottom)
+    elif plan.get("category") == "comic":
+        cursor = _paragraph(pdf, page.get("heading", "Comic scene"), margin, cursor,
+                            content_width, section_style, cursor - bottom)
+        panels = page.get("panels", [])
+        if panels:
+            gap = 3 * mm
+            panel_height = min(58 * mm, max(30 * mm, (cursor - bottom - gap) / len(panels)))
+            for panel in panels:
+                if cursor - panel_height < bottom:
+                    raise LayoutError(f"{page.get('page_id')}: comic panels do not fit")
+                pdf.setFillColor(colors.HexColor("#F1F5F8"))
+                pdf.roundRect(margin, cursor - panel_height, content_width, panel_height, 4, fill=1, stroke=0)
+                inner = cursor - 6 * mm
+                inner = _paragraph(pdf, f"PANEL {panel.get('panel_number', '')} — ART PLACEHOLDER",
+                                   margin + 5 * mm, inner, content_width - 10 * mm,
+                                   small_style, panel_height - 10 * mm)
+                inner = _paragraph(pdf, panel.get("visual", ""), margin + 5 * mm, inner,
+                                   content_width - 10 * mm, small_style, inner - (cursor - panel_height) - 3 * mm)
+                if panel.get("dialogue"):
+                    _paragraph(pdf, f"{panel.get('character', 'Character')}: {panel['dialogue']}",
+                               margin + 5 * mm, inner, content_width - 10 * mm,
+                               body_style, inner - (cursor - panel_height) - 3 * mm)
+                cursor -= panel_height + gap
+    else:
+        for key in ("heading", "text", "page_text", "content", "activity"):
+            value = page.get(key)
+            if isinstance(value, str) and value.strip():
+                cursor = _paragraph(pdf, value, margin, cursor, content_width,
+                                    body_style, cursor - bottom)
+
+    if cursor < bottom:
+        raise LayoutError(f"{page.get('page_id', page_number)}: page content overlaps the footer")
+    pdf.setStrokeColor(palette["panel"])
+    pdf.line(margin, margin + 8 * mm, width - margin, margin + 8 * mm)
+    pdf.setFont("Helvetica", 8)
+    pdf.setFillColor(palette["muted"])
+    pdf.drawCentredString(width / 2, margin + 3 * mm, str(page_number))
+    pdf.showPage()
+
+
+def render_book_pdfs(plan_path: str | Path, output_dir: str | Path) -> list[Path]:
+    """Render a plan and any companion edition to review-proof PDFs."""
+    plan = load_and_validate_book_plan(plan_path)
+    destination = Path(output_dir)
+    destination.mkdir(parents=True, exist_ok=True)
+    page_size = _page_size(plan)
+    slug = re.sub(r"[^a-z0-9]+", "-", plan["book_id"].lower()).strip("-")
+    outputs: list[Path] = []
+
+    def render_edition(pages: list[dict[str, Any]], edition: str, suffix: str) -> Path:
+        if not isinstance(pages, list) or not pages:
+            raise LayoutError(f"{edition} edition has no pages")
+        target = destination / f"{slug}-{suffix}.pdf"
+        pdf = canvas.Canvas(str(target), pagesize=page_size, pageCompression=1)
+        pdf.setTitle(plan["title"] + ( " — Answer Key" if edition == "answer_key" else ""))
+        pdf.setAuthor("BrightSprout Publishing")
+        for number, page in enumerate(pages, start=1):
+            _draw_page(pdf, plan, page, number, len(pages), page_size, edition)
+        pdf.save()
+        return target
+
+    outputs.append(render_edition(plan["pages"], "original", "interior"))
+    companion = plan.get("companion_edition")
+    if isinstance(companion, dict) and companion.get("pages"):
+        companion_type = companion.get("type")
+        answer_edition = companion_type in {"answer_key", "solutions"}
+        outputs.append(render_edition(
+            companion["pages"], "answer_key" if answer_edition else "original",
+            "answers" if answer_edition else "companion",
+        ))
+    return outputs

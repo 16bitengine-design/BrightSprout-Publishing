@@ -2,17 +2,26 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import yaml
 
 from brightsprout.illustration_briefs import create_illustration_briefs
-from brightsprout.fal_provider import FalGenerationError, generate_book_art
 from brightsprout.production import ProductionError, build_pair, load_manifest
 from brightsprout.procedural_art import render_book_plan
 from brightsprout.story_planner import create_story_plan
+from brightsprout.generators.storybooks import create_storybook_plan
+from brightsprout.generators.math_workbooks import create_math_workbook_plan
+from brightsprout.generators.puzzle_books import create_puzzle_book_plan
+from brightsprout.generators.specialty_books import (create_early_learning_plan, create_reference_book_plan, create_stem_plan, create_comic_plan)
+from brightsprout.generators.additional_books import (create_picture_book_plan, create_beginner_reader_plan, create_chapter_book_plan, create_poetry_book_plan, create_life_skills_plan, create_activity_book_plan)
+from brightsprout.generators.story_illustrations import create_story_illustration_plan
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
+from brightsprout.layout_renderer import LayoutError, render_book_pdfs
+from brightsprout.design_system import render_cover_pdf
+from brightsprout.review_package import ReviewPackageError, build_review_package, validate_review_package
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -25,15 +34,16 @@ def validate_spec() -> int:
     spec = yaml.safe_load(SPEC_PATH.read_text(encoding="utf-8"))
     defaults = spec.get("defaults", {})
     trim = defaults.get("trim_size", {})
+    categories = spec.get("catalogue", {}).get("book_categories", [])
     checks = {
-        "A5 width": trim.get("width_mm") == 148,
-        "A5 height": trim.get("height_mm") == 210,
-        "36 interior pages": defaults.get("interior_pages") == 36,
-        "solution edition required": defaults.get("pairing", {}).get("required") is True,
-        "matching page numbering": defaults.get("pairing", {}).get("identical_page_numbering") is True,
-        "premium storybook category": spec.get("book_types", {}).get("fairy_tale_or_folktale", {}).get("premium_pricing_required") is True,
+        "A5 colouring/activity default": trim.get("width_mm") == 148 and trim.get("height_mm") == 210,
+        "36-page colouring/activity default": defaults.get("interior_pages") == 36,
+        "paired editions retained for colouring/activity products": defaults.get("pairing", {}).get("required") is True,
+        "premium fairy-tale/folktale profile": spec.get("book_types", {}).get("fairy_tale_or_folktale", {}).get("premium_pricing_required") is True,
         "general audience ages 0–13": spec.get("catalogue", {}).get("audience_age_min") == 0 and spec.get("catalogue", {}).get("audience_age_max") == 13,
-        "multiple supported book categories": len(spec.get("catalogue", {}).get("book_categories", [])) >= 12,
+        "broad multi-genre catalogue": len(categories) >= 12,
+        "page count is category-specific": spec.get("catalogue", {}).get("page_count_policy") == "category_specific_not_universal",
+        "companion editions are optional by category": spec.get("catalogue", {}).get("companion_editions") == "optional_and_category_specific",
     }
     for name, passed in checks.items():
         print(f"[{'PASS' if passed else 'FAIL'}] {name}")
@@ -41,7 +51,7 @@ def validate_spec() -> int:
     if failed:
         print("Specification validation failed: " + ", ".join(failed))
         return 1
-    print("BrightSprout production specification is valid.")
+    print("BrightSprout general-purpose publishing specification is valid.")
     return 0
 
 
@@ -66,10 +76,94 @@ def main() -> None:
     story.add_argument("--age-band", default="5-7", choices=["2-3", "3-5", "5-7", "7-9", "9-12"])
     story.add_argument("--pages", type=int, default=38)
     story.add_argument("--output", type=Path, default=Path("catalogue/the-little-rivers-big-journey.json"))
-    fal_art = sub.add_parser("generate-fal-art", help="Generate paired illustrations using a configured fal.ai model")
-    fal_art.add_argument("plan", type=Path)
-    fal_art.add_argument("--output", type=Path, default=Path("generated"))
-    fal_art.add_argument("--model-id", default=None, help="Override FAL_MODEL_ID for this run")
+    storybook = sub.add_parser("create-storybook-plan", help="Create a general-purpose storybook plan for ages 0–13")
+    storybook.add_argument("--title", required=True)
+    storybook.add_argument("--hero", required=True)
+    storybook.add_argument("--friend", required=True)
+    storybook.add_argument("--setting", required=True)
+    storybook.add_argument("--age-band", default="6-8", choices=["0-2", "3-5", "6-8", "9-10", "11-13"])
+    storybook.add_argument("--pages", type=int, default=18)
+    storybook.add_argument("--characters-json", type=Path, default=None, help="JSON file containing named characters with species and design details")
+    storybook.add_argument("--output", type=Path, default=Path("catalogue/storybook-plan.json"))
+    mathbook = sub.add_parser("create-math-workbook-plan", help="Create an age-banded maths workbook with a verified answer key")
+    mathbook.add_argument("--title", default="Maths Skills Builder")
+    mathbook.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    mathbook.add_argument("--pages", type=int, default=8)
+    mathbook.add_argument("--operations", nargs="+", choices=["addition", "subtraction", "multiplication", "division"], default=None)
+    mathbook.add_argument("--output", type=Path, default=Path("catalogue/maths-skills-builder.json"))
+    puzzlebook = sub.add_parser("create-puzzle-book-plan", help="Create an age-banded puzzle book and matching answer key")
+    puzzlebook.add_argument("--title", default="Brain Games for Bright Minds")
+    puzzlebook.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    puzzlebook.add_argument("--pages", type=int, default=12)
+    puzzlebook.add_argument("--puzzle-types", nargs="+", choices=["shape_pattern", "number_sequence", "odd_one_out", "simple_math", "logic_equation", "word_order"], default=None)
+    puzzlebook.add_argument("--output", type=Path, default=Path("catalogue/brain-games.json"))
+    early = sub.add_parser("create-early-learning-plan", help="Create an age-banded early-learning book with an answer guide")
+    early.add_argument("--title", default="Little Learners: Letters and Numbers")
+    early.add_argument("--age-band", default="3-5", choices=["3-5", "6-8"])
+    early.add_argument("--pages", type=int, default=8)
+    early.add_argument("--output", type=Path, default=Path("catalogue/early-learning.json"))
+    reference = sub.add_parser("create-reference-book-plan", help="Create a knowledge and reference book draft")
+    reference.add_argument("--title", default="Discover Our World")
+    reference.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    reference.add_argument("--pages", type=int, default=12)
+    reference.add_argument("--output", type=Path, default=Path("catalogue/reference-book.json"))
+    stem = sub.add_parser("create-stem-plan", help="Create a supervised, safety-reviewed STEM exploration draft")
+    stem.add_argument("--title", default="Curious Minds: Safe STEM Explorations")
+    stem.add_argument("--age-band", default="6-8", choices=["6-8", "9-10", "11-13"])
+    stem.add_argument("--pages", type=int, default=8)
+    stem.add_argument("--output", type=Path, default=Path("catalogue/stem-explorations.json"))
+    comic = sub.add_parser("create-comic-plan", help="Create a panel-by-panel comic script with art placeholders")
+    comic.add_argument("--title", default="Maya and Kito: The Garden Mystery")
+    comic.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    comic.add_argument("--pages", type=int, default=8)
+    comic.add_argument("--output", type=Path, default=Path("catalogue/comic-plan.json"))
+    picture = sub.add_parser("create-picture-book-plan", help="Create a highly illustrated picture-book narrative plan")
+    picture.add_argument("--title", default="A Feather for Mina")
+    picture.add_argument("--hero", default="Mina")
+    picture.add_argument("--friend", default="Toto")
+    picture.add_argument("--setting", default="a quiet woodland garden")
+    picture.add_argument("--age-band", default="3-5", choices=["0-2", "3-5", "6-8", "9-10", "11-13"])
+    picture.add_argument("--pages", type=int, default=12)
+    picture.add_argument("--output", type=Path, default=Path("catalogue/picture-book.json"))
+    beginner = sub.add_parser("create-beginner-reader-plan", help="Create an early reader with controlled vocabulary")
+    beginner.add_argument("--title", default="Mina and the Red Kite")
+    beginner.add_argument("--age-band", default="6-8", choices=["3-5", "6-8"])
+    beginner.add_argument("--pages", type=int, default=8)
+    beginner.add_argument("--output", type=Path, default=Path("catalogue/beginner-reader.json"))
+    chapter = sub.add_parser("create-chapter-book-plan", help="Create a middle-grade chapter-book draft")
+    chapter.add_argument("--title", default="The Map of Whispering Hill")
+    chapter.add_argument("--age-band", default="9-10", choices=["9-10", "11-13"])
+    chapter.add_argument("--pages", type=int, default=24)
+    chapter.add_argument("--output", type=Path, default=Path("catalogue/chapter-book.json"))
+    poetry = sub.add_parser("create-poetry-book-plan", help="Create an original children's poetry collection")
+    poetry.add_argument("--title", default="Little Poems for Bright Days")
+    poetry.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    poetry.add_argument("--pages", type=int, default=12)
+    poetry.add_argument("--output", type=Path, default=Path("catalogue/poetry-book.json"))
+    life = sub.add_parser("create-life-skills-plan", help="Create scenario-based life-skills lessons and an answer guide")
+    life.add_argument("--title", default="Everyday Choices: Life Skills for Kids")
+    life.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    life.add_argument("--pages", type=int, default=8)
+    life.add_argument("--output", type=Path, default=Path("catalogue/life-skills.json"))
+    activity = sub.add_parser("create-activity-book-plan", help="Create selection-based activities and an answer guide")
+    activity.add_argument("--title", default="Think, Choose and Explore")
+    activity.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
+    activity.add_argument("--pages", type=int, default=12)
+    activity.add_argument("--output", type=Path, default=Path("catalogue/activity-book.json"))
+    package = sub.add_parser("build-review-package", help="Build an integrity-checked draft package for editorial review")
+    package.add_argument("plan", type=Path)
+    package.add_argument("--output", type=Path, default=Path("build/review-package"))
+    package_check = sub.add_parser("validate-review-package", help="Verify a review package and its PDF checksums")
+    package_check.add_argument("package", type=Path)
+    cover = sub.add_parser("render-book-cover", help="Create a themed front-cover design proof")
+    cover.add_argument("plan", type=Path)
+    cover.add_argument("--output", type=Path, default=Path("build/cover-proof.pdf"))
+    pdf = sub.add_parser("render-book-pdfs", help="Render general-purpose book plans as draft interior PDFs")
+    pdf.add_argument("plan", type=Path)
+    pdf.add_argument("--output", type=Path, default=Path("build/pdfs"))
+    story_art = sub.add_parser("create-story-illustration-plan", help="Create page prompts and character reference sheets for a storybook plan")
+    story_art.add_argument("plan", type=Path)
+    story_art.add_argument("--output", type=Path, default=Path("build/story-illustration-plan.json"))
     render = sub.add_parser("render-book-plan", help="Generate paired artwork locally from a page plan")
     render.add_argument("plan", type=Path)
     render.add_argument("--output", type=Path, default=Path("generated"))
@@ -84,6 +178,83 @@ def main() -> None:
             plan = load_and_validate_book_plan(args.plan)
             print(f"Book plan is valid: {plan['title']} ({plan['category']}, ages {plan['age_range']['min_age']}–{plan['age_range']['max_age']}, {len(plan['pages'])} pages)")
             return
+        if args.command == "create-early-learning-plan":
+            target = create_early_learning_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created early-learning plan and answer guide: {target}")
+            return
+        if args.command == "create-reference-book-plan":
+            target = create_reference_book_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created knowledge/reference plan (fact-checking required): {target}")
+            return
+        if args.command == "create-stem-plan":
+            target = create_stem_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created supervised STEM exploration plan: {target}")
+            return
+        if args.command == "create-comic-plan":
+            target = create_comic_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created comic script plan (art not rendered): {target}")
+            return
+        if args.command == "create-picture-book-plan":
+            target = create_picture_book_plan(args.output, args.title, args.hero, args.friend, args.setting, args.age_band, args.pages)
+            print(f"Created picture-book narrative plan: {target}")
+            return
+        if args.command == "create-beginner-reader-plan":
+            target = create_beginner_reader_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created beginner-reader plan: {target}")
+            return
+        if args.command == "create-chapter-book-plan":
+            target = create_chapter_book_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created chapter-book draft: {target}")
+            return
+        if args.command == "create-poetry-book-plan":
+            target = create_poetry_book_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created poetry-book draft: {target}")
+            return
+        if args.command == "create-life-skills-plan":
+            target = create_life_skills_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created life-skills plan and answer guide: {target}")
+            return
+        if args.command == "create-activity-book-plan":
+            target = create_activity_book_plan(args.output, args.title, args.age_band, args.pages)
+            print(f"Created activity-book plan and answer guide: {target}")
+            return
+        if args.command == "build-review-package":
+            archive = build_review_package(args.plan, args.output)
+            print(f"Created integrity-checked review package: {archive}")
+            print("Package is a review draft, not a commercially approved or printer-ready release.")
+            return
+        if args.command == "validate-review-package":
+            report = validate_review_package(args.package)
+            print(f"Review package passed: {report['files_checked']} files checked; commercial release remains blocked.")
+            return
+        if args.command == "render-book-cover":
+            target = render_cover_pdf(args.plan, args.output)
+            print(f"Created cover design proof: {target}")
+            print("The artwork area is a placeholder; this is not a print-ready full-wrap cover.")
+            return
+        if args.command == "render-book-pdfs":
+            outputs = render_book_pdfs(args.plan, args.output)
+            for output in outputs:
+                print(f"Created draft review PDF: {output}")
+            print("These PDFs are layout proofs; illustration and editorial approval are still required.")
+            return
+        if args.command == "create-story-illustration-plan":
+            target = create_story_illustration_plan(args.plan, args.output)
+            print(f"Created story illustration prompt package (not rendered artwork): {target}")
+            return
+        if args.command == "create-puzzle-book-plan":
+            target = create_puzzle_book_plan(args.output, args.title, args.age_band, args.pages, args.puzzle_types)
+            print(f"Created puzzle-book plan with matching answer key: {target}")
+            return
+        if args.command == "create-math-workbook-plan":
+            target = create_math_workbook_plan(args.output, args.title, args.age_band, args.pages, args.operations)
+            print(f"Created mathematics workbook plan with computed answer key: {target}")
+            return
+        if args.command == "create-storybook-plan":
+            characters = json.loads(args.characters_json.read_text(encoding="utf-8")) if args.characters_json else None
+            target = create_storybook_plan(args.output, args.title, args.hero, args.friend, args.setting, args.age_band, args.pages, characters)
+            print(f"Created general-purpose storybook plan: {target}")
+            return
         if args.command == "create-story-plan":
             target = create_story_plan(args.output, args.title, args.hero, args.setting, args.age_band, args.pages)
             print(f"Created original story plan: {target}")
@@ -95,9 +266,6 @@ def main() -> None:
         elif args.command == "validate-book":
             load_manifest(args.manifest)
             print("Book manifest and artwork assets are valid.")
-        elif args.command == "generate-fal-art":
-            manifest = generate_book_art(args.plan, args.output, args.model_id)
-            print(f"Generated fal.ai artwork; manifest awaits quality validation: {manifest}")
         elif args.command == "render-book-plan":
             manifest = render_book_plan(args.plan, args.output)
             print(f"Generated paired local artwork and manifest: {manifest}")
@@ -108,7 +276,7 @@ def main() -> None:
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
-    except (ProductionError, FalGenerationError, BookPlanError, ValueError) as exc:
+    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ValueError) as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
 
 

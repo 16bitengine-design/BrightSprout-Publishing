@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from brightsprout.content_validation import ContentValidationError, validate_activity_instructions
+
 AGE_MIN = 0
 AGE_MAX = 13
 
@@ -42,6 +44,31 @@ AGE_BANDS = [
 
 class BookPlanError(ValueError):
     """Raised when a general-purpose children's book plan is invalid."""
+
+
+def _question_ids(pages: list[dict[str, Any]]) -> list[str]:
+    """Collect stable IDs for questions and puzzles in the reader-facing edition."""
+    identifiers: list[str] = []
+    for page in pages:
+        if page.get("question_id"):
+            identifiers.append(str(page["question_id"]))
+        for collection in ("questions", "puzzles"):
+            for item in page.get(collection, []):
+                identifier = item.get("question_id") or item.get("puzzle_id")
+                if identifier:
+                    identifiers.append(str(identifier))
+    return identifiers
+
+
+def _answer_ids(pages: list[dict[str, Any]]) -> list[str]:
+    """Collect stable IDs from companion answer pages."""
+    identifiers: list[str] = []
+    for page in pages:
+        for answer in page.get("answers", []):
+            identifier = answer.get("question_id") or answer.get("puzzle_id")
+            if identifier:
+                identifiers.append(str(identifier))
+    return identifiers
 
 
 def validate_book_plan(data: dict[str, Any]) -> None:
@@ -88,11 +115,50 @@ def validate_book_plan(data: dict[str, Any]) -> None:
     companion = data.get("companion_edition")
     if companion is not None and not isinstance(companion, dict):
         raise BookPlanError("companion_edition must be an object when supplied")
+    if category == "puzzle":
+        if not isinstance(companion, dict) or companion.get("type") not in {"answer_key", "solutions"}:
+            raise BookPlanError("Puzzle books require a companion_edition of type answer_key or solutions")
+
+    if isinstance(companion, dict) and companion.get("type") in {"answer_key", "solutions"}:
+        # Metadata-only companion declarations remain valid while a book is being
+        # planned. Once companion pages are supplied, enforce complete page pairing
+        # and exact question-to-answer coverage.
+        companion_pages = companion.get("pages")
+        if companion_pages is not None:
+            if not isinstance(companion_pages, list) or len(companion_pages) != len(pages):
+                raise BookPlanError("Answer-key/solution editions must have one companion page per reader page")
+            companion_page_ids = [page.get("page_id") for page in companion_pages if isinstance(page, dict)]
+            if len(companion_page_ids) != len(companion_pages) or any(
+                not isinstance(page_id, str) or not page_id.strip() for page_id in companion_page_ids
+            ):
+                raise BookPlanError("Every companion page needs a non-empty page_id")
+            if len(companion_page_ids) != len(set(companion_page_ids)):
+                raise BookPlanError("Companion page_id values must be unique")
+            expected_answers = _question_ids(pages)
+            supplied_answers = _answer_ids(companion_pages)
+            if expected_answers:
+                if len(supplied_answers) != len(set(supplied_answers)):
+                    raise BookPlanError("Companion answer IDs must be unique")
+                if set(expected_answers) != set(supplied_answers):
+                    missing = sorted(set(expected_answers) - set(supplied_answers))
+                    extra = sorted(set(supplied_answers) - set(expected_answers))
+                    details = []
+                    if missing:
+                        details.append("missing: " + ", ".join(missing[:5]))
+                    if extra:
+                        details.append("unexpected: " + ", ".join(extra[:5]))
+                    raise BookPlanError("Companion answer key does not match reader questions (" + "; ".join(details) + ")")
+
     trim = data.get("trim_size", "A5")
     if trim not in {"A4", "A5", "A6", "US_LETTER", "CUSTOM"}:
         raise BookPlanError("trim_size must be A4, A5, A6, US_LETTER or CUSTOM")
     if trim == "CUSTOM" and not isinstance(data.get("custom_trim_mm"), dict):
         raise BookPlanError("CUSTOM trim_size requires custom_trim_mm")
+
+    try:
+        validate_activity_instructions(data)
+    except ContentValidationError as exc:
+        raise BookPlanError(str(exc)) from exc
 
 
 def load_and_validate_book_plan(path: str | Path) -> dict[str, Any]:
