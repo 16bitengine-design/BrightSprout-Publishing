@@ -229,3 +229,16 @@ brightsprout validate-review-package build/my-book-review
 ```
 
 The package contains the source plan, interior PDF(s), a front-cover design proof, a SHA-256 manifest and a ZIP archive. Validation checks file integrity and PDF page counts. The manifest deliberately keeps commercial release blocked until illustration quality, editorial, educational/safety and printer-specific checks are completed. A passing package-integrity check is not a print-readiness or artistic-quality approval. The CI workflow also retains its generated review-draft PDFs and package files as a seven-day GitHub Actions artifact for inspection.
+
+
+## End-to-end paired colouring-book production
+
+For a complete 36+ page fairy-tale/folktale plan, the paired colouring workflow can now generate line-art and colour-reference assets, run technical image preflight, build matching A5 interior PDFs and package the outputs:
+
+```bash
+brightsprout create-fairy-tale-plan --age-band 5-7 --pages 36
+brightsprout build-colouring-book catalogue/fairy-tale.json --output build/fairy-tale-review
+brightsprout validate-colouring-package build/fairy-tale-review
+```
+
+The package includes every generated image, the artwork manifest, technical quality report, original and solution PDFs, checksums and a ZIP archive. The renderer uses deterministic local procedural artwork and varies page compositions to avoid exact repeated images. This is a functional technical pipeline, not a claim that the procedural artwork is commercially attractive: artistic review, cover artwork and printer-specific preflight remain release blockers.
