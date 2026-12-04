@@ -235,14 +235,14 @@ def render_book_plan(plan_path: str | Path, output_dir: str | Path) -> Path:
         manifest_pages.append({
             "page_id": page_id, "scene_description": description,
             "story_beat": page.get("story_beat"),
-            "story_text": page.get("story_text", ""),
+            "story_text": page.get("story_text", page.get("text", "")),
             "illustration_notes": page.get("illustration_notes", ""),
             "original_art": str(original.relative_to(source.parent)),
             "solution_art": str(solution.relative_to(source.parent)),
         })
     manifest = {
         "schema_version": 1, "book_id": plan["book_id"], "title": plan["title"],
-        "book_type": plan.get("book_type", "standard_coloring_or_activity"),
+        "book_type": plan.get("book_type") or ("fairy_tale_or_folktale" if plan.get("category") == "fairy_tale_folktale" else "standard_coloring_or_activity"),
         "story_beats": plan.get("story_beats", []),
         "pricing_ugx": plan.get("pricing_ugx", {"original": 8000, "solution": 10000}),
         "pages": manifest_pages,
