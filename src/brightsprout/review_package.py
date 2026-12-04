@@ -90,6 +90,16 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
     ]
     missing_illustration_count = len(required_illustration_pages) - len(attached_illustration_pages)
 
+    artwork_provenance = plan.get("artwork_provenance") or {}
+    if not required_illustration_pages:
+        illustration_gate = "not_required"
+    elif missing_illustration_count:
+        illustration_gate = "blocked_missing_artwork"
+    elif "procedural" in str(artwork_provenance.get("method", "")).lower():
+        illustration_gate = "blocked_procedural_art_pending_visual_review"
+    else:
+        illustration_gate = "not_verified"
+
     manifest = {
         "schema_version": 1,
         "book_id": plan["book_id"],
@@ -101,13 +111,14 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
         "illustration_required_pages": len(required_illustration_pages),
         "illustration_pages_with_assets": len(attached_illustration_pages),
         "illustration_pages_missing_assets": missing_illustration_count,
+        "artwork_provenance": artwork_provenance,
         "companion_page_count": len((plan.get("companion_edition") or {}).get("pages", [])),
         "package_status": "review_draft_not_print_ready",
         "commercially_ready": False,
         "release_gates": {
             "plan_structure": "passed",
             "answer_key_integrity": ("passed_by_plan_validator" if (plan.get("companion_edition") or {}).get("pages") else "declared_not_generated" if plan.get("companion_edition") else "not_applicable"),
-            "illustration_quality": ("not_required" if not required_illustration_pages else "blocked_missing_artwork" if missing_illustration_count else "not_verified"),
+            "illustration_quality": illustration_gate,
             "editorial_review": "not_completed",
             "educational_or_safety_review": "not_completed",
             "printer_specific_preflight": "not_completed",
