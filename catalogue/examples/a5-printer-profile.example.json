@@ -1,0 +1,10 @@
+{
+  "printer_name": "BrightSprout sample profile — replace with the printer's confirmed measurements",
+  "binding": "perfect_bound",
+  "trim_width_mm": 148,
+  "trim_height_mm": 210,
+  "bleed_mm": 3,
+  "spine_width_mm": 4.5,
+  "safe_margin_mm": 5,
+  "back_cover_copy": "A curious story about friendship, careful thinking and helping one another. Replace this sample copy with the final edited book description before printing."
+}
