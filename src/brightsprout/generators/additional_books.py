@@ -286,6 +286,73 @@ def create_poetry_book_plan(
     )
 
 
+READING_PASSAGES = [
+    ("The School Garden",
+     "Every Friday, Amina and her classmates visit the small garden behind their classroom. They loosen the soil, remove weeds and water the young plants. Amina enjoys watching the bean vines climb their wooden supports. Their teacher reminds them to take only what is ready and to leave flowers for visiting insects.",
+     [("Where is the garden?", "Behind the classroom."), ("What do the bean vines climb?", "Wooden supports."), ("Why should the children leave some flowers?", "So visiting insects can use them.")]),
+    ("A Market Morning",
+     "On Saturday, Kato walks to the market with his aunt. They carry a basket and make a short list before leaving home. At the fruit stall, Kato helps choose ripe mangoes and oranges. His aunt checks the prices, pays the seller and thanks him. They return home before the afternoon rain.",
+     [("Who goes to the market with Kato?", "His aunt."), ("Name one fruit they buy.", "Mangoes or oranges."), ("Why do they return before the rain?", "To get home before the afternoon rain.")]),
+    ("The Weaver Bird",
+     "A weaver bird chooses a strong branch above the garden path. It gathers long grass and carefully weaves a hanging nest. The nest sways when the wind blows, but its entrance points downwards. The bird keeps working until the nest is ready. The children watch quietly from a distance so they do not disturb it.",
+     [("What does the bird use to build its nest?", "Long grass."), ("Where is the nest?", "On a strong branch above the garden path."), ("Why do the children watch from a distance?", "So they do not disturb the bird.")]),
+    ("The Library Book",
+     "Musa borrows a book about the planets from the school library. He reads one chapter each evening and writes new words on small cards. When he finishes, he tells his sister why the Moon seems to change shape. She asks to borrow the book next. Musa returns it on time so another pupil can enjoy it.",
+     [("What is Musa's book about?", "The planets."), ("How does he remember new words?", "He writes them on small cards."), ("Why does Musa return the book on time?", "So another pupil can borrow it.")]),
+    ("A Rainy Walk",
+     "Dark clouds gather while Naki walks home from school. She puts her exercise books inside her bag and waits under the school shelter. A teacher advises the pupils not to run across the wet road. When the rain becomes lighter, Naki walks with her neighbour along the safe footpath.",
+     [("Where does Naki wait?", "Under the school shelter."), ("What does she protect from the rain?", "Her exercise books."), ("Why should pupils avoid running across a wet road?", "It can be slippery and unsafe.")]),
+    ("Keeping the Stream Clean",
+     "The stream near the village is home to small fish and water insects. One morning, children notice plastic wrappers beside the bank. They tell an adult, who brings gloves and a safe collection bag. Together they remove the litter and place it in a proper bin. They learn that clean water helps people, plants and animals.",
+     [("Name one living thing in the stream.", "Small fish or water insects."), ("Who brings gloves and a collection bag?", "An adult."), ("How does clean water help the area?", "It supports people, plants and animals.")]),
+    ("The Team's Plan",
+     "The school team has one week to prepare for a friendly sports day. Each pupil chooses a useful job. Some check the equipment, others mark the playing area, and two pupils prepare drinking water. When a classmate becomes worried, the captain listens and helps the group make a new plan.",
+     [("How long does the team have to prepare?", "One week."), ("Name one job the pupils do.", "Check equipment, mark the area or prepare drinking water."), ("What does the captain do when a classmate is worried?", "Listens and helps make a new plan.")]),
+    ("The Lost Puppy",
+     "During an afternoon walk, Joel hears a soft sound near a shop. A small puppy is sitting beside the doorway. Joel does not try to carry it away. He tells the shopkeeper and asks a nearby adult for help. Soon, the owner arrives and recognises the puppy's red collar.",
+     [("Where does Joel hear the sound?", "Near a shop."), ("What colour is the puppy's collar?", "Red."), ("Why does Joel ask an adult for help?", "To keep the puppy and himself safe and find its owner.")]),
+]
+
+
+def create_reading_comprehension_plan(
+    output: str | Path, title: str = "Read, Think and Understand",
+    age_band: str = "6-8", pages: int = 8,
+) -> Path:
+    """Create original reading passages with questions and a matched answer guide."""
+    if age_band not in {"6-8", "9-10"}:
+        raise ValueError("reading-comprehension drafts currently support age bands 6-8 and 9-10")
+    if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
+        raise ValueError("reading-comprehension books require at least 8 pages")
+    if pages > len(READING_PASSAGES):
+        raise ValueError(f"reading-comprehension draft currently supports at most {len(READING_PASSAGES)} distinct passages")
+    pages_data, answer_pages = [], []
+    for index in range(pages):
+        heading, passage, questions = READING_PASSAGES[index]
+        page_questions, page_answers = [], []
+        for question_index, (prompt, answer) in enumerate(questions, start=1):
+            question_id = f"reading-{index + 1:03d}-{question_index:02d}"
+            page_questions.append({"question_id": question_id, "prompt": prompt})
+            page_answers.append({"question_id": question_id, "answer": answer})
+        pages_data.append({
+            "page_id": f"page-{index + 1:03d}",
+            "heading": heading,
+            "passage": passage,
+            "section": "Read the passage, then answer the questions.",
+            "instruction": "Read carefully. Answer each question using information from the passage.",
+            "questions": page_questions,
+        })
+        answer_pages.append({"page_id": f"answer-{index + 1:03d}", "answers": page_answers})
+    return _save(
+        output, title, "educational", age_band, pages_data,
+        subject="literacy",
+        topic="reading_comprehension",
+        companion_edition={"type": "answer_key", "title": f"{title} — Answer Guide",
+                           "pages": answer_pages},
+        learning_design={"skills": ["literal comprehension", "inference", "vocabulary"],
+                         "answer_key_complete": True},
+    )
+
+
 LIFE_SKILLS = [
     ("Asking for Help", "You cannot understand an instruction at school.", ["Pretend you understand", "Ask the teacher politely", "Leave the task unfinished"], 1, "A trusted adult can explain the instruction."),
     ("Taking Turns", "Two friends want to use the same game at once.", ["Take turns", "Grab the game", "Stop speaking to each other"], 0, "Agreeing on turns helps everyone participate."),
