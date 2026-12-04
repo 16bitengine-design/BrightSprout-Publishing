@@ -226,4 +226,4 @@ brightsprout build-review-package catalogue/my-book-plan.json --output build/my-
 brightsprout validate-review-package build/my-book-review
 ```
 
-The package contains the source plan, interior PDF(s), a front-cover design proof, a SHA-256 manifest and a ZIP archive. Validation checks file integrity and PDF page counts. The manifest deliberately keeps commercial release blocked until illustration quality, editorial, educational/safety and printer-specific checks are completed. A passing package-integrity check is not a print-readiness or artistic-quality approval.
+The package contains the source plan, interior PDF(s), a front-cover design proof, a SHA-256 manifest and a ZIP archive. Validation checks file integrity and PDF page counts. The manifest deliberately keeps commercial release blocked until illustration quality, editorial, educational/safety and printer-specific checks are completed. A passing package-integrity check is not a print-readiness or artistic-quality approval. The CI workflow also retains its generated review-draft PDFs and package files as a seven-day GitHub Actions artifact for inspection.
