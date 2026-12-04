@@ -95,7 +95,7 @@ jobs:
         run: |
           brightsprout produce-catalogue-batch --output /tmp/brightsprout-ci-catalogue-batch
           brightsprout validate-catalogue-batch /tmp/brightsprout-ci-catalogue-batch
-          python -c "import json; from pathlib import Path; p=Path('/tmp/brightsprout-ci-catalogue-batch'); m=json.loads((p/'catalogue-batch.json').read_text()); assert m['book_count'] == 15; assert m['commercially_ready'] is False; assert (p.parent/'brightsprout-ci-catalogue-batch-catalogue-batch.zip').is_file()"
+          python -c "import json; from pathlib import Path; p=Path('/tmp/brightsprout-ci-catalogue-batch'); m=json.loads((p/'catalogue-batch.json').read_text()); assert m['book_count'] == 16; assert m['commercially_ready'] is False; assert (p.parent/'brightsprout-ci-catalogue-batch-catalogue-batch.zip').is_file()"
 
       - name: Generate storybook, maths and puzzle draft PDFs
         run: |
