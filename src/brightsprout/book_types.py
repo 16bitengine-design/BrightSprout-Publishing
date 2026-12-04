@@ -104,6 +104,16 @@ def validate_book_plan(data: dict[str, Any]) -> None:
     if any(Path(pid).name != pid or "/" in pid or "\\" in pid or pid in {".", ".."} for pid in page_ids):
         raise BookPlanError("page_id values must be safe filename components")
 
+    for page in pages:
+        for asset_key in ("illustration_path", "artwork_path"):
+            asset_value = page.get(asset_key)
+            if asset_value:
+                if not isinstance(asset_value, str):
+                    raise BookPlanError(f"{asset_key} must be a relative file path")
+                asset_path = Path(asset_value)
+                if asset_path.is_absolute() or ".." in asset_path.parts or "\\" in asset_value:
+                    raise BookPlanError(f"{asset_key} must stay inside the book plan directory")
+
     minimum_pages = BOOK_PROFILES[category]["min_pages"]
     requested_minimum = data.get("minimum_pages", minimum_pages)
     if not isinstance(requested_minimum, int) or isinstance(requested_minimum, bool) or requested_minimum < 1:
