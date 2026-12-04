@@ -67,7 +67,7 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
         "age_range": plan["age_range"],
         "trim_size": plan.get("trim_size", "A5"),
         "interior_page_count": len(plan["pages"]),
-        "companion_page_count": len(plan.get("companion_edition", {}).get("pages", [])),
+        "companion_page_count": len((plan.get("companion_edition") or {}).get("pages", [])),
         "package_status": "review_draft_not_print_ready",
         "commercially_ready": False,
         "release_gates": {
