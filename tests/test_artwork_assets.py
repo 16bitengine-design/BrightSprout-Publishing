@@ -76,3 +76,15 @@ def test_artwork_attachment_rejects_duplicate_and_missing_images(tmp_path: Path)
     make_artwork_set(plan_path, missing_dir, omit_last=True)
     with pytest.raises(ArtworkAssetError, match="Missing artwork"):
         attach_page_artwork(plan_path, missing_dir, tmp_path / "missing-plan.json")
+
+
+
+def test_artwork_attachment_rejects_unsafe_page_ids(tmp_path: Path):
+    plan_path = create_picture_book_plan(tmp_path / "picture.json", age_band="3-5", pages=12)
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    plan["pages"][0]["page_id"] = "../outside"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+    artwork_dir = tmp_path / "artwork"
+    artwork_dir.mkdir()
+    with pytest.raises(ArtworkAssetError, match="Unsafe page_id"):
+        attach_page_artwork(plan_path, artwork_dir, tmp_path / "unsafe-plan.json")
