@@ -63,6 +63,8 @@ def attach_page_artwork(
         if not requires_art:
             continue
         page_id = str(page["page_id"])
+        if Path(page_id).name != page_id or page_id in {".", ".."} or "/" in page_id or "\\" in page_id:
+            raise ArtworkAssetError(f"Unsafe page_id for artwork filename: {page_id}")
         candidate = next(
             (source_art / f"{page_id}{suffix}" for suffix in (".png", ".jpg", ".jpeg")
              if (source_art / f"{page_id}{suffix}").is_file()),
