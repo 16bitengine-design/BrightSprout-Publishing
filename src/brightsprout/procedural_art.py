@@ -129,7 +129,7 @@ class PageIllustrator:
         )
         action = next((
             action_name for action_name, words in action_words
-            if any(word in text for word in words)
+            if any(re.search(rf"\b{re.escape(word)}\b", text) for word in words)
         ), "standing")
         cast = character if isinstance(character, list) else [character]
         cast = list(dict.fromkeys(cast))[:3]
