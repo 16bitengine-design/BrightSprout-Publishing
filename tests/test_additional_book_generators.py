@@ -39,7 +39,7 @@ def test_additional_generators_render_category_specific_pdfs(
     assert len(pdfs) == pdf_count
     assert len(PdfReader(str(pdfs[0])).pages) == page_count
     extracted = "\n".join(page.extract_text() or "" for page in PdfReader(str(pdfs[0])).pages)
-    assert plan["title"] in extracted
+    assert " ".join(plan["title"].split()) in " ".join(extracted.split())
     assert any(word in extracted.lower() for word in {
         "kite", "map", "morning", "help", "observation"
     })
