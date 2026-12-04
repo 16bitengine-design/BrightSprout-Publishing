@@ -237,7 +237,7 @@ ACTIVITY_SETS = [
     ("Observation", "Look at the supplied picture and circle the three objects that belong outdoors.", ["tree", "cloud", "bird", "toaster", "shoe"], ["tree", "cloud", "bird"]),
     ("Sorting", "Circle the two animals.", ["goat", "spoon", "fish", "chair"], ["goat", "fish"]),
     ("Sequence", "Choose what comes next: morning, afternoon, ...", ["evening", "yesterday", "breakfast"], ["evening"]),
-    ("Matching", "Match each item to its use by selecting the correct pair.", ["cup — drinking", "pillow — writing", "shoe — cooking"], ["cup — drinking", "shoe — walking"]),
+    ("Matching", "Match each item to its use by selecting the correct pair.", ["cup — drinking", "pillow — writing", "shoe — walking"], ["cup — drinking", "shoe — walking"]),
     ("Counting", "Count the four objects shown in the supplied illustration and select the number.", ["3", "4", "5"], ["4"]),
     ("Healthy choices", "Circle the two habits that help keep us healthy.", ["wash hands", "sleep well", "skip all meals", "never drink water"], ["wash hands", "sleep well"]),
     ("Word knowledge", "Choose the word that means the opposite of 'hot'.", ["cold", "bright", "wide"], ["cold"]),
