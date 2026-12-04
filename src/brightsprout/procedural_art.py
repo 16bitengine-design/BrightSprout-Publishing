@@ -114,11 +114,22 @@ class PageIllustrator:
             for _ in range(4):
                 self.flower(rng.randint(70, 810), rng.randint(960, 1120))
 
+        action_words = (
+            ("running", ("running", "runs", "run")),
+            ("jumping", ("jumping", "jumps", "jump")),
+            ("climbing", ("climbing", "climbs", "climb")),
+            ("waving", ("waving", "waves", "wave")),
+            ("helping", ("helping", "helps", "help")),
+            ("pushing", ("pushing", "pushes", "push")),
+            ("carrying", ("carrying", "carries", "carry")),
+            ("reading", ("reading", "reads", "read")),
+            ("playing", ("playing", "plays", "play")),
+            ("walking", ("walking", "walks", "walk")),
+            ("singing", ("singing", "sings", "sing")),
+        )
         action = next((
-            keyword for keyword in (
-                "running", "jumping", "climbing", "waving", "helping",
-                "pushing", "carrying", "reading", "playing", "walking", "singing",
-            ) if keyword in text
+            action_name for action_name, words in action_words
+            if any(word in text for word in words)
         ), "standing")
         cast = character if isinstance(character, list) else [character]
         cast = list(dict.fromkeys(cast))[:3]
