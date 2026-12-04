@@ -68,9 +68,19 @@ def validate_manifest(data: dict[str, Any], base_dir: Path) -> None:
             if not isinstance(prices.get(edition), int) or prices[edition] <= floor:
                 raise ProductionError(f"Premium {edition} price must exceed UGX {floor}")
 
+        coverage = data.get("character_coverage", {})
+        missing_characters = coverage.get("missing_species", [])
+        if missing_characters:
+            raise ProductionError("Story characters missing from all illustrations: " + ", ".join(missing_characters))
+
     original_hashes: set[str] = set()
     solution_hashes: set[str] = set()
     for page in pages:
+        page_characters = page.get("characters")
+        if page_characters is not None and (
+            not isinstance(page_characters, list) or not page_characters or len(page_characters) > 3
+        ):
+            raise ProductionError(f"Page {page.get('page_id')}: illustration cast must contain 1 to 3 characters")
         if not page.get("scene_description"):
             raise ProductionError(f"Page {page.get('page_id')}: scene_description is required")
         for edition, key, seen, expected in (
