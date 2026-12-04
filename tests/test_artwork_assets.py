@@ -10,7 +10,8 @@ from pypdf import PdfReader
 
 from brightsprout.artwork_assets import ArtworkAssetError, attach_page_artwork
 from brightsprout.book_types import BookPlanError
-from brightsprout.generators.additional_books import create_picture_book_plan
+from brightsprout.generators.additional_books import create_beginner_reader_plan, create_picture_book_plan
+from brightsprout.procedural_art import render_storybook_artwork
 from brightsprout.review_package import build_review_package, validate_review_package
 
 
@@ -89,3 +90,22 @@ def test_artwork_attachment_rejects_unsafe_page_ids(tmp_path: Path):
     artwork_dir.mkdir()
     with pytest.raises(BookPlanError, match="safe filename components"):
         attach_page_artwork(plan_path, artwork_dir, tmp_path / "unsafe-plan.json")
+
+
+
+def test_local_storybook_art_pipeline_creates_embedded_but_blocked_draft_art(tmp_path: Path):
+    plan_path = create_beginner_reader_plan(tmp_path / "reader.json", pages=8)
+    illustrated_plan = render_storybook_artwork(
+        plan_path, tmp_path / "storybook-art", tmp_path / "reader-with-art.json"
+    )
+    plan = json.loads(illustrated_plan.read_text(encoding="utf-8"))
+    assert plan["artwork_provenance"]["method"] == "BrightSprout deterministic procedural renderer"
+    assert all(page.get("illustration_path") for page in plan["pages"])
+
+    package_dir = tmp_path / "reader-review"
+    build_review_package(illustrated_plan, package_dir)
+    manifest = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["illustration_pages_missing_assets"] == 0
+    assert manifest["release_gates"]["illustration_quality"] == "blocked_procedural_art_pending_visual_review"
+    interior = next((package_dir / "interiors").glob("*-interior.pdf"))
+    assert len(PdfReader(str(interior)).pages[0].images) >= 1
