@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from brightsprout.generators.additional_books import create_life_skills_plan
+from brightsprout.review_package import (
+    ReviewPackageError,
+    build_review_package,
+    validate_review_package,
+)
+
+
+def test_build_review_package_contains_paired_pdfs_and_explicit_release_gates(tmp_path: Path):
+    plan = create_life_skills_plan(tmp_path / "life-skills.json")
+    package_dir = tmp_path / "review-package"
+    archive = build_review_package(plan, package_dir)
+
+    assert archive.is_file()
+    report = validate_review_package(package_dir)
+    assert report["passed"] is True
+    assert report["commercially_ready"] is False
+    assert report["files_checked"] == 4
+
+    manifest = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["package_status"] == "review_draft_not_print_ready"
+    assert manifest["release_gates"]["illustration_quality"] == "not_verified"
+    assert manifest["release_gates"]["printer_specific_preflight"] == "not_completed"
+
+
+def test_review_package_detects_modified_output(tmp_path: Path):
+    plan = create_life_skills_plan(tmp_path / "life-skills.json")
+    package_dir = tmp_path / "review-package"
+    build_review_package(plan, package_dir)
+
+    interior = next((package_dir / "interiors").glob("*-interior.pdf"))
+    interior.write_bytes(interior.read_bytes() + b"tampered")
+
+    with pytest.raises(ReviewPackageError, match="Checksum mismatch"):
+        validate_review_package(package_dir)
+
+
+def test_review_package_rejects_manifest_marked_commercially_ready(tmp_path: Path):
+    plan = create_life_skills_plan(tmp_path / "life-skills.json")
+    package_dir = tmp_path / "review-package"
+    build_review_package(plan, package_dir)
+
+    manifest_path = package_dir / "package-manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["commercially_ready"] = True
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(ReviewPackageError, match="must never be marked commercially ready"):
+        validate_review_package(package_dir)
