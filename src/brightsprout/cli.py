@@ -27,6 +27,7 @@ from brightsprout.catalogue_batch import CatalogueBatchError, produce_catalogue_
 from brightsprout.full_wrap_cover import CoverSpecError, render_full_wrap_cover
 from brightsprout.artwork_assets import ArtworkAssetError, attach_page_artwork
 from brightsprout.procedural_art import render_storybook_artwork
+from brightsprout.idea_engine import IdeaEngineError, discover_book_ideas, produce_idea_batch
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -167,6 +168,14 @@ def main() -> None:
     activity.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
     activity.add_argument("--pages", type=int, default=12)
     activity.add_argument("--output", type=Path, default=Path("catalogue/activity-book.json"))
+    discover_ideas = sub.add_parser("discover-book-ideas", help="Discover fresh curated book concepts without repeating issued ideas")
+    discover_ideas.add_argument("--count", type=int, default=16)
+    discover_ideas.add_argument("--seed", type=int, default=2026)
+    discover_ideas.add_argument("--ledger", type=Path, default=Path("production/idea-ledger.json"))
+    discover_ideas.add_argument("--output", type=Path, default=Path("build/book-ideas.json"))
+    produce_ideas = sub.add_parser("produce-idea-batch", help="Turn a discovered idea queue into validated book review packages")
+    produce_ideas.add_argument("ideas", type=Path)
+    produce_ideas.add_argument("--output", type=Path, default=Path("build/idea-batch"))
     batch = sub.add_parser("produce-catalogue-batch", help="Automatically generate review drafts across supported book families")
     batch.add_argument("--output", type=Path, default=Path("build/catalogue-batch"))
     batch_check = sub.add_parser("validate-catalogue-batch", help="Validate every review package in an automated catalogue batch")
@@ -263,6 +272,15 @@ def main() -> None:
         if args.command == "create-activity-book-plan":
             target = create_activity_book_plan(args.output, args.title, args.age_band, args.pages)
             print(f"Created activity-book plan and answer guide: {target}")
+            return
+        if args.command == "discover-book-ideas":
+            target = discover_book_ideas(args.count, args.seed, args.ledger, args.output)
+            print(f"Discovered fresh book ideas: {target}")
+            return
+        if args.command == "produce-idea-batch":
+            archive = produce_idea_batch(args.ideas, args.output)
+            print(f"Created validated idea-driven review batch: {archive}")
+            print("Every generated title remains a review draft until all release gates pass.")
             return
         if args.command == "produce-catalogue-batch":
             archive = produce_catalogue_batch(args.output)
