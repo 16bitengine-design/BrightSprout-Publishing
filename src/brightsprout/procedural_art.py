@@ -288,45 +288,102 @@ class PageIllustrator:
         elif action == "jumping":
             self.line_path([(x - 150*scale, y + 190*scale), (x - 185*scale, y + 215*scale)], 4)
             self.line_path([(x + 145*scale, y + 190*scale), (x + 180*scale, y + 215*scale)], 4)
+        face_x, face_y = x + 10*scale, y - 150*scale
         if kind == "elephant":
-            self.ellipse((x-65*scale, y-205*scale, x+100*scale, y-40*scale), body, 6)
-            self.ellipse((x-125*scale, y-185*scale, x-35*scale, y-65*scale), self.fill("accent"), 5)
-            self.line_path([(x+72*scale, y-70*scale), (x+105*scale, y-10*scale), (x+85*scale, y+35*scale)], 18)
-            self.ellipse((x+45*scale, y-40*scale, x+62*scale, y-20*scale), "white", 3)
+            self.ellipse((x-78*scale, y-235*scale, x+88*scale, y-55*scale), body, 6)
+            self.ellipse((x-155*scale, y-205*scale, x-45*scale, y-65*scale), self.fill("accent"), 5)
+            self.ellipse((x+48*scale, y-190*scale, x+125*scale, y-82*scale), body, 5)
+            self.line_path([(x+68*scale, y-105*scale), (x+115*scale, y-55*scale),
+                            (x+102*scale, y+15*scale), (x+135*scale, y+48*scale)], 19)
+            self.polygon([(x+42*scale,y-85*scale),(x+58*scale,y-55*scale),(x+72*scale,y-88*scale)], self.fill("paper"))
+            face_x, face_y = x + 22*scale, y - 155*scale
         elif kind == "giraffe":
-            self.ellipse((x-48*scale, y-275*scale, x+70*scale, y-80*scale), body, 6)
-            self.line_path([(x-15*scale, y-255*scale), (x-22*scale, y-300*scale)], 7)
-            self.line_path([(x+35*scale, y-255*scale), (x+42*scale, y-300*scale)], 7)
-            for dx, dy in ((-10,-160),(35,-210),(0,-105),(45,-140)):
-                self.ellipse((x+(dx-12)*scale, y+(dy-12)*scale, x+(dx+12)*scale, y+(dy+12)*scale), self.fill("accent"), 3)
+            self.ellipse((x-32*scale, y-310*scale, x+65*scale, y-72*scale), body, 6)
+            self.ellipse((x-52*scale, y-355*scale, x+85*scale, y-250*scale), body, 6)
+            self.line_path([(x-15*scale,y-335*scale),(x-22*scale,y-385*scale)], 8)
+            self.line_path([(x+45*scale,y-335*scale),(x+52*scale,y-385*scale)], 8)
+            for dx, dy in ((-5,-205),(30,-250),(0,-135),(35,-165),(-5,-95)):
+                self.polygon([
+                    (x+(dx-13)*scale,y+(dy-9)*scale),
+                    (x+(dx+7)*scale,y+(dy-15)*scale),
+                    (x+(dx+16)*scale,y+(dy+7)*scale),
+                    (x+(dx-8)*scale,y+(dy+14)*scale),
+                ], self.fill("accent"))
+            face_x, face_y = x + 18*scale, y - 305*scale
         elif kind == "lion":
-            for i in range(12):
-                angle = i * math.pi / 6
-                cx, cy = x + math.cos(angle)*88*scale, y - 145*scale + math.sin(angle)*88*scale
-                self.ellipse((cx-27*scale, cy-27*scale, cx+27*scale, cy+27*scale), self.fill("accent"), 4)
-            self.ellipse((x-58*scale, y-205*scale, x+65*scale, y-80*scale), body, 6)
+            self.ellipse((x-105*scale, y-250*scale, x+115*scale, y-35*scale), self.fill("accent"), 6)
+            for i in range(14):
+                angle = i * math.pi / 7
+                cx = x + math.cos(angle)*100*scale
+                cy = y - 145*scale + math.sin(angle)*100*scale
+                self.ellipse((cx-24*scale, cy-25*scale, cx+24*scale, cy+25*scale), self.fill("accent"), 4)
+            self.ellipse((x-62*scale, y-220*scale, x+72*scale, y-75*scale), body, 6)
+            self.ellipse((x-70*scale, y-220*scale, x-25*scale, y-175*scale), body, 4)
+            self.ellipse((x+30*scale, y-220*scale, x+75*scale, y-175*scale), body, 4)
+            self.line_path([(x+105*scale,y+25*scale),(x+165*scale,y+70*scale),(x+185*scale,y+20*scale)], 7)
+            self.ellipse((x+170*scale,y+4*scale,x+200*scale,y+36*scale), self.fill("accent"), 4)
+            face_x, face_y = x + 5*scale, y - 150*scale
         elif kind == "fox":
-            self.polygon([(x-55*scale,y-145*scale),(x-55*scale,y-250*scale),(x+5*scale,y-190*scale)], body)
-            self.polygon([(x+15*scale,y-190*scale),(x+80*scale,y-255*scale),(x+75*scale,y-125*scale)], body)
-            self.ellipse((x-55*scale, y-205*scale, x+75*scale, y-75*scale), body, 6)
+            self.polygon([(x-90*scale,y+15*scale),(x-205*scale,y-45*scale),
+                          (x-185*scale,y+85*scale),(x-95*scale,y+75*scale)], self.fill("accent"))
+            self.polygon([(x-190*scale,y-42*scale),(x-145*scale,y-15*scale),
+                          (x-182*scale,y+60*scale)], self.fill("paper"))
+            self.polygon([(x-58*scale,y-145*scale),(x-72*scale,y-265*scale),
+                          (x+5*scale,y-205*scale)], body)
+            self.polygon([(x+15*scale,y-205*scale),(x+92*scale,y-270*scale),
+                          (x+75*scale,y-135*scale)], body)
+            self.ellipse((x-58*scale, y-220*scale, x+78*scale, y-75*scale), body, 6)
+            self.ellipse((x+35*scale,y-145*scale,x+115*scale,y-90*scale), self.fill("paper"), 4)
+            face_x, face_y = x + 15*scale, y - 165*scale
         elif kind == "monkey":
-            self.ellipse((x-65*scale, y-205*scale, x+65*scale, y-75*scale), body, 6)
-            self.draw.arc(self.box(x+80*scale,y-10*scale,x+175*scale,y+130*scale), 200, 520, fill=dark, width=6)
+            self.draw.arc(self.box(x+70*scale,y-10*scale,x+220*scale,y+160*scale),
+                          190, 530, fill=dark, width=8)
+            self.ellipse((x-70*scale, y-220*scale, x+75*scale, y-72*scale), body, 6)
+            self.ellipse((x-90*scale,y-185*scale,x-45*scale,y-130*scale), self.fill("accent"), 4)
+            self.ellipse((x+45*scale,y-185*scale,x+90*scale,y-130*scale), self.fill("accent"), 4)
+            self.ellipse((x-42*scale,y-175*scale,x+55*scale,y-92*scale), self.fill("paper"), 4)
+            face_x, face_y = x + 7*scale, y - 150*scale
         elif kind == "bird":
-            self.ellipse((x-95*scale, y-165*scale, x+90*scale, y+40*scale), body, 6)
-            self.polygon([(x+70*scale,y-125*scale),(x+145*scale,y-100*scale),(x+70*scale,y-75*scale)], self.fill("sun"))
+            self.ellipse((x-105*scale,y-170*scale,x+95*scale,y+35*scale), body, 6)
+            self.ellipse((x-12*scale,y-245*scale,x+118*scale,y-125*scale), body, 6)
+            self.ellipse((x-82*scale,y-95*scale,x+48*scale,y-8*scale), self.fill("accent"), 4)
+            self.polygon([(x+82*scale,y-205*scale),(x+165*scale,y-175*scale),
+                          (x+82*scale,y-145*scale)], self.fill("sun"))
+            self.polygon([(x-90*scale,y-60*scale),(x-160*scale,y-95*scale),
+                          (x-145*scale,y-15*scale)], self.fill("accent"))
+            face_x, face_y = x + 40*scale, y - 190*scale
         elif kind == "turtle":
-            self.ellipse((x-105*scale,y-155*scale,x+105*scale,y+45*scale), self.fill("tree"), 6)
-            self.draw.arc(self.box(x-80*scale,y-140*scale,x+80*scale,y+25*scale), 180, 360, fill=dark, width=6)
-        else:  # rabbit and bear share the gentle rounded-face family
-            self.ellipse((x-55*scale, y-230*scale, x-5*scale, y-115*scale), body, 5)
-            self.ellipse((x+15*scale, y-230*scale, x+65*scale, y-115*scale), body, 5)
-            self.ellipse((x-58*scale, y-205*scale, x+65*scale, y-80*scale), body, 6)
-        # Face details: friendly eyes, cheeks and smile.
-        self.ellipse((x-27*scale, y-160*scale, x-12*scale, y-145*scale), dark, 2)
-        self.ellipse((x+25*scale, y-160*scale, x+40*scale, y-145*scale), dark, 2)
-        self.ellipse((x+2*scale, y-132*scale, x+18*scale, y-120*scale), self.fill("accent"), 2)
-        self.draw.arc(self.box(x-12*scale,y-145*scale,x+32*scale,y-105*scale), 10, 160, fill=dark, width=5)
+            self.ellipse((x-135*scale,y-155*scale,x+95*scale,y+65*scale), self.fill("tree"), 7)
+            self.ellipse((x-105*scale,y-135*scale,x+70*scale,y+40*scale), self.fill("accent"), 5)
+            self.line_path([(x-55*scale,y-115*scale),(x-15*scale,y-65*scale),
+                            (x+28*scale,y-110*scale)], 4)
+            self.line_path([(x-65*scale,y-20*scale),(x-15*scale,y+15*scale),
+                            (x+35*scale,y-20*scale)], 4)
+            self.ellipse((x+70*scale,y-130*scale,x+205*scale,y-20*scale), body, 6)
+            self.ellipse((x+150*scale,y-112*scale,x+178*scale,y-84*scale), self.fill("paper"), 3)
+            face_x, face_y = x + 142*scale, y - 80*scale
+        elif kind == "rabbit":
+            self.ellipse((x-65*scale, y-300*scale, x-5*scale, y-120*scale), body, 6)
+            self.ellipse((x+10*scale, y-315*scale, x+75*scale, y-120*scale), body, 6)
+            self.ellipse((x-58*scale, y-215*scale, x+70*scale, y-78*scale), body, 6)
+            self.ellipse((x-135*scale,y-8*scale,x-82*scale,y+45*scale), self.fill("paper"), 4)
+            face_x, face_y = x + 5*scale, y - 155*scale
+        elif kind == "bear":
+            self.ellipse((x-70*scale,y-225*scale,x+75*scale,y-75*scale), body, 6)
+            self.ellipse((x-85*scale,y-235*scale,x-35*scale,y-185*scale), self.fill("accent"), 4)
+            self.ellipse((x+35*scale,y-235*scale,x+85*scale,y-185*scale), self.fill("accent"), 4)
+            self.ellipse((x-35*scale,y-150*scale,x+45*scale,y-90*scale), self.fill("paper"), 4)
+            face_x, face_y = x + 5*scale, y - 155*scale
+
+        # Consistent, expressive faces; the eye line follows each species' head.
+        self.ellipse((face_x-28*scale, face_y-8*scale, face_x-12*scale, face_y+8*scale), dark, 2)
+        self.ellipse((face_x+20*scale, face_y-8*scale, face_x+36*scale, face_y+8*scale), dark, 2)
+        self.ellipse((face_x-5*scale, face_y+22*scale, face_x+18*scale, face_y+38*scale), self.fill("accent"), 2)
+        self.draw.arc(self.box(face_x-14*scale,face_y+15*scale,
+                               face_x+30*scale,face_y+58*scale), 10, 160, fill=dark, width=5)
+        if kind in {"fox", "rabbit", "bear"}:
+            self.line_path([(face_x-20*scale,face_y+34*scale),(face_x-62*scale,face_y+26*scale)], 2)
+            self.line_path([(face_x+25*scale,face_y+34*scale),(face_x+65*scale,face_y+26*scale)], 2)
 
     def save(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
