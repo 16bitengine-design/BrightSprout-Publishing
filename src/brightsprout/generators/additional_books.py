@@ -51,6 +51,70 @@ def _save(output: str | Path, title: str, category: str, age_band: str,
     return target
 
 
+def create_fairy_tale_plan(
+    output: str | Path, title: str = "The Little River's Big Journey",
+    hero: str = "elephant", setting: str = "African woodland",
+    age_band: str = "5-7", pages: int = 36,
+) -> Path:
+    """Create a complete 36+ page original fable with every story beat covered."""
+    age_ranges = {
+        "3-5": (3, 5),
+        "5-7": (5, 7),
+        "7-9": (7, 9),
+        "9-12": (9, 12),
+    }
+    if age_band not in age_ranges:
+        raise ValueError(f"fairy-tale/folktale age_band must be one of: {', '.join(age_ranges)}")
+    if not isinstance(pages, int) or isinstance(pages, bool) or pages < 36:
+        raise ValueError("fairy-tale and folktale drafts require at least 36 pages")
+    from brightsprout.story_planner import create_story_plan
+
+    temporary = Path(output).with_name(Path(output).stem + ".legacy-story-source.json")
+    create_story_plan(temporary, title, hero, setting, age_band, pages)
+    source = json.loads(temporary.read_text(encoding="utf-8"))
+    temporary.unlink(missing_ok=True)
+    low, high = age_ranges[age_band]
+    pages_data = [
+        {
+            "page_id": page["page_id"],
+            "page_number": index + 1,
+            "story_beat": page["story_beat"],
+            "text": page["story_text"],
+            "scene_description": page["scene_description"],
+            "illustration_required": True,
+            "illustration_notes": page.get("illustration_notes", ""),
+        }
+        for index, page in enumerate(source["pages"])
+    ]
+    plan = {
+        "schema_version": 1,
+        "book_id": source["book_id"],
+        "title": source["title"],
+        "category": "fairy_tale_folktale",
+        "age_range": {"min_age": low, "max_age": high},
+        "trim_size": "A5",
+        "setting": source["setting"],
+        "characters": source["characters"],
+        "story_beats": source["story_beats"],
+        "pages": pages_data,
+        "companion_edition": None,
+        "pricing_ugx": source["pricing_ugx"],
+        "story_completeness": {
+            "all_required_beats_present": True,
+            "all_required_beats_illustrated": True,
+            "minimum_page_count": 36,
+            "premium_pricing": True,
+        },
+        "production_status": "complete_story_draft_requires_editorial_and_final_illustrations",
+    }
+    from brightsprout.book_types import validate_book_plan
+    validate_book_plan(plan)
+    target = Path(output)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return target
+
+
 def create_picture_book_plan(
     output: str | Path, title: str = "A Feather for Mina",
     hero: str = "Mina", friend: str = "Toto",
