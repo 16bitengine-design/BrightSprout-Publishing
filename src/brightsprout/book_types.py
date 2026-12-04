@@ -120,30 +120,34 @@ def validate_book_plan(data: dict[str, Any]) -> None:
             raise BookPlanError("Puzzle books require a companion_edition of type answer_key or solutions")
 
     if isinstance(companion, dict) and companion.get("type") in {"answer_key", "solutions"}:
+        # Metadata-only companion declarations remain valid while a book is being
+        # planned. Once companion pages are supplied, enforce complete page pairing
+        # and exact question-to-answer coverage.
         companion_pages = companion.get("pages")
-        if not isinstance(companion_pages, list) or len(companion_pages) != len(pages):
-            raise BookPlanError("Answer-key/solution editions must have one companion page per reader page")
-        companion_page_ids = [page.get("page_id") for page in companion_pages if isinstance(page, dict)]
-        if len(companion_page_ids) != len(companion_pages) or any(
-            not isinstance(page_id, str) or not page_id.strip() for page_id in companion_page_ids
-        ):
-            raise BookPlanError("Every companion page needs a non-empty page_id")
-        if len(companion_page_ids) != len(set(companion_page_ids)):
-            raise BookPlanError("Companion page_id values must be unique")
-        expected_answers = _question_ids(pages)
-        supplied_answers = _answer_ids(companion_pages)
-        if expected_answers:
-            if len(supplied_answers) != len(set(supplied_answers)):
-                raise BookPlanError("Companion answer IDs must be unique")
-            if set(expected_answers) != set(supplied_answers):
-                missing = sorted(set(expected_answers) - set(supplied_answers))
-                extra = sorted(set(supplied_answers) - set(expected_answers))
-                details = []
-                if missing:
-                    details.append("missing: " + ", ".join(missing[:5]))
-                if extra:
-                    details.append("unexpected: " + ", ".join(extra[:5]))
-                raise BookPlanError("Companion answer key does not match reader questions (" + "; ".join(details) + ")")
+        if companion_pages is not None:
+            if not isinstance(companion_pages, list) or len(companion_pages) != len(pages):
+                raise BookPlanError("Answer-key/solution editions must have one companion page per reader page")
+            companion_page_ids = [page.get("page_id") for page in companion_pages if isinstance(page, dict)]
+            if len(companion_page_ids) != len(companion_pages) or any(
+                not isinstance(page_id, str) or not page_id.strip() for page_id in companion_page_ids
+            ):
+                raise BookPlanError("Every companion page needs a non-empty page_id")
+            if len(companion_page_ids) != len(set(companion_page_ids)):
+                raise BookPlanError("Companion page_id values must be unique")
+            expected_answers = _question_ids(pages)
+            supplied_answers = _answer_ids(companion_pages)
+            if expected_answers:
+                if len(supplied_answers) != len(set(supplied_answers)):
+                    raise BookPlanError("Companion answer IDs must be unique")
+                if set(expected_answers) != set(supplied_answers):
+                    missing = sorted(set(expected_answers) - set(supplied_answers))
+                    extra = sorted(set(supplied_answers) - set(expected_answers))
+                    details = []
+                    if missing:
+                        details.append("missing: " + ", ".join(missing[:5]))
+                    if extra:
+                        details.append("unexpected: " + ", ".join(extra[:5]))
+                    raise BookPlanError("Companion answer key does not match reader questions (" + "; ".join(details) + ")")
 
     trim = data.get("trim_size", "A5")
     if trim not in {"A4", "A5", "A6", "US_LETTER", "CUSTOM"}:
