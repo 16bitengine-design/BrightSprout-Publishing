@@ -22,6 +22,7 @@ from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
 from brightsprout.layout_renderer import LayoutError, render_book_pdfs
 from brightsprout.design_system import render_cover_pdf
 from brightsprout.review_package import ReviewPackageError, build_review_package, validate_review_package
+from brightsprout.colouring_pipeline import ColouringPipelineError, build_colouring_book, validate_colouring_package
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -157,6 +158,11 @@ def main() -> None:
     activity.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
     activity.add_argument("--pages", type=int, default=12)
     activity.add_argument("--output", type=Path, default=Path("catalogue/activity-book.json"))
+    colouring = sub.add_parser("build-colouring-book", help="Generate paired colouring artwork, run preflight and assemble A5 PDFs")
+    colouring.add_argument("plan", type=Path)
+    colouring.add_argument("--output", type=Path, default=Path("build/colouring-review"))
+    colouring_check = sub.add_parser("validate-colouring-package", help="Verify a paired colouring-book review package")
+    colouring_check.add_argument("package", type=Path)
     package = sub.add_parser("build-review-package", help="Build an integrity-checked draft package for editorial review")
     package.add_argument("plan", type=Path)
     package.add_argument("--output", type=Path, default=Path("build/review-package"))
@@ -229,6 +235,15 @@ def main() -> None:
             target = create_activity_book_plan(args.output, args.title, args.age_band, args.pages)
             print(f"Created activity-book plan and answer guide: {target}")
             return
+        if args.command == "build-colouring-book":
+            archive = build_colouring_book(args.plan, args.output)
+            print(f"Created paired colouring-book review package: {archive}")
+            print("Procedural artwork passed technical preflight only; artistic and print approval remain outstanding.")
+            return
+        if args.command == "validate-colouring-package":
+            report = validate_colouring_package(args.package)
+            print(f"Colouring review package passed: {report['pages']} pages; commercial release remains blocked.")
+            return
         if args.command == "build-review-package":
             archive = build_review_package(args.plan, args.output)
             print(f"Created integrity-checked review package: {archive}")
@@ -287,7 +302,7 @@ def main() -> None:
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
-    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ValueError) as exc:
+    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ColouringPipelineError, ValueError) as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
 
 
