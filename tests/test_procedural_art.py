@@ -1,7 +1,7 @@
 from PIL import Image
 import json
 
-from brightsprout.procedural_art import CANVAS, infer_page_characters, render_book_plan, render_illustration
+from brightsprout.procedural_art import CANVAS, PageIllustrator, infer_page_characters, render_book_plan, render_illustration
 
 
 def test_local_renderer_creates_matching_print_resolution_art(tmp_path):
@@ -86,3 +86,18 @@ def test_story_illustrations_select_only_characters_mentioned_on_each_page(tmp_p
     assert image.is_file()
     with Image.open(image) as rendered:
         assert rendered.size == CANVAS
+
+
+
+def test_scene_action_is_passed_into_character_pose(tmp_path, monkeypatch):
+    captured = []
+    original = PageIllustrator.animal
+
+    def track_action(self, kind, x, y, scale, seed, action="standing"):
+        captured.append(action)
+        return original(self, kind, x, y, scale, seed, action)
+
+    monkeypatch.setattr(PageIllustrator, "animal", track_action)
+    render_illustration("A friendly rabbit is waving beside a tree", "wave-page",
+                        "rabbit", tmp_path / "wave.png", colour=True)
+    assert captured == ["waving"]
