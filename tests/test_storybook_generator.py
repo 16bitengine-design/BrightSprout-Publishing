@@ -72,5 +72,6 @@ def test_toddler_storybook_uses_short_shared_reading_phrases_and_large_type(tmp_
     assert plan["age_range"] == {"min_age": 0, "max_age": 2}
     assert len(plan["pages"]) == 12
     assert plan["reader_support"]["one_short_phrase_per_page"] is True
+    assert plan["reader_support"]["high_contrast_illustration_recommended"] is True
     assert max(len(page["text"].split()) for page in plan["pages"]) <= 4
     assert resolve_design(plan)["type"]["body"] == 17
