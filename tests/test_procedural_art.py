@@ -1,6 +1,7 @@
 from PIL import Image
+import json
 
-from brightsprout.procedural_art import CANVAS, render_illustration
+from brightsprout.procedural_art import CANVAS, render_book_plan, render_illustration
 
 
 def test_local_renderer_creates_matching_print_resolution_art(tmp_path):
@@ -25,3 +26,40 @@ def test_local_renderer_is_deterministic(tmp_path):
     first = render_illustration("A lion visits a garden", "p1", "lion", tmp_path / "a.png", False)
     second = render_illustration("A lion visits a garden", "p1", "lion", tmp_path / "b.png", False)
     assert first.read_bytes() == second.read_bytes()
+
+
+
+def test_render_book_plan_keeps_manifest_asset_paths_relative_to_manifest(tmp_path, monkeypatch):
+    def fake_render(description, page_id, character, output, colour):
+        Image.new("RGB", (200, 200), "white" if not colour else "green").save(output)
+        return output
+
+    monkeypatch.setattr("brightsprout.procedural_art.render_illustration", fake_render)
+    plan = {
+        "book_id": "path-check",
+        "title": "Path Check",
+        "category": "fairy_tale_folktale",
+        "characters": [{"name": "Nala", "species": "elephant"}],
+        "story_beats": [
+            "beginning_and_setting",
+            "introduction_of_main_characters",
+            "important_events_and_decisions",
+            "climax_or_turning_point",
+            "resolution_and_ending",
+        ],
+        "pages": [
+            {"page_id": f"p{index:02d}", "text": f"Story page {index}",
+             "story_beat": "beginning_and_setting", "scene_description": f"Scene {index}"}
+            for index in range(1, 37)
+        ],
+    }
+    source = tmp_path / "plan.json"
+    source.write_text(json.dumps(plan), encoding="utf-8")
+    manifest_path = render_book_plan(source, "generated")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    assert manifest["book_type"] == "fairy_tale_or_folktale"
+    assert manifest["pages"][0]["story_text"] == "Story page 1"
+    for page in manifest["pages"]:
+        assert (tmp_path / page["original_art"]).is_file()
+        assert (tmp_path / page["solution_art"]).is_file()
