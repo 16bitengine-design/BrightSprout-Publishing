@@ -58,3 +58,19 @@ def test_default_storybook_cast_uses_distinct_child_characters(tmp_path):
     page = plan["pages"][2]
     cast = infer_page_characters(plan, page["text"] + " " + page["scene_description"])
     assert cast == ["child_a", "child_b"]
+
+
+
+def test_toddler_storybook_uses_short_shared_reading_phrases_and_large_type(tmp_path):
+    from brightsprout.design_system import resolve_design
+
+    target = create_storybook_plan(
+        tmp_path / "first-words.json", "My First Little Nature Book",
+        "Mina", "Toto", "a sunny garden", age_band="0-2",
+    )
+    plan = json.loads(target.read_text(encoding="utf-8"))
+    assert plan["age_range"] == {"min_age": 0, "max_age": 2}
+    assert len(plan["pages"]) == 12
+    assert plan["reader_support"]["one_short_phrase_per_page"] is True
+    assert max(len(page["text"].split()) for page in plan["pages"]) <= 4
+    assert resolve_design(plan)["type"]["body"] == 17
