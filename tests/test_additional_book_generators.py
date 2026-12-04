@@ -14,6 +14,7 @@ from brightsprout.generators.additional_books import (
     create_poetry_book_plan,
 )
 from brightsprout.layout_renderer import render_book_pdfs
+from brightsprout.book_types import BookPlanError, validate_book_plan
 
 
 @pytest.mark.parametrize(
@@ -72,3 +73,18 @@ def test_new_generators_reject_short_page_counts_and_wrong_age_bands(tmp_path: P
         create_beginner_reader_plan(tmp_path / "wrong-age.json", age_band="11-13")
     with pytest.raises(ValueError):
         create_activity_book_plan(tmp_path / "short-activity.json", pages=8)
+
+
+
+def test_validator_rejects_missing_companion_answers(tmp_path: Path):
+    plan = json.loads(create_life_skills_plan(tmp_path / "life.json").read_text(encoding="utf-8"))
+    plan["companion_edition"]["pages"][0]["answers"] = []
+    with pytest.raises(BookPlanError, match="does not match reader questions"):
+        validate_book_plan(plan)
+
+
+def test_validator_rejects_duplicate_companion_page_ids(tmp_path: Path):
+    plan = json.loads(create_activity_book_plan(tmp_path / "activity.json").read_text(encoding="utf-8"))
+    plan["companion_edition"]["pages"][1]["page_id"] = plan["companion_edition"]["pages"][0]["page_id"]
+    with pytest.raises(BookPlanError, match="Companion page_id values must be unique"):
+        validate_book_plan(plan)
