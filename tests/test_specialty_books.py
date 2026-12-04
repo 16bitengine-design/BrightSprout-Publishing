@@ -78,3 +78,18 @@ def test_generators_reject_unsupported_age_bands(tmp_path: Path):
         create_early_learning_plan(tmp_path / "early.json", age_band="11-13")
     with pytest.raises(ValueError):
         create_stem_plan(tmp_path / "stem.json", age_band="3-5")
+
+
+
+@pytest.mark.parametrize(
+    "generator,limit",
+    [
+        (create_early_learning_plan, 9),
+        (create_reference_book_plan, 13),
+        (create_stem_plan, 9),
+        (create_comic_plan, 9),
+    ],
+)
+def test_specialist_generators_reject_repeated_template_content(tmp_path: Path, generator, limit: int):
+    with pytest.raises(ValueError, match="at most"):
+        generator(tmp_path / f"too-many-{generator.__name__}.json", pages=limit)
