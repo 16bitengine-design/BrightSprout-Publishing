@@ -86,7 +86,7 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
         "release_gates": {
             "plan_structure": "passed",
             "answer_key_integrity": "passed_by_plan_validator" if plan.get("companion_edition") else "not_applicable",
-            "illustration_quality": "blocked_missing_artwork" if missing_illustration_count else "not_verified",
+            "illustration_quality": ("not_required" if not required_illustration_pages else "blocked_missing_artwork" if missing_illustration_count else "not_verified"),
             "editorial_review": "not_completed",
             "educational_or_safety_review": "not_completed",
             "printer_specific_preflight": "not_completed",
