@@ -85,7 +85,11 @@ def create_storybook_plan(
         "category": "storybook",
         "age_range": {"min_age": low, "max_age": high},
         "trim_size": "A5",
-        "characters": characters or [],
+        "characters": characters or [
+            {"name": hero.strip(), "species": "child_a", "role": "lead child character"},
+            {"name": friend.strip(), "species": "child_b", "role": "supporting child character"},
+            {"name": "little bird", "species": "bird", "role": "story character"},
+        ],
         "pages": pages,
         "companion_edition": None,
         "production_status": "draft_requires_editorial_and_illustration_quality_checks",
