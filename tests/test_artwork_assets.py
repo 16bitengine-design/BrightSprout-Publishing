@@ -56,7 +56,10 @@ def test_attached_artwork_is_embedded_and_preserved_in_review_package(tmp_path: 
     packaged_plan = json.loads((package_dir / "source-plan.json").read_text(encoding="utf-8"))
     assert (package_dir / packaged_plan["pages"][0]["illustration_path"]).is_file()
     interior = next((package_dir / "interiors").glob("*-interior.pdf"))
-    assert len(PdfReader(str(interior)).pages[0].images) >= 1
+    reader = PdfReader(str(interior))
+    assert len(reader.pages[0].images) >= 1
+    assert "A Feather for Mina" in (reader.pages[0].extract_text() or "")
+    assert "A Feather for Mina" not in (reader.pages[1].extract_text() or "")
 
 
 def test_artwork_attachment_rejects_low_resolution_images(tmp_path: Path):
