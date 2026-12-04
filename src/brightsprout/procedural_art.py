@@ -258,9 +258,9 @@ def infer_page_characters(plan: dict[str, Any], page_text: str) -> list[str]:
     for declared in plan.get("characters", []):
         name = str(declared.get("name", "")).strip().lower()
         species_text = str(declared.get("species", declared.get("name", ""))).lower()
-        species = next((animal for animal in ANIMALS if re.search(rf"\b{re.escape(animal)}s?\\b", species_text)), None)
-        name_present = bool(name and re.search(rf"\b{re.escape(name)}\\b", text))
-        species_present = bool(species and re.search(rf"\b{re.escape(species)}s?\\b", text))
+        species = next((animal for animal in ANIMALS if re.search(rf"\b{re.escape(animal)}s?\b", species_text)), None)
+        name_present = bool(name and re.search(rf"\b{re.escape(name)}\b", text))
+        species_present = bool(species and re.search(rf"\b{re.escape(species)}s?\b", text))
         if species and (name_present or species_present) and species not in selected:
             selected.append(species)
         if len(selected) == 3:
