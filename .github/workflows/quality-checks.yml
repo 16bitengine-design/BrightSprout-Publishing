@@ -52,6 +52,8 @@ jobs:
       - name: Generate and render beginner-reader, chapter, poetry, life-skills and activity drafts
         run: |
           brightsprout create-picture-book-plan --title "CI Feather for Mina" --hero "Mina" --friend "Toto" --setting "a woodland garden" --age-band 3-5 --pages 12 --output /tmp/brightsprout-ci-picture.json
+          brightsprout create-fairy-tale-plan --title "CI Little River Journey" --hero elephant --setting "African woodland" --age-band 5-7 --pages 36 --output /tmp/brightsprout-ci-folktale.json
+          brightsprout validate-plan /tmp/brightsprout-ci-folktale.json
           brightsprout validate-plan /tmp/brightsprout-ci-picture.json
           brightsprout create-beginner-reader-plan --title "CI Mina and the Kite" --age-band 6-8 --pages 8 --output /tmp/brightsprout-ci-reader.json
           brightsprout validate-plan /tmp/brightsprout-ci-reader.json
@@ -63,10 +65,10 @@ jobs:
           brightsprout validate-plan /tmp/brightsprout-ci-life.json
           brightsprout create-activity-book-plan --title "CI Think and Explore" --age-band 6-8 --pages 12 --output /tmp/brightsprout-ci-activity.json
           brightsprout validate-plan /tmp/brightsprout-ci-activity.json
-          for plan in /tmp/brightsprout-ci-picture.json /tmp/brightsprout-ci-reader.json /tmp/brightsprout-ci-chapter.json /tmp/brightsprout-ci-poetry.json /tmp/brightsprout-ci-life.json /tmp/brightsprout-ci-activity.json; do
+          for plan in /tmp/brightsprout-ci-picture.json /tmp/brightsprout-ci-folktale.json /tmp/brightsprout-ci-reader.json /tmp/brightsprout-ci-chapter.json /tmp/brightsprout-ci-poetry.json /tmp/brightsprout-ci-life.json /tmp/brightsprout-ci-activity.json; do
             brightsprout render-book-pdfs "$plan" --output /tmp/brightsprout-ci-additional-pdfs
           done
-          python -c "from pathlib import Path; from pypdf import PdfReader; files=list(Path('/tmp/brightsprout-ci-additional-pdfs').glob('*.pdf')); assert len(files) == 8, files; assert all(len(PdfReader(str(p)).pages) > 0 for p in files)"
+          python -c "from pathlib import Path; from pypdf import PdfReader; files=list(Path('/tmp/brightsprout-ci-additional-pdfs').glob('*.pdf')); assert len(files) == 9, files; assert all(len(PdfReader(str(p)).pages) > 0 for p in files)"
 
       - name: Build and validate an integrity-checked review package
         run: |
