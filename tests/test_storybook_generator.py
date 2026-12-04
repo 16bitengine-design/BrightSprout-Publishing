@@ -5,6 +5,7 @@ import json
 import pytest
 
 from brightsprout.generators.storybooks import create_storybook_plan
+from brightsprout.procedural_art import infer_page_characters
 
 
 def test_storybook_generator_creates_valid_plan_with_complete_arc(tmp_path):
@@ -45,3 +46,15 @@ def test_storybook_plan_preserves_structured_character_designs(tmp_path):
     )
     plan = json.loads(target.read_text(encoding="utf-8"))
     assert plan["characters"] == characters
+
+
+
+def test_default_storybook_cast_uses_distinct_child_characters(tmp_path):
+    target = create_storybook_plan(
+        tmp_path / "children.json", "Mina and Toto", "Mina", "Toto", "a garden"
+    )
+    plan = json.loads(target.read_text(encoding="utf-8"))
+    assert [character["species"] for character in plan["characters"][:2]] == ["child_a", "child_b"]
+    page = plan["pages"][2]
+    cast = infer_page_characters(plan, page["text"] + " " + page["scene_description"])
+    assert cast == ["child_a", "child_b"]
