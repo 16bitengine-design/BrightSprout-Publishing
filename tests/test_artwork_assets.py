@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw
 from pypdf import PdfReader
 
 from brightsprout.artwork_assets import ArtworkAssetError, attach_page_artwork
+from brightsprout.book_types import BookPlanError
 from brightsprout.generators.additional_books import create_picture_book_plan
 from brightsprout.review_package import build_review_package, validate_review_package
 
@@ -86,5 +87,5 @@ def test_artwork_attachment_rejects_unsafe_page_ids(tmp_path: Path):
     plan_path.write_text(json.dumps(plan), encoding="utf-8")
     artwork_dir = tmp_path / "artwork"
     artwork_dir.mkdir()
-    with pytest.raises(ArtworkAssetError, match="Unsafe page_id"):
+    with pytest.raises(BookPlanError, match="safe filename components"):
         attach_page_artwork(plan_path, artwork_dir, tmp_path / "unsafe-plan.json")
