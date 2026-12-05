@@ -15,6 +15,7 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 import reportlab
@@ -147,22 +148,34 @@ def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
     art_top = height - 68 * mm - title_h - sub_h
     art_bottom = 38 * mm
     art_height = max(35 * mm, art_top - art_bottom)
+    art_x, art_y = margin + 3 * mm, art_top - art_height + 3 * mm
+    art_w, art_h = width - 2 * margin - 6 * mm, art_height - 6 * mm
     pdf.setFillColor(palette["panel"])
     pdf.roundRect(margin, art_top - art_height, width - 2 * margin, art_height,
                   5 * mm, fill=1, stroke=0)
-    pdf.setStrokeColor(palette["muted"])
-    pdf.setDash(3, 3)
-    pdf.roundRect(margin + 4 * mm, art_top - art_height + 4 * mm,
-                  width - 2 * margin - 8 * mm, art_height - 8 * mm,
-                  3 * mm, fill=0, stroke=1)
-    pdf.setDash()
-    pdf.setFillColor(palette["muted"])
-    pdf.setFont(design["fonts"]["bold"], 9)
-    pdf.drawCentredString(width / 2, art_top - art_height / 2 + 4 * mm,
-                          "FINAL COVER ILLUSTRATION AREA")
-    pdf.setFont(design["fonts"]["regular"], 7.5)
-    pdf.drawCentredString(width / 2, art_top - art_height / 2 - 3 * mm,
-                          "Artwork not yet supplied — design proof only")
+    cover_art = plan.get("cover_artwork_path")
+    if cover_art:
+        base = Path(plan_path).resolve().parent
+        artwork_path = (base / str(cover_art)).resolve()
+        if base not in artwork_path.parents or not artwork_path.is_file():
+            raise ValueError("cover_artwork_path must point to an existing file inside the plan directory")
+        pdf.drawImage(ImageReader(str(artwork_path)), art_x, art_y,
+                      width=art_w, height=art_h, preserveAspectRatio=True,
+                      anchor="c", mask="auto")
+    else:
+        pdf.setStrokeColor(palette["muted"])
+        pdf.setDash(3, 3)
+        pdf.roundRect(margin + 4 * mm, art_top - art_height + 4 * mm,
+                      width - 2 * margin - 8 * mm, art_height - 8 * mm,
+                      3 * mm, fill=0, stroke=1)
+        pdf.setDash()
+        pdf.setFillColor(palette["muted"])
+        pdf.setFont(design["fonts"]["bold"], 9)
+        pdf.drawCentredString(width / 2, art_top - art_height / 2 + 4 * mm,
+                              "FINAL COVER ILLUSTRATION AREA")
+        pdf.setFont(design["fonts"]["regular"], 7.5)
+        pdf.drawCentredString(width / 2, art_top - art_height / 2 - 3 * mm,
+                              "Artwork not yet supplied — design proof only")
 
     footer_y = 21 * mm
     pdf.setFillColor(primary)
