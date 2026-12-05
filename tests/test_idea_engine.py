@@ -10,6 +10,7 @@ from brightsprout.idea_engine import (
     discover_book_ideas,
     produce_idea_batch,
     validate_book_ideas,
+    _create_plan,
 )
 
 
@@ -59,3 +60,17 @@ def test_curated_puzzle_ideas_only_use_age_appropriate_supported_types():
     for idea in puzzle_ideas:
         allowed = set(AGE_PROFILES[idea["age_band"]]["puzzles"])
         assert set(idea["puzzle_types"]) <= allowed
+
+
+
+def test_curated_colouring_ideas_create_real_colouring_category_plans_without_api_calls(tmp_path: Path):
+    from brightsprout.book_types import validate_book_plan
+
+    colouring_ideas = [idea for idea in IDEA_TEMPLATES if idea["generator"] == "colouring_book"]
+    assert len(colouring_ideas) >= 2
+    for idea in colouring_ideas:
+        plan_path = _create_plan(dict(idea), tmp_path / f"{idea['idea_id']}.json")
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        validate_book_plan(plan)
+        assert plan["category"] == "colouring"
+        assert len(plan["pages"]) == idea["pages"] == 36
