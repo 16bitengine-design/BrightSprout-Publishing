@@ -39,6 +39,14 @@ def test_full_wrap_cover_uses_explicit_printer_dimensions(tmp_path: Path):
     assert "FINAL COVER ARTWORK REQUIRED" in text
     assert "FULL-WRAP LAYOUT PROOF" in text
     assert "BARCODE RESERVE" in text
+    assert "BrightSprout Publishing" in text
+
+    used_fonts = []
+    def collect_fonts(value, _cm, _tm, font_dict, _font_size):
+        if value and value.strip() and font_dict:
+            used_fonts.append(str(font_dict.get("/BaseFont", "")))
+    page.extract_text(visitor_text=collect_fonts)
+    assert used_fonts and all("Helvetica" not in name for name in used_fonts)
 
 
 def test_printer_spec_rejects_trim_mismatch_and_missing_identity(tmp_path: Path):
