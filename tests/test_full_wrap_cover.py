@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from pypdf import PdfReader
+from PIL import Image
 
 from brightsprout.full_wrap_cover import CoverSpecError, render_full_wrap_cover, validate_printer_cover_spec
 from brightsprout.generators.additional_books import create_picture_book_plan
@@ -25,6 +26,10 @@ def sample_spec():
 
 def test_full_wrap_cover_uses_explicit_printer_dimensions(tmp_path: Path):
     plan_path = create_picture_book_plan(tmp_path / "picture.json", age_band="3-5", pages=12)
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    Image.new("RGB", (1200, 1700), "white").save(tmp_path / "cover.png")
+    plan["cover_artwork_path"] = "cover.png"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
     spec_path = tmp_path / "printer.json"
     spec_path.write_text(json.dumps(sample_spec()), encoding="utf-8")
     output = render_full_wrap_cover(plan_path, spec_path, tmp_path / "full-wrap.pdf")
@@ -36,8 +41,9 @@ def test_full_wrap_cover_uses_explicit_printer_dimensions(tmp_path: Path):
     assert abs(float(page.mediabox.width) - expected_width) < 0.5
     assert abs(float(page.mediabox.height) - expected_height) < 0.5
     text = page.extract_text() or ""
-    assert "FINAL COVER ARTWORK REQUIRED" in text
+    assert "FINAL COVER ARTWORK REQUIRED" not in text
     assert "FULL-WRAP LAYOUT PROOF" in text
+    assert len(page.images) >= 1
     assert "BARCODE RESERVE" in text
     assert "BrightSprout Publishing" in text
 
@@ -62,3 +68,11 @@ def test_printer_spec_rejects_trim_mismatch_and_missing_identity(tmp_path: Path)
     missing.pop("printer_name")
     with pytest.raises(CoverSpecError, match="printer_name is required"):
         validate_printer_cover_spec(plan, missing)
+
+
+def test_full_wrap_rejects_missing_cover_artwork(tmp_path: Path):
+    plan_path = create_picture_book_plan(tmp_path / "picture.json", age_band="3-5", pages=12)
+    spec_path = tmp_path / "printer.json"
+    spec_path.write_text(json.dumps(sample_spec()), encoding="utf-8")
+    with pytest.raises(CoverSpecError, match="cover_artwork_path is required"):
+        render_full_wrap_cover(plan_path, spec_path, tmp_path / "full-wrap.pdf")
