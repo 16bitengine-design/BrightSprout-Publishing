@@ -14,7 +14,6 @@ from typing import Any
 
 from pypdf import PdfReader
 
-from brightsprout.book_types import BOOK_PROFILES
 from brightsprout.idea_engine import IDEA_TEMPLATES, _create_plan
 from brightsprout.review_package import build_review_package, validate_review_package
 from brightsprout.colouring_pipeline import build_colouring_book, validate_colouring_package
