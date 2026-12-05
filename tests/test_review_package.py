@@ -7,6 +7,9 @@ import pytest
 
 from brightsprout.generators.additional_books import create_life_skills_plan, create_picture_book_plan
 from brightsprout.generators.puzzle_books import create_puzzle_book_plan
+from brightsprout.generators.math_workbooks import create_math_workbook_plan
+from PIL import Image
+from pypdf import PdfReader
 from brightsprout.book_types import BookPlanError
 from brightsprout.review_package import (
     ReviewPackageError,
@@ -92,3 +95,24 @@ def test_review_package_rejects_artwork_paths_outside_source_directory(tmp_path:
     plan_path.write_text(json.dumps(plan), encoding="utf-8")
     with pytest.raises(BookPlanError, match="must stay inside the book plan directory"):
         build_review_package(plan_path, tmp_path / "unsafe-review")
+
+
+
+def test_review_package_carries_cover_artwork_into_self_contained_proof(tmp_path: Path):
+    plan_path = create_math_workbook_plan(tmp_path / "math.json", pages=8)
+    cover_art = tmp_path / "cover.png"
+    Image.new("RGB", (900, 1200), "#4B8F78").save(cover_art)
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    plan["cover_artwork_path"] = cover_art.name
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+
+    package_dir = tmp_path / "cover-review"
+    build_review_package(plan_path, package_dir)
+
+    packaged_plan = json.loads((package_dir / "source-plan.json").read_text(encoding="utf-8"))
+    packaged_art = package_dir / packaged_plan["cover_artwork_path"]
+    assert packaged_art.is_file()
+    cover_pdf = PdfReader(str(package_dir / "cover-design-proof.pdf"))
+    assert len(cover_pdf.pages[0].images) >= 1
+    manifest = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
+    assert any(item["kind"] == "illustration_asset" for item in manifest["files"])
