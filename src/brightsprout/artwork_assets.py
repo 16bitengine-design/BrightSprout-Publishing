@@ -43,8 +43,8 @@ def attach_page_artwork(
     """Attach one named, print-resolution PNG/JPEG asset to each illustrated page."""
     source = Path(plan_path).resolve()
     plan = load_and_validate_book_plan(source)
-    if plan.get("category") not in {"picture_book", "storybook", "fairy_tale_folktale", "beginner_reader"}:
-        raise ArtworkAssetError("Page-level artwork attachment currently supports picture books, storybooks, folktales and beginner readers")
+    # Artwork is page-level and category-neutral: maths, STEM, comics,
+    # life-skills, reference and activity books may all require illustrations.
     source_art = Path(artwork_dir).resolve()
     target = Path(output_path).resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -60,7 +60,12 @@ def attach_page_artwork(
 
     for page in plan["pages"]:
         requires_art = bool(
-            page.get("illustration_required") or page.get("scene_description") or page.get("illustration_brief")
+            page.get("illustration_required")
+            or page.get("scene_description")
+            or page.get("illustration_brief")
+            or page.get("visual_description")
+            or page.get("artwork_brief")
+            or page.get("illustration_prompt")
         )
         if not requires_art:
             continue
