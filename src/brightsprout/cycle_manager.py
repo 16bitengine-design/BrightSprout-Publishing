@@ -103,6 +103,19 @@ def _start_next_cycle_if_ready(state: dict[str, Any]) -> None:
     }})
 
 
+def _content_fingerprint(idea: dict[str, Any]) -> str:
+    """Fingerprint the educational/story substance, not a title or cosmetic variant."""
+    fields = ("category", "generator", "concept", "learning_objective")
+    normalized = {
+        key: " ".join(str(idea.get(key, "")).casefold().split())
+        for key in fields
+    }
+    if not normalized["concept"] or not normalized["learning_objective"]:
+        raise CycleError("Every production idea needs a substantive concept and learning objective")
+    payload = json.dumps(normalized, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 def reserve_next_book(state_path: str | Path, ideas: list[dict[str, Any]],
                       week_key: str | None = None) -> dict[str, Any]:
     """Reserve the first pending field; never skip an unsupported or failed field."""
@@ -121,23 +134,35 @@ def reserve_next_book(state_path: str | Path, ideas: list[dict[str, Any]],
             continue
         if record["status"] == "in_progress":
             raise CycleError(f"Field {field['id']} already has an unfinished book")
-        candidates = [
-            idea for idea in ideas
-            if idea.get("category") in field["categories"]
-            and idea.get("generator") in field["generators"]
-            and idea.get("idea_id") not in {entry.get("idea_id") for entry in state["history"]}
-        ]
+        used_ids = {entry.get("idea_id") for entry in state["history"]}
+        used_titles = {" ".join(str(entry.get("title", "")).casefold().split()) for entry in state["history"]}
+        used_fingerprints = {entry.get("content_fingerprint") for entry in state["history"] if entry.get("content_fingerprint")}
+        candidates = []
+        for idea in ideas:
+            if idea.get("category") not in field["categories"] or idea.get("generator") not in field["generators"]:
+                continue
+            if idea.get("idea_id") in used_ids:
+                continue
+            normalized_title = " ".join(str(idea.get("title", "")).casefold().split())
+            if not normalized_title or normalized_title in used_titles:
+                continue
+            fingerprint = _content_fingerprint(idea)
+            if fingerprint in used_fingerprints:
+                continue
+            candidates.append(idea)
         if not candidates:
             raise CycleError(
                 f"Cannot advance cycle {state['current_cycle']}: field '{field['id']}' "
                 "has no fresh eligible idea. Add a real generator/idea; the field will not be skipped."
             )
         idea = sorted(candidates, key=lambda item: item["idea_id"])[0]
+        fingerprint = _content_fingerprint(idea)
         record.update(status="in_progress", idea_id=idea["idea_id"], title=idea["title"],
                       attempts=record["attempts"] + 1)
         state["active_reservation"] = {
             "cycle": state["current_cycle"], "field_id": field["id"],
-            "idea_id": idea["idea_id"], "title": idea["title"], "reserved_on": date.today().isoformat()
+            "idea_id": idea["idea_id"], "title": idea["title"],
+            "content_fingerprint": fingerprint, "reserved_on": date.today().isoformat()
         }
         _write(state_path, state)
         return {"cycle": state["current_cycle"], "field_id": field["id"], "idea": idea}
@@ -314,6 +339,7 @@ def complete_book(state_path: str | Path, package_path: str, release_report: dic
     record.update(status="completed", package_path=package_path, completed_on=day)
     state["history"].append({"cycle": reservation["cycle"], "field_id": reservation["field_id"],
                              "idea_id": reservation["idea_id"], "title": reservation["title"],
+                             "content_fingerprint": reservation.get("content_fingerprint"),
                              "package_path": package_path, "completed_on": day})
     state["completed_by_week"][week] = state["completed_by_week"].get(week, 0) + 1
     state["active_reservation"] = None
