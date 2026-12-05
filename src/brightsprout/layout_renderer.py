@@ -19,7 +19,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Paragraph
 
 from brightsprout.book_types import load_and_validate_book_plan
-from brightsprout.design_system import resolve_design
+from brightsprout.design_system import BRAND_NAME, resolve_design
 
 PAGE_SIZES = {"A4": A4, "A5": A5, "A6": A6, "US_LETTER": LETTER}
 
@@ -322,11 +322,18 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
 
     if cursor < bottom:
         raise LayoutError(f"{page.get('page_id', page_number)}: page content overlaps the footer")
+    # Consistent running footer: page number centred, publisher mark bottom-right.
+    footer_rule_y = margin + 8 * mm
+    footer_text_y = margin + 3 * mm
     pdf.setStrokeColor(palette["panel"])
-    pdf.line(margin, margin + 8 * mm, width - margin, margin + 8 * mm)
-    pdf.setFont(design["fonts"]["regular"], 8)
+    pdf.setLineWidth(0.6)
+    pdf.line(margin, footer_rule_y, width - margin, footer_rule_y)
     pdf.setFillColor(palette["muted"])
-    pdf.drawCentredString(width / 2, margin + 3 * mm, str(page_number))
+    pdf.setFont(design["fonts"]["regular"], 8)
+    pdf.drawCentredString(width / 2, footer_text_y, str(page_number))
+    pdf.setFillColor(palette["primary"])
+    pdf.setFont(design["fonts"]["bold"], 7)
+    pdf.drawRightString(width - margin, footer_text_y, BRAND_NAME)
     pdf.showPage()
 
 
