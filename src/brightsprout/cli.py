@@ -12,6 +12,7 @@ from brightsprout.production import ProductionError, build_pair, load_manifest
 from brightsprout.procedural_art import render_book_plan
 from brightsprout.story_planner import create_story_plan
 from brightsprout.generators.storybooks import create_storybook_plan
+from brightsprout.generators.colouring_books import create_colouring_book_plan
 from brightsprout.generators.math_workbooks import create_math_workbook_plan
 from brightsprout.generators.puzzle_books import create_puzzle_book_plan
 from brightsprout.generators.specialty_books import (create_early_learning_plan, create_reference_book_plan, create_stem_plan, create_comic_plan)
@@ -180,6 +181,13 @@ def main() -> None:
     activity.add_argument("--age-band", default="6-8", choices=["3-5", "6-8", "9-10", "11-13"])
     activity.add_argument("--pages", type=int, default=12)
     activity.add_argument("--output", type=Path, default=Path("catalogue/activity-book.json"))
+    colouring_plan = sub.add_parser("create-colouring-book-plan", help="Create a 36–40 page colouring plan with distinct fal.ai illustration briefs")
+    colouring_plan.add_argument("--title", default="Colourful Creatures: Forest Friends")
+    colouring_plan.add_argument("--hero", default="elephant")
+    colouring_plan.add_argument("--setting", default="East African woodland")
+    colouring_plan.add_argument("--age-band", default="5-7", choices=["3-5", "5-7", "7-9", "9-12", "11-13"])
+    colouring_plan.add_argument("--pages", type=int, default=36)
+    colouring_plan.add_argument("--output", type=Path, default=Path("catalogue/colouring-book-plan.json"))
     discover_ideas = sub.add_parser("discover-book-ideas", help="Discover fresh curated book concepts without repeating issued ideas")
     discover_ideas.add_argument("--count", type=int, default=16)
     discover_ideas.add_argument("--seed", type=int, default=2026)
@@ -297,6 +305,10 @@ def main() -> None:
         if args.command == "create-activity-book-plan":
             target = create_activity_book_plan(args.output, args.title, args.age_band, args.pages)
             print(f"Created activity-book plan and answer guide: {target}")
+            return
+        if args.command == "create-colouring-book-plan":
+            target = create_colouring_book_plan(args.output, args.title, args.hero, args.setting, args.age_band, args.pages)
+            print(f"Created colouring-book plan (artwork not generated): {target}")
             return
         if args.command == "discover-book-ideas":
             target = discover_book_ideas(args.count, args.seed, args.ledger, args.output)
