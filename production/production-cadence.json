@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "weekly_target": 3,
+  "production_unit": "one_book",
+  "max_concurrent_books": 1,
+  "sequence": "finish_current_book_before_starting_next",
+  "companion_policy": {
+    "required_when_category_or_activity_needs_solutions": true,
+    "produced_with_parent_book": true,
+    "counted_as_separate_weekly_book": false,
+    "must_pass_quality_checks_with_parent": true
+  },
+  "completion_policy": {
+    "count_only_after_all_required_outputs_pass": true,
+    "failed_or_incomplete_book_counts": false,
+    "carry_forward_unfinished_book": true,
+    "do_not_rush_quality_gates_to_meet_weekly_target": true
+  },
+  "weekly_target_is_a_goal_not_a_quality_override": true
+}
