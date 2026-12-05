@@ -31,7 +31,7 @@ def test_review_only_package_cannot_advance_cycle(tmp_path):
     path = tmp_path / "cycle.json"
     save(path)
     reserve_next_book(path, list(IDEA_TEMPLATES), "2026-W49")
-    with pytest.raises(CycleError, match="commercially ready"):
+    with pytest.raises(CycleError, match="review-only draft"):
         complete_book(path, "build/review.zip",
                       {"passed": True, "all_required_outputs_passed": True,
                        "commercially_ready": False}, "2026-12-01", "2026-W49")
