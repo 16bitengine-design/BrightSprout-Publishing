@@ -69,3 +69,6 @@ def test_full_colouring_pipeline_builds_fal_paired_a5_pdfs_and_embeds_each_page_
     assert len(original.pages) == len(solution.pages) == 36
     assert all(len(page.images) == 1 for page in original.pages)
     assert all(len(page.images) == 1 for page in solution.pages)
+    assert (package_dir / "cover-design-proof.pdf").is_file()
+    assert (package_dir / "artwork" / "cover-artwork.png").is_file()
+    assert (package_dir / "artwork" / "cover-artwork-manifest.json").is_file()
