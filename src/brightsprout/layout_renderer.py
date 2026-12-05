@@ -102,7 +102,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
     palette = {key: colors.HexColor(value) for key, value in design["palette"].items()}
     scale = design["type"]
     title_style = ParagraphStyle(
-        "pageTitle", fontName="Helvetica-Bold", fontSize=scale["title"], leading=scale["title"] + 4,
+        "pageTitle", fontName=design["fonts"]["bold"], fontSize=scale["title"], leading=scale["title"] + 4,
         textColor=palette["primary"], spaceAfter=8,
     )
     section_style = ParagraphStyle(
@@ -110,7 +110,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         textColor=palette["primary"], spaceBefore=5, spaceAfter=4,
     )
     body_style = ParagraphStyle(
-        "body", fontName="Helvetica", fontSize=scale["body"], leading=scale["leading"],
+        "body", fontName=design["fonts"]["regular"], fontSize=scale["body"], leading=scale["leading"],
         textColor=palette["ink"], spaceAfter=7,
     )
     small_style = ParagraphStyle(
@@ -324,7 +324,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         raise LayoutError(f"{page.get('page_id', page_number)}: page content overlaps the footer")
     pdf.setStrokeColor(palette["panel"])
     pdf.line(margin, margin + 8 * mm, width - margin, margin + 8 * mm)
-    pdf.setFont("Helvetica", 8)
+    pdf.setFont(design["fonts"]["regular"], 8)
     pdf.setFillColor(palette["muted"])
     pdf.drawCentredString(width / 2, margin + 3 * mm, str(page_number))
     pdf.showPage()
