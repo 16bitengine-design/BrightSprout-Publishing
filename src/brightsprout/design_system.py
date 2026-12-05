@@ -15,6 +15,9 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+import reportlab
 from reportlab.platypus import Paragraph
 
 from brightsprout.book_types import load_and_validate_book_plan
@@ -22,21 +25,51 @@ from brightsprout.book_types import load_and_validate_book_plan
 THEMES: dict[str, dict[str, str]] = {
     "bright_sprout": {
         "primary": "#174C3C", "secondary": "#F2A93B", "accent": "#E56B55",
-        "paper": "#FFF9ED", "ink": "#20332D", "muted": "#5C7068", "panel": "#E7F0E8",
+        "paper": "#FFF9ED", "ink": "#20332D", "muted": "#3D5148", "panel": "#E7F0E8",
     },
     "ocean": {
         "primary": "#164E63", "secondary": "#F2B84B", "accent": "#E87962",
-        "paper": "#F1FAFC", "ink": "#19343D", "muted": "#58717A", "panel": "#DCEEF2",
+        "paper": "#F1FAFC", "ink": "#19343D", "muted": "#354F59", "panel": "#DCEEF2",
     },
     "woodland": {
         "primary": "#465B35", "secondary": "#D7A64A", "accent": "#B96E4B",
-        "paper": "#FBF6E9", "ink": "#343B2B", "muted": "#73765F", "panel": "#E9E8D5",
+        "paper": "#FBF6E9", "ink": "#343B2B", "muted": "#4D543F", "panel": "#E9E8D5",
     },
     "cosmic": {
         "primary": "#393B73", "secondary": "#F0C75E", "accent": "#E58C9B",
-        "paper": "#F6F3FF", "ink": "#292943", "muted": "#666582", "panel": "#E8E4F5",
+        "paper": "#F6F3FF", "ink": "#292943", "muted": "#454563", "panel": "#E8E4F5",
     },
 }
+
+
+_FONT_NAMES = ("BrightSproutSans", "BrightSproutSans-Bold", "BrightSproutSans-Italic", "BrightSproutSans-BoldItalic")
+
+
+def register_book_fonts() -> dict[str, str]:
+    """Register ReportLab's bundled, embeddable humanist sans family.
+
+    Bundled fonts keep PDF typography consistent in local runs and CI without
+    relying on operating-system fonts or external downloads.
+    """
+    font_dir = Path(reportlab.__file__).resolve().parent / "fonts"
+    files = {
+        _FONT_NAMES[0]: font_dir / "Vera.ttf",
+        _FONT_NAMES[1]: font_dir / "VeraBd.ttf",
+        _FONT_NAMES[2]: font_dir / "VeraIt.ttf",
+        _FONT_NAMES[3]: font_dir / "VeraBI.ttf",
+    }
+    registered = set(pdfmetrics.getRegisteredFontNames())
+    for name, path in files.items():
+        if name not in registered:
+            if not path.is_file():
+                raise RuntimeError(f"Required bundled BrightSprout font is missing: {path.name}")
+            pdfmetrics.registerFont(TTFont(name, str(path)))
+    pdfmetrics.registerFontFamily(
+        _FONT_NAMES[0], normal=_FONT_NAMES[0], bold=_FONT_NAMES[1],
+        italic=_FONT_NAMES[2], boldItalic=_FONT_NAMES[3],
+    )
+    return {"regular": _FONT_NAMES[0], "bold": _FONT_NAMES[1],
+            "italic": _FONT_NAMES[2], "bold_italic": _FONT_NAMES[3]}
 
 
 def resolve_design(plan: dict[str, Any]) -> dict[str, Any]:
@@ -48,16 +81,16 @@ def resolve_design(plan: dict[str, Any]) -> dict[str, Any]:
     minimum, maximum = age.get("min_age", 6), age.get("max_age", 8)
     midpoint = (minimum + maximum) / 2
     if midpoint <= 2:
-        scale = {"title": 27, "section": 19, "body": 17, "leading": 23}
+        scale = {"title": 29, "section": 20, "body": 17, "leading": 23}
     elif midpoint <= 5:
-        scale = {"title": 23, "section": 15, "body": 13, "leading": 18}
+        scale = {"title": 25, "section": 16, "body": 14, "leading": 20}
     elif midpoint <= 8:
-        scale = {"title": 20, "section": 12, "body": 10.5, "leading": 15}
+        scale = {"title": 22, "section": 13, "body": 12, "leading": 17}
     elif midpoint <= 10:
-        scale = {"title": 18, "section": 11, "body": 10, "leading": 14}
+        scale = {"title": 20, "section": 12, "body": 11.5, "leading": 16}
     else:
-        scale = {"title": 17, "section": 10.5, "body": 9.5, "leading": 13}
-    return {"name": name, "palette": THEMES[name], "type": scale}
+        scale = {"title": 19, "section": 11.5, "body": 11, "leading": 15}
+    return {"name": name, "palette": THEMES[name], "type": scale, "fonts": register_book_fonts()}
 
 
 def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
@@ -94,7 +127,7 @@ def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
     margin = 13 * mm
     title = Paragraph(
         re.sub(r"\s+", " ", plan["title"]).replace("&", "&amp;"),
-        ParagraphStyle("coverTitle", fontName="Helvetica-Bold",
+        ParagraphStyle("coverTitle", fontName=design["fonts"]["bold"],
                        fontSize=design["type"]["title"] + 4,
                        leading=design["type"]["title"] + 7,
                        textColor=primary, alignment=TA_LEFT, spaceAfter=4),
@@ -104,7 +137,7 @@ def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
 
     subtitle = plan.get("subtitle") or plan.get("tagline") or "A BrightSprout book for curious young minds"
     sub = Paragraph(str(subtitle).replace("&", "&amp;"),
-                    ParagraphStyle("coverSub", fontName="Helvetica",
+                    ParagraphStyle("coverSub", fontName=design["fonts"]["regular"],
                                    fontSize=10, leading=14,
                                    textColor=palette["muted"]))
     _, sub_h = sub.wrap(width - 2 * margin, 22 * mm)
@@ -123,10 +156,10 @@ def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
                   3 * mm, fill=0, stroke=1)
     pdf.setDash()
     pdf.setFillColor(palette["muted"])
-    pdf.setFont("Helvetica-Bold", 9)
+    pdf.setFont(design["fonts"]["bold"], 9)
     pdf.drawCentredString(width / 2, art_top - art_height / 2 + 4 * mm,
                           "FINAL COVER ILLUSTRATION AREA")
-    pdf.setFont("Helvetica", 7.5)
+    pdf.setFont(design["fonts"]["regular"], 7.5)
     pdf.drawCentredString(width / 2, art_top - art_height / 2 - 3 * mm,
                           "Artwork not yet supplied — design proof only")
 
@@ -134,14 +167,14 @@ def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
     pdf.setFillColor(primary)
     pdf.roundRect(margin, footer_y, width - 2 * margin, 10 * mm, 3 * mm, fill=1, stroke=0)
     pdf.setFillColor(colors.white)
-    pdf.setFont("Helvetica-Bold", 8)
+    pdf.setFont(design["fonts"]["bold"], 8)
     pdf.drawCentredString(width / 2, footer_y + 3.5 * mm, "BRIGHTSPROUT PUBLISHING")
 
     age = plan["age_range"]
     pdf.setFillColor(palette["ink"])
     pdf.setFont("Helvetica-Bold", 8)
     pdf.drawString(margin, 10 * mm, f"AGES {age['min_age']}-{age['max_age']}")
-    pdf.setFont("Helvetica", 7)
+    pdf.setFont(design["fonts"]["regular"], 7)
     pdf.drawRightString(width - margin, 10 * mm, plan["category"].replace("_", " ").upper())
     pdf.showPage()
     pdf.save()
