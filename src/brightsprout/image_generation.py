@@ -230,6 +230,7 @@ def _page_art_context(page: dict) -> str:
         "scene_description", "illustration_brief", "visual_description",
         "artwork_brief", "illustration_prompt", "heading", "scenario",
         "instruction", "passage", "fact", "method", "reflect", "explore",
+        "story_text", "page_text", "text", "content", "activity", "child_action",
     ):
         value = page.get(key)
         if isinstance(value, str) and value.strip():
