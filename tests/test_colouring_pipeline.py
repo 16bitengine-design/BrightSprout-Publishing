@@ -42,6 +42,7 @@ def test_full_colouring_pipeline_builds_fal_paired_a5_pdfs_and_embeds_each_page_
         image.save(buffer, format="PNG")
         return buffer.getvalue()
 
+    monkeypatch.setenv("FAL_KEY", "test-key")
     monkeypatch.setattr("brightsprout.image_generation._request_image", fake_request)
     package_dir = tmp_path / "colouring-package"
     archive = build_colouring_book(plan_path, package_dir)
