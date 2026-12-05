@@ -339,3 +339,30 @@ API success and image-dimension checks do not certify attractive composition, ac
 ## BrightSprout playful learning and support-material standard
 
 A playful, age-appropriate editorial voice is required across every catalogue category. Early mathematics should use concrete visual models where useful (for example, illustrated fruit groups before abstract addition). Activity plans may declare `support_materials` as a list of names or `{ "name": "..." }` records; the PDF renderer prints these in a clear “You will need” section. Book authors should include the corresponding printable cards, cut-outs, templates or picture banks in the plan/package whenever the activity depends on them. Practical-skills titles should teach through child-sized stories, illustrations, safe projects and guided practice. Donated and retail editions share the same quality bar.
+
+
+## Balanced publishing cycles
+
+BrightSprout uses a persistent field-by-field cycle ledger at
+`production/cycle-state.json`. The scheduler reserves only the first unfinished
+field, allows one active book, and will not begin another cycle until every
+registered field in the current cycle has a completed release. Failed builds
+return to the same field for retry. Required answer or solution editions remain
+part of their parent book's production unit.
+
+The weekly target is three completed books, not three reservations. It never
+permits fields to be skipped or release checks to be bypassed.
+
+Useful commands after installing the project:
+
+```bash
+brightsprout-cycle status
+brightsprout-cycle produce --ideas build/book-ideas.json
+brightsprout-cycle fail --reason "Describe the failed production gate"
+brightsprout-cycle complete --package build/path/to/package --report build/release-report.json
+```
+
+The `produce` command creates a draft package and keeps the field reserved.
+Draft packages are not commercially ready by default; the completion command
+must only be used with verified release evidence after every applicable
+illustration, editorial, educational, companion-edition and print gate passes.
