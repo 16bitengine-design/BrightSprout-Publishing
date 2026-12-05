@@ -116,6 +116,22 @@ def _content_fingerprint(idea: dict[str, Any]) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def _generated_plan_fingerprint(plan: dict[str, Any]) -> str:
+    """Hash actual page content while ignoring title and generated page identifiers."""
+    payload = {
+        "category": plan.get("category"),
+        "age_range": plan.get("age_range"),
+        "pages": [
+            {key: value for key, value in page.items() if key not in {"page_id", "page_number"}}
+            for page in plan.get("pages", [])
+        ],
+    }
+    if not payload["pages"]:
+        raise CycleError("Generated book plan has no page content to fingerprint")
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def reserve_next_book(state_path: str | Path, ideas: list[dict[str, Any]],
                       week_key: str | None = None) -> dict[str, Any]:
     """Reserve the first pending field; never skip an unsupported or failed field."""
@@ -181,6 +197,20 @@ def produce_reserved_book(state_path: str | Path, ideas: list[dict[str, Any]],
     plan_dir.mkdir(parents=True, exist_ok=True)
     try:
         plan_path = _create_plan(idea, plan_dir / f"{idea['idea_id']}.json")
+        generated_plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        generated_fingerprint = _generated_plan_fingerprint(generated_plan)
+        state = _read(state_path)
+        prior_fingerprints = {
+            item.get("generated_content_fingerprint")
+            for item in state["history"]
+            if item.get("generated_content_fingerprint")
+        }
+        if generated_fingerprint in prior_fingerprints:
+            raise CycleError(
+                "Generated pages duplicate a previously completed book; refusing artwork spend and release packaging"
+            )
+        state["active_reservation"]["generated_content_fingerprint"] = generated_fingerprint
+        _write(state_path, state)
         if idea["generator"] == "colouring_book":
             archive = build_colouring_book(plan_path, package_dir)
             validation = validate_colouring_package(package_dir)
@@ -340,6 +370,7 @@ def complete_book(state_path: str | Path, package_path: str, release_report: dic
     state["history"].append({"cycle": reservation["cycle"], "field_id": reservation["field_id"],
                              "idea_id": reservation["idea_id"], "title": reservation["title"],
                              "content_fingerprint": reservation.get("content_fingerprint"),
+                             "generated_content_fingerprint": reservation.get("generated_content_fingerprint"),
                              "package_path": package_path, "completed_on": day})
     state["completed_by_week"][week] = state["completed_by_week"].get(week, 0) + 1
     state["active_reservation"] = None
