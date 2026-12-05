@@ -32,7 +32,6 @@ from brightsprout.generators.specialty_books import (
 )
 from brightsprout.generators.storybooks import create_storybook_plan
 from brightsprout.review_package import build_review_package, validate_review_package
-from brightsprout.procedural_art import render_storybook_artwork
 
 
 class CatalogueBatchError(ValueError):
@@ -133,11 +132,8 @@ def produce_catalogue_batch(output_dir: str | Path) -> Path:
         safe_id = recipe["title"].lower().replace(" ", "-").replace(":", "").replace("'", "")
         plan_path = plans_dir / f"{index:02d}-{safe_id}.json"
         recipe["create"](plan_path)
-        if recipe["category"] in {"picture_book", "storybook", "fairy_tale_folktale", "beginner_reader"}:
-            illustrated_plan = plans_dir / f"{plan_path.stem}-illustrated.json"
-            artwork_dir = destination / "generated-art" / plan_path.stem
-            render_storybook_artwork(plan_path, artwork_dir, illustrated_plan)
-            plan_path = illustrated_plan
+        # Storybook artwork is generated only by the approved image backend.
+        # Keep catalogue drafts honest and unillustrated until that stage is run.
         package_dir = packages_dir / plan_path.stem
         archive = build_review_package(plan_path, package_dir)
         report = validate_review_package(package_dir)
