@@ -185,7 +185,7 @@ def main() -> None:
     colouring.add_argument("--output", type=Path, default=Path("build/colouring-review"))
     colouring_check = sub.add_parser("validate-colouring-package", help="Verify a paired colouring-book review package")
     colouring_check.add_argument("package", type=Path)
-    render_story_art = sub.add_parser("render-storybook-artwork", help="Generate local full-colour draft art for storybook-family plans")
+    render_story_art = sub.add_parser("render-storybook-artwork", help="Disabled: local geometric art does not meet the required storybook illustration standard")
     render_story_art.add_argument("plan", type=Path)
     render_story_art.add_argument("--output-dir", type=Path, default=Path("build/storybook-artwork"))
     render_story_art.add_argument("--output-plan", type=Path, default=Path("build/storybook-artwork/plan-with-artwork.json"))
