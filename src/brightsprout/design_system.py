@@ -29,19 +29,19 @@ BRAND_NAME = "BrightSprout Publishing"
 THEMES: dict[str, dict[str, str]] = {
     "bright_sprout": {
         "primary": "#174C3C", "secondary": "#F2A93B", "accent": "#E56B55",
-        "paper": "#FFF9ED", "ink": "#20332D", "muted": "#3D5148", "panel": "#E7F0E8",
+        "paper": "#FFFFFF", "ink": "#20332D", "muted": "#3D5148", "panel": "#E7F0E8",
     },
     "ocean": {
         "primary": "#164E63", "secondary": "#F2B84B", "accent": "#E87962",
-        "paper": "#F1FAFC", "ink": "#19343D", "muted": "#354F59", "panel": "#DCEEF2",
+        "paper": "#FFFFFF", "ink": "#19343D", "muted": "#354F59", "panel": "#DCEEF2",
     },
     "woodland": {
         "primary": "#465B35", "secondary": "#D7A64A", "accent": "#B96E4B",
-        "paper": "#FBF6E9", "ink": "#343B2B", "muted": "#4D543F", "panel": "#E9E8D5",
+        "paper": "#FFFFFF", "ink": "#343B2B", "muted": "#4D543F", "panel": "#E9E8D5",
     },
     "cosmic": {
         "primary": "#393B73", "secondary": "#F0C75E", "accent": "#E58C9B",
-        "paper": "#F6F3FF", "ink": "#292943", "muted": "#454563", "panel": "#E8E4F5",
+        "paper": "#FFFFFF", "ink": "#292943", "muted": "#454563", "panel": "#E8E4F5",
     },
 }
 
