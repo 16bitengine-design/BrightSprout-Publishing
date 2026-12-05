@@ -113,11 +113,22 @@ def attach_page_artwork(
 
     if attached == 0:
         raise ArtworkAssetError("No pages in this plan require illustration assets")
-    plan["artwork_provenance"] = {
-        "method": "provider-neutral attached artwork",
+    generation_manifest_path = source_art / "generation-manifest.json"
+    generation = {}
+    if generation_manifest_path.is_file():
+        try:
+            generation = json.loads(generation_manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ArtworkAssetError(f"Could not read generation provenance manifest: {exc}") from exc
+    provenance = {
+        "method": f"{generation.get('provider', 'provider-neutral')} artwork attachment",
         "asset_count": attached,
         "status": "awaiting_visual_and_editorial_review",
     }
+    for field in ("provider", "model", "image_size", "estimated_cost_usd", "generated_image_count", "style_reference_used"):
+        if field in generation:
+            provenance[field] = generation[field]
+    plan["artwork_provenance"] = provenance
     plan["production_status"] = "draft_with_artwork_assets_attached_requires_visual_review"
     validate_book_plan(plan)
     target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
