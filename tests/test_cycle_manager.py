@@ -123,3 +123,34 @@ def test_colouring_field_reserves_a_36_page_colouring_plan(tmp_path, monkeypatch
     assert len(plan["pages"]) >= 36
     assert result["commercially_ready"] is False
     assert cycle_status(state_path)["active_reservation"]["field_id"] == "colouring"
+
+
+
+def test_completion_requires_package_manifest_and_matching_release_digest(tmp_path):
+    import hashlib
+
+    path = tmp_path / "cycle.json"
+    save(path)
+    reserve_next_book(path, list(IDEA_TEMPLATES), "2026-W49")
+    package = tmp_path / "package"
+    package.mkdir()
+    manifest_path = package / "package-manifest.json"
+    manifest_path.write_text(json.dumps({
+        "schema_version": 1,
+        "commercially_ready": True,
+        "release_gates": {"illustration_quality": "passed", "editorial_review": "passed"},
+        "release_blockers": [],
+    }), encoding="utf-8")
+    digest = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    report = {
+        "passed": True,
+        "all_required_outputs_passed": True,
+        "commercially_ready": True,
+        "manifest_sha256": "not-the-package-digest",
+    }
+    with pytest.raises(CycleError, match="does not match"):
+        complete_book(path, str(package), report, "2026-12-01", "2026-W49")
+    report["manifest_sha256"] = digest
+    completed = complete_book(path, str(package), report, "2026-12-01", "2026-W49")
+    assert completed["completed_book_count"] == 1
+    assert cycle_status(path)["active_reservation"] is None
