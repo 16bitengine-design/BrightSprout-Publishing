@@ -212,10 +212,9 @@ def main() -> None:
     story_art = sub.add_parser("create-story-illustration-plan", help="Create page prompts and character reference sheets for a storybook plan")
     story_art.add_argument("plan", type=Path)
     story_art.add_argument("--output", type=Path, default=Path("build/story-illustration-plan.json"))
-    generate_art = sub.add_parser("generate-storybook-artwork", help="Generate premium Gemini storybook art with a cost cap")
+    generate_art = sub.add_parser("generate-storybook-artwork", help="Generate premium fal.ai storybook illustrations with a cost cap")
     generate_art.add_argument("brief", type=Path)
     generate_art.add_argument("--output-dir", type=Path, default=Path("build/generated-storybook-art"))
-    generate_art.add_argument("--image-size", choices=["1K", "2K", "4K"], default="4K")
     generate_art.add_argument("--max-images", type=int, default=40)
     generate_art.add_argument("--max-estimated-cost-usd", type=float, default=10.0)
     generate_art.add_argument("--style-reference", type=Path, default=None)
@@ -349,7 +348,7 @@ def main() -> None:
             return
         if args.command == "generate-storybook-artwork":
             target = generate_storybook_artwork(
-                args.brief, args.output_dir, image_size=args.image_size,
+                args.brief, args.output_dir,
                 max_images=args.max_images,
                 max_estimated_cost_usd=args.max_estimated_cost_usd,
                 style_reference=args.style_reference,
