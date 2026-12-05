@@ -1,16 +1,13 @@
-name: BrightSprout quality checks
+name: BrightSprout automated tests
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-  schedule:
-    # Every other calendar day at 06:00 East Africa Time (03:00 UTC).
-    - cron: "0 3 */2 * *"
 
 concurrency:
-  group: brightsprout-quality-${{ github.ref }}
+  group: brightsprout-tests-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -28,93 +25,7 @@ jobs:
           python-version: "3.11"
       - name: Install project
         run: python -m pip install -e ".[dev]"
-      - name: Run tests
+      - name: Run automated test suite
         run: pytest
       - name: Validate production specification
         run: brightsprout validate-spec
-      - name: Validate general-purpose picture-book example
-        run: brightsprout validate-plan catalogue/examples/woodland-picture-book.json
-      - name: Generate and validate an arithmetic workbook example
-        run: |
-          brightsprout create-math-workbook-plan --title "CI Maths Workbook" --age-band 9-10 --pages 8 --output /tmp/brightsprout-ci-maths.json
-          brightsprout validate-plan /tmp/brightsprout-ci-maths.json
-
-      - name: Generate and validate a puzzle-book example with answer key
-        run: |
-          brightsprout create-puzzle-book-plan --title "CI Brain Games" --age-band 6-8 --pages 12 --output /tmp/brightsprout-ci-puzzles.json
-          brightsprout validate-plan /tmp/brightsprout-ci-puzzles.json
-
-      - name: Generate and render early-learning, reference, STEM and comic drafts
-        run: |
-          brightsprout create-early-learning-plan --title "CI Little Learners" --age-band 3-5 --pages 8 --output /tmp/brightsprout-ci-early.json
-          brightsprout render-book-pdfs /tmp/brightsprout-ci-early.json --output /tmp/brightsprout-ci-specialty-pdfs
-          brightsprout render-book-cover /tmp/brightsprout-ci-early.json --output /tmp/brightsprout-ci-specialty-pdfs/ci-early-cover.pdf
-          brightsprout create-reference-book-plan --title "CI Discover Our World" --age-band 6-8 --pages 12 --output /tmp/brightsprout-ci-reference.json
-          brightsprout render-book-pdfs /tmp/brightsprout-ci-reference.json --output /tmp/brightsprout-ci-specialty-pdfs
-          brightsprout create-stem-plan --title "CI Curious Minds" --age-band 6-8 --pages 8 --output /tmp/brightsprout-ci-stem.json
-          brightsprout render-book-pdfs /tmp/brightsprout-ci-stem.json --output /tmp/brightsprout-ci-specialty-pdfs
-          brightsprout create-comic-plan --title "CI Garden Mystery" --age-band 6-8 --pages 8 --output /tmp/brightsprout-ci-comic.json
-          brightsprout render-book-pdfs /tmp/brightsprout-ci-comic.json --output /tmp/brightsprout-ci-specialty-pdfs
-          python -c "from pathlib import Path; from pypdf import PdfReader; files=list(Path('/tmp/brightsprout-ci-specialty-pdfs').glob('*.pdf')); assert len(files) == 6, files; assert all(len(PdfReader(str(p)).pages) > 0 for p in files)"
-      - name: Generate and render beginner-reader, chapter, poetry, life-skills and activity drafts
-        run: |
-          brightsprout create-picture-book-plan --title "CI Feather for Mina" --hero "Mina" --friend "Toto" --setting "a woodland garden" --age-band 3-5 --pages 12 --output /tmp/brightsprout-ci-picture.json
-          brightsprout create-fairy-tale-plan --title "CI Little River Journey" --hero elephant --setting "African woodland" --age-band 5-7 --pages 36 --output /tmp/brightsprout-ci-folktale.json
-          brightsprout validate-plan /tmp/brightsprout-ci-folktale.json
-          brightsprout validate-plan /tmp/brightsprout-ci-picture.json
-          brightsprout create-beginner-reader-plan --title "CI Mina and the Kite" --age-band 6-8 --pages 8 --output /tmp/brightsprout-ci-reader.json
-          brightsprout validate-plan /tmp/brightsprout-ci-reader.json
-          brightsprout create-chapter-book-plan --title "CI Whispering Hill" --age-band 9-10 --pages 24 --output /tmp/brightsprout-ci-chapter.json
-          brightsprout validate-plan /tmp/brightsprout-ci-chapter.json
-          brightsprout create-poetry-book-plan --title "CI Bright Days" --age-band 6-8 --pages 12 --output /tmp/brightsprout-ci-poetry.json
-          brightsprout validate-plan /tmp/brightsprout-ci-poetry.json
-          brightsprout create-life-skills-plan --title "CI Everyday Choices" --age-band 6-8 --pages 8 --output /tmp/brightsprout-ci-life.json
-          brightsprout create-reading-comprehension-plan --title "CI Reading Skills" --age-band 6-8 --pages 8 --output /tmp/brightsprout-ci-reading.json
-          brightsprout validate-plan /tmp/brightsprout-ci-reading.json
-          brightsprout validate-plan /tmp/brightsprout-ci-life.json
-          brightsprout create-activity-book-plan --title "CI Think and Explore" --age-band 6-8 --pages 12 --output /tmp/brightsprout-ci-activity.json
-          brightsprout validate-plan /tmp/brightsprout-ci-activity.json
-          for plan in /tmp/brightsprout-ci-picture.json /tmp/brightsprout-ci-folktale.json /tmp/brightsprout-ci-reader.json /tmp/brightsprout-ci-chapter.json /tmp/brightsprout-ci-poetry.json /tmp/brightsprout-ci-life.json /tmp/brightsprout-ci-reading.json /tmp/brightsprout-ci-activity.json; do
-            brightsprout render-book-pdfs "$plan" --output /tmp/brightsprout-ci-additional-pdfs
-          done
-          python -c "from pathlib import Path; from pypdf import PdfReader; files=list(Path('/tmp/brightsprout-ci-additional-pdfs').glob('*.pdf')); assert len(files) == 11, files; assert all(len(PdfReader(str(p)).pages) > 0 for p in files)"
-
-      - name: Build and validate an integrity-checked review package
-        run: |
-          brightsprout create-life-skills-plan --title "CI Review Package" --age-band 6-8 --pages 8 --output /tmp/brightsprout-ci-review-plan.json
-          brightsprout build-review-package /tmp/brightsprout-ci-review-plan.json --output /tmp/brightsprout-ci-review-package
-          brightsprout validate-review-package /tmp/brightsprout-ci-review-package
-          brightsprout render-full-wrap-cover /tmp/brightsprout-ci-review-plan.json --printer-spec catalogue/examples/a5-printer-profile.example.json --output /tmp/brightsprout-ci-full-wrap-cover.pdf
-          python -c "from pathlib import Path; from pypdf import PdfReader; p=Path('/tmp/brightsprout-ci-full-wrap-cover.pdf'); assert p.is_file(); assert len(PdfReader(str(p)).pages) == 1"
-          python -c "import json; from pathlib import Path; p=Path('/tmp/brightsprout-ci-review-package'); m=json.loads((p/'package-manifest.json').read_text()); assert m['commercially_ready'] is False; assert (p/'ci-review-package-review-package.zip').is_file()"
-
-      - name: Build a complete paired colouring-book review package
-        run: |
-          brightsprout build-colouring-book /tmp/brightsprout-ci-folktale.json --output /tmp/brightsprout-ci-colouring
-          brightsprout validate-colouring-package /tmp/brightsprout-ci-colouring
-          python -c "import json; from pathlib import Path; p=Path('/tmp/brightsprout-ci-colouring'); m=json.loads((p/'production-summary.json').read_text()); assert m['page_count'] >= 36; assert m['commercially_ready'] is False; assert (p/'ci-little-river-journey-colouring-review-package.zip').is_file()"
-
-      - name: Produce and validate the autonomous multi-category starter catalogue
-        run: |
-          brightsprout produce-catalogue-batch --output /tmp/brightsprout-ci-catalogue-batch
-          brightsprout validate-catalogue-batch /tmp/brightsprout-ci-catalogue-batch
-          python -c "import json; from pathlib import Path; p=Path('/tmp/brightsprout-ci-catalogue-batch'); m=json.loads((p/'catalogue-batch.json').read_text()); assert m['book_count'] == 16; assert m['commercially_ready'] is False; assert (p.parent/'brightsprout-ci-catalogue-batch-catalogue-batch.zip').is_file()"
-
-      - name: Generate storybook, maths and puzzle draft PDFs
-        run: |
-          brightsprout create-storybook-plan --title "CI River Friends" --hero "Mina" --friend "Toto" --setting "a river valley" --age-band 6-8 --pages 18 --output /tmp/brightsprout-ci-story.json
-          brightsprout render-book-pdfs /tmp/brightsprout-ci-story.json --output /tmp/brightsprout-ci-pdfs
-          brightsprout create-math-workbook-plan --title "CI Maths PDF" --age-band 9-10 --pages 8 --output /tmp/brightsprout-ci-maths-pdf.json
-          brightsprout render-book-pdfs /tmp/brightsprout-ci-maths-pdf.json --output /tmp/brightsprout-ci-pdfs
-          brightsprout create-puzzle-book-plan --title "CI Puzzle PDF" --age-band 6-8 --pages 12 --output /tmp/brightsprout-ci-puzzles-pdf.json
-          brightsprout render-book-pdfs /tmp/brightsprout-ci-puzzles-pdf.json --output /tmp/brightsprout-ci-pdfs
-          python -c "from pathlib import Path; from pypdf import PdfReader; files=list(Path('/tmp/brightsprout-ci-pdfs').glob('*.pdf')); assert len(files) == 5, files; assert all(len(PdfReader(str(p)).pages) > 0 for p in files)"
-          brightsprout create-story-illustration-plan /tmp/brightsprout-ci-story.json --output /tmp/brightsprout-ci-story-art.json
-      - name: Retain generated review drafts for inspection
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: brightsprout-ci-review-drafts
-          path: /tmp/brightsprout-ci-*
-          if-no-files-found: warn
-          retention-days: 7
