@@ -167,6 +167,7 @@ def generate_storybook_artwork(
             "artist, book illustration or copyrighted character. "
             f"BOOK: {brief.get('title', '')}. PAGE: {page.get('page_number', '')}. "
             f"SCENE: {page.get('scene_description', '')}. "
+            f"TEXT SAFE AREA: {page.get('text_safe_area', 'as composition allows')}. "
             f"ART DIRECTION: {page.get('prompt', '')}"
         )
         raw_path.write_bytes(_request_image(prompt, key, size, references))
