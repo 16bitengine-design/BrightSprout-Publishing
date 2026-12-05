@@ -15,8 +15,9 @@ from typing import Any
 from pypdf import PdfReader
 
 from brightsprout.production import ProductionError, build_pair, load_manifest, validate_pdf_pair
-from brightsprout.image_generation import ImageGenerationError, generate_colouring_artwork
+from brightsprout.image_generation import ImageGenerationError, generate_colouring_artwork, generate_cover_artwork
 from brightsprout.book_types import load_and_validate_book_plan
+from brightsprout.design_system import render_cover_pdf
 
 
 class ColouringPipelineError(ValueError):
@@ -55,6 +56,12 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
         generation_path = generate_colouring_artwork(
             plan_copy, destination / "artwork", max_pages=len(plan["pages"]), max_estimated_cost_usd=2.0,
         )
+        cover_art_path = generate_cover_artwork(
+            plan_copy, destination / "artwork", max_estimated_cost_usd=0.05,
+        )
+        plan["cover_artwork_path"] = cover_art_path.relative_to(destination).as_posix()
+        plan["cover_artwork_status"] = "generated_pending_visual_editorial_review"
+        plan_copy.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         generated = json.loads(generation_path.read_text(encoding="utf-8"))
         if generated.get("artwork_status") != "technical_checks_passed_pending_visual_editorial_review":
             raise ColouringPipelineError("Generated colouring artwork has not passed its technical checks.")
@@ -96,6 +103,8 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
         report_path = destination / "artwork-quality-report.json"
         report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         original_pdf, solution_pdf = build_pair(manifest_path, destination / "editions")
+        cover_pdf = destination / "cover-design-proof.pdf"
+        render_cover_pdf(plan_copy, cover_pdf)
         validate_pdf_pair(original_pdf, solution_pdf, len(manifest["pages"]))
         for pdf_path in (original_pdf, solution_pdf):
             reader = PdfReader(str(pdf_path))
@@ -111,6 +120,7 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
         generation_path,
         manifest_path,
         report_path,
+        cover_pdf,
         original_pdf,
         solution_pdf,
         *sorted((destination / "artwork").glob("*.png")),
@@ -142,7 +152,7 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
         "print_ready": False,
         "release_blockers": [
             "Fal.ai-generated artwork has not passed artistic/editorial review.",
-            "Cover artwork and printer-specific full-wrap dimensions are not included.",
+            "The cover is a front-cover design proof; a printer-specific full-wrap cover is not complete.",
             "Printer-specific colour, bleed, binding and production preflight are not complete.",
         ],
         "files": records,
