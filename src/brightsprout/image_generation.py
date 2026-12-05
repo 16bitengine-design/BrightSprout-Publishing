@@ -517,3 +517,77 @@ def generate_colouring_artwork(
     manifest_path = target / "colouring-generation-manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return manifest_path
+
+
+
+def generate_cover_artwork(
+    plan_path: str | Path,
+    output_dir: str | Path,
+    *,
+    api_key: str | None = None,
+    max_estimated_cost_usd: float = 0.05,
+) -> Path:
+    """Generate one original, text-free front-cover illustration for a real book plan."""
+    from brightsprout.book_types import load_and_validate_book_plan
+
+    key = api_key or os.environ.get("FAL_KEY")
+    if not key:
+        raise ImageGenerationError("Set FAL_KEY in the environment or GitHub Actions Secrets.")
+    source = Path(plan_path).resolve()
+    plan = load_and_validate_book_plan(source)
+    estimate = estimate_cost_usd(1, 0)
+    if estimate > max_estimated_cost_usd:
+        raise ImageGenerationError(
+            f"Estimated cover-art cost is ${estimate:.3f}, above the configured cap of ${max_estimated_cost_usd:.2f}."
+        )
+    age = plan["age_range"]
+    characters = plan.get("characters", [])
+    character_context = "; ".join(
+        f"{item.get('name', 'character')}: {item.get('species', 'original character')}, "
+        f"{item.get('visual_identity', item.get('personality', ''))}"
+        for item in characters if isinstance(item, dict)
+    )
+    scene_context = plan.get("cover_illustration_brief") or plan.get("setting") or ""
+    if not scene_context:
+        first_page = plan["pages"][0]
+        scene_context = first_page.get("scene_description") or first_page.get("illustration_brief") or ""
+    prompt = (
+        "Create one exceptional, original front-cover illustration for a professionally published "
+        "children's book. The artwork must be a single finished illustration, not a book mockup. "
+        "Portrait A5 composition, strong readable focal point, expressive characters with clear action, "
+        "beautiful layered environment, thoughtful foreground/midground/background, polished 2D storybook "
+        "illustration, appealing colour harmony, rich but controlled detail, clean silhouettes and excellent "
+        "visual storytelling. Make the characters visibly interact with the setting or each other; avoid "
+        "static character line-ups. Leave a calm uncluttered area near the upper portion for the publisher "
+        "to add the title later. Do not render any text, letters, numbers, logos, watermarks, borders or "
+        "typography. Do not imitate any existing artist, book cover, franchise or copyrighted character. "
+        f"BOOK TITLE CONTEXT: {plan['title']}. CATEGORY: {plan['category']}. "
+        f"TARGET AGE: {age['min_age']}-{age['max_age']}. SETTING: {plan.get('setting', '')}. "
+        f"CHARACTER DESIGN CONTEXT: {character_context}. SCENE DIRECTION: {scene_context}. "
+        "The result must be original, warm, playful and commercially polished for children."
+    )
+    target = Path(output_dir).resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    raw_path = target / ".cover-artwork-raw.png"
+    final_path = target / "cover-artwork.png"
+    raw_path.write_bytes(_request_image(prompt, key))
+    _prepare_a5(raw_path, final_path)
+    raw_path.unlink(missing_ok=True)
+    manifest = {
+        "schema_version": 1,
+        "provider": "fal.ai",
+        "model": MODEL,
+        "category": plan["category"],
+        "book_id": plan["book_id"],
+        "title": plan["title"],
+        "output_dimensions": list(OUTPUT_SIZE),
+        "final_dimensions": list(A5_PIXELS),
+        "estimated_cost_usd": round(estimate, 4),
+        "artwork_status": "generated_pending_visual_editorial_review",
+        "text_rendered": False,
+        "artistic_quality_assessed": False,
+        "asset": final_path.name,
+    }
+    manifest_path = target / "cover-artwork-manifest.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return final_path
