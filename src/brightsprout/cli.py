@@ -319,7 +319,7 @@ def main() -> None:
         if args.command == "build-colouring-book":
             archive = build_colouring_book(args.plan, args.output)
             print(f"Created paired colouring-book review package: {archive}")
-            print("Procedural artwork passed technical preflight only; artistic and print approval remain outstanding.")
+            print("Fal.ai paired artwork passed technical preflight only; artistic and print approval remain outstanding.")
             return
         if args.command == "validate-colouring-package":
             report = validate_colouring_package(args.package)
