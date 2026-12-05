@@ -54,7 +54,7 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
         shutil.copy2(source, plan_copy)
 
         generation_path = generate_colouring_artwork(
-            plan_copy, destination / "artwork", max_pages=len(plan["pages"]), max_estimated_cost_usd=2.0,
+            plan_copy, destination / "artwork", max_pages=len(plan["pages"]), max_estimated_cost_usd=1.95,
         )
         cover_art_path = generate_cover_artwork(
             plan_copy, destination / "artwork", max_estimated_cost_usd=0.05,
