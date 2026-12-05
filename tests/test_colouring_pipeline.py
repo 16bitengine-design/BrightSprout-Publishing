@@ -30,15 +30,20 @@ def test_full_colouring_pipeline_builds_fal_paired_a5_pdfs_and_embeds_each_page_
     plan_path = tmp_path / "colouring-plan.json"
     plan_path.write_text(json.dumps(plan), encoding="utf-8")
 
+    call_count = 0
+
     def fake_request(prompt, api_key, references=None):
+        nonlocal call_count
+        call_count += 1
         buffer = io.BytesIO()
         if "pure black ink line art" in prompt:
             image = Image.new("RGB", (600, 800), "white")
             draw = ImageDraw.Draw(image)
-            draw.ellipse((100, 120, 500, 650), outline="black", width=8)
-            draw.line((150, 600, 450, 600), fill="black", width=8)
+            offset = call_count % 30
+            draw.ellipse((100 + offset, 120, 500, 650), outline="black", width=8)
+            draw.line((150, 600 - offset, 450, 600 - offset), fill="black", width=8)
         else:
-            image = Image.new("RGB", (600, 800), (220, 150, 80))
+            image = Image.new("RGB", (600, 800), (220, 150, 80 + call_count % 50))
         image.save(buffer, format="PNG")
         return buffer.getvalue()
 
