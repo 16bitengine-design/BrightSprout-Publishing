@@ -29,7 +29,6 @@ from brightsprout.generators.specialty_books import (
 )
 from brightsprout.generators.storybooks import create_storybook_plan
 from brightsprout.generators.colouring_books import create_colouring_book_plan
-from brightsprout.story_planner import create_story_plan
 from brightsprout.review_package import build_review_package, validate_review_package
 
 
