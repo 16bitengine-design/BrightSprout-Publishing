@@ -8,16 +8,10 @@ on:
         required: true
         default: catalogue/examples/woodland-picture-book.json
         type: string
-      image_size:
-        description: Output resolution (4K is recommended for print artwork)
-        required: true
-        default: 4K
-        type: choice
-        options: [2K, 4K]
       max_cost_usd:
-        description: Maximum estimated image-generation spend for this run
+        description: Maximum estimated fal.ai illustration spend for this run
         required: true
-        default: "10.00"
+        default: "1.00"
         type: string
       style_reference:
         description: Optional repository path to the approved BrightSprout style reference image
@@ -49,16 +43,15 @@ jobs:
           brightsprout create-story-illustration-plan "$BOOK_PLAN" --output build/illustration-briefs.json
       - name: Generate original character sheets and page illustrations
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
         run: |
-          test -n "$GEMINI_API_KEY" || (echo "Add GEMINI_API_KEY under repository Actions secrets." && exit 1)
+          test -n "$FAL_KEY" || (echo "Add FAL_KEY under repository Actions secrets." && exit 1)
           EXTRA_ARGS=()
           if [ -n "${{ inputs.style_reference }}" ]; then
             EXTRA_ARGS+=(--style-reference "${{ inputs.style_reference }}")
           fi
           brightsprout generate-storybook-artwork build/illustration-briefs.json \
             --output-dir build/generated-storybook-art \
-            --image-size "${{ inputs.image_size }}" \
             --max-estimated-cost-usd "${{ inputs.max_cost_usd }}" \
             "${EXTRA_ARGS[@]}"
       - name: Attach artwork and build review package
