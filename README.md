@@ -77,15 +77,15 @@ A title is complete only when every output required by its category passes conte
 - `book_types.py`: age-range, category and page-profile registry.
 - `content_validation.py`: shared content safeguards, including the no-free-drawing rule for activity-style books.
 - Specialist generators: story, early learning, education, puzzles, comics, reference, poetry, STEM and life skills (being added incrementally).
-- Illustrations: provider-neutral planning and attachment, local procedural artwork for colouring/activity drafts and technical tests, plus fal.ai FLUX.2 Flash for premium storybook illustrations only.
+- Illustrations: page-specific fal.ai FLUX.2 Flash assets across supported book categories, with page-by-page embedding and coverage checks; procedural artwork remains limited to technical tests and the legacy colouring draft pipeline.
 - Layout and export: a general-purpose draft PDF renderer supports storybooks, maths workbooks, puzzle books, early-learning books, knowledge/reference books, supervised STEM activity books and comic scripts. Matching answer-key PDFs are produced where appropriate. The existing paired A5 colouring pipeline remains a separate specialised route.
 - Quality control: age suitability, content accuracy, originality/provenance, activity answer verification and print preflight.
 
 ## Development status
 
-This repository currently contains the project specification and initial automation foundation. The illustration planner creates prompt packages; the integrated fal.ai illustration backend can generate artwork, but cannot certify its artistic quality. The general-purpose PDF renderer produces review proofs across the current picture-book, fairy-tale/folktale, story, maths, reading-comprehension, puzzle, early-learning, reference, STEM, comic, beginner-reader, chapter-book, poetry, life-skills and activity-book families; unrendered story and comic illustrations are explicitly marked as placeholders. No title should be treated as commercially complete until final artwork, editorial review and print preflight have passed.
+This repository now has page-level illustration generation and PDF embedding checks across book categories. The production route can generate and attach illustrations with fal.ai under a per-book cost cap, then verify that attached artwork is embedded in the actual interior PDFs. These checks establish technical coverage, not artistic approval. No title is commercially complete until the required artwork, editorial, educational/safety, companion-edition and printer-specific release gates pass.
 
-## fal.ai illustration generation\n\nThe only external image-generation service is fal.ai FLUX.2 Flash (`fal-ai/flux-2/flash`), with its Flash edit endpoint used when page art needs character/style reference images. fal.ai is called only by `generate-storybook-artwork` for character sheets and illustration assets. It is never used for manuscript text, puzzles, answer keys, book planning, page layout or PDF rendering. The workflow reads `FAL_KEY` from GitHub Actions Secrets and enforces an estimated spend cap before making requests. Generated files are review assets, not automatically approved for publication.\n\n## Run checks locally
+## fal.ai illustration generation\n\nThe only external image-generation service is fal.ai FLUX.2 Flash (`fal-ai/flux-2/flash`). The `generate-book-artwork` command and queued production route use it only for page illustrations; it is never used for manuscript text, puzzles, answer keys, book planning, page layout or PDF rendering. The generator checks the image count and estimated spend cap before making requests. Generated artwork is embedded into the interior PDF and technically checked, but still requires visual/editorial review.\n\n## Run checks locally
 
 ```bash
 python -m pip install -e ".[dev]"
@@ -95,7 +95,7 @@ python -m brightsprout validate-spec
 
 ## Privacy and credentials
 
-Never commit API keys, passwords, access tokens, private customer data, or other secrets. Store the fal.ai key as the GitHub Actions secret FAL_KEY. It is used only by the illustration-generation workflow. Generated books and assets should be reviewed for licensing and child-safety requirements before release.
+Never commit API keys, passwords, access tokens, private customer data, or other secrets. Store the fal.ai key as the GitHub Actions secret FAL_KEY for future queued production runs, or provide it as an environment secret when running a production command. It is used only for illustration generation. Generated books and assets should be reviewed for licensing and child-safety requirements before release.
 
 
 ## Production engine (initial implementation)
@@ -316,22 +316,24 @@ Name each image after its page ID (for example, `page-001.png`). The attachment 
 The catalogue and CI workflows deliberately keep every generated title marked as a review draft until those release gates are satisfied.
 
 
-## fal.ai premium storybook illustration backend
+## fal.ai page illustration backend
 
-BrightSprout uses fal.ai FLUX.2 Flash exclusively for illustration assets. The text-to-image endpoint creates original character reference sheets; the Flash edit endpoint uses those references to guide page illustrations and improve character continuity. Images are exported to the A5 1748 × 2480 px, 300-DPI canvas. This upscaling is a print-layout preparation step, not proof that the source image contains native 300-DPI detail.
+BrightSprout uses fal.ai FLUX.2 Flash exclusively for illustration assets. The page-art endpoint creates original illustrations for the required pages of each supported book category. An optional style reference can be used for visual cohesion. Images are exported to the A5 1748 × 2480 px, 300-DPI canvas. This upscaling is a print-layout preparation step, not proof that the source image contains native 300-DPI detail.
 
 The backend estimates output-image cost plus reference-image input cost before making requests and refuses runs above the configured spending cap. The current output target is 1444 × 2048 px; final A5 assets are resampled to 1748 × 2480 px. fal.ai pricing is USD 0.005 per megapixel for FLUX.2 Flash; edit requests also incur reference-image input charges. Check the current model pricing before production runs: https://fal.ai/models/fal-ai/flux-2/flash.
 
-Set `FAL_KEY` as a GitHub Actions repository secret. Never put the key in a plan, source file, log, or commit. It is passed only to the illustration-generation workflow.
+Set `FAL_KEY` as a GitHub Actions repository secret for the future queued production workflow, or export it locally for a deliberate production run. Never put the key in a plan, source file, log, or commit.
 
 ```bash
-brightsprout create-story-illustration-plan catalogue/my-storybook.json --output build/illustration-briefs.json
-brightsprout generate-storybook-artwork build/illustration-briefs.json --output-dir build/generated-storybook-art --max-estimated-cost-usd 1
-brightsprout attach-page-artwork catalogue/my-storybook.json --artwork-dir build/generated-storybook-art --output build/my-storybook-with-artwork.json
-brightsprout build-review-package build/my-storybook-with-artwork.json --output build/my-storybook-review
+brightsprout generate-book-artwork catalogue/my-book-plan.json \
+  --output-dir build/generated-book-art \
+  --output-plan build/my-book-plan-with-artwork.json \
+  --max-estimated-cost-usd 2
+brightsprout build-review-package build/my-book-plan-with-artwork.json \
+  --output build/my-book-review
 ```
 
-The manual GitHub Actions workflow **Generate premium storybook illustrations** uses `FAL_KEY`, enforces a spending cap, and uploads an illustrated review package. An optional approved style-reference image can be supplied. fal.ai is not used for manuscript writing, puzzle generation, answer keys, book planning, page layout or PDF rendering; those remain local BrightSprout code.
+The standalone workflow that generated illustrations from a default example plan has been removed. The queued production route is the intended integration point: it reserves a real catalogue idea, creates the book plan, generates only the required illustrations within the cost cap, attaches those assets, and embeds them in the interior PDFs. It does not yet create a commercially released book automatically; editorial, educational/safety and printer-specific checks remain release gates.
 
 API success and image-dimension checks do not certify attractive composition, accurate anatomy, story fidelity, character identity consistency or commercial suitability. All generated books remain review drafts until visual, editorial and print-production gates pass. Do not treat a successful API call or PDF build as artistic approval.
 
