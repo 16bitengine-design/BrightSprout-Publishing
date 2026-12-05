@@ -35,15 +35,15 @@ def _problem(operation: str, a: int, b: int) -> tuple[str, int]:
         return f"{dividend} ÷ {divisor} = ____", a
     raise ValueError(f"Unsupported operation: {operation}")
 
-def _problems_for_page(operation: str, page_index: int, low: int, high: int) -> list[dict[str, Any]]:
+def _problems_for_page(operation: str, page_index: int, low: int, high: int, variation_seed: int = 0) -> list[dict[str, Any]]:
     span = high - low + 1
     problems = []
     for index in range(6):
         # Deterministic, varied values with no dependency on runtime randomness.
         if operation == "multiplication":
             operand_high = min(high, 12 if high <= 1000 else 100)
-            a = 1 + ((page_index * 17 + index * 11 + 3) % operand_high)
-            b = 1 + ((page_index * 7 + index * 13 + 5) % operand_high)
+            a = 1 + (((page_index + variation_seed * 7) * 17 + index * 11 + 3) % operand_high)
+            b = 1 + (((page_index + variation_seed * 11) * 7 + index * 13 + 5) % operand_high)
         elif operation == "division":
             quotient_high, divisor_high = min(high, 100), 12
             a = 1 + ((page_index * 17 + index * 11 + 3) % quotient_high)
@@ -61,6 +61,7 @@ def create_math_workbook_plan(
     age_band: str = "6-8",
     pages: int = 8,
     operations: list[str] | None = None,
+    variation_seed: int = 0,
 ) -> Path:
     """Create an age-banded arithmetic workbook with a computed answer-key companion."""
     if not isinstance(title, str) or not title.strip():
@@ -81,7 +82,7 @@ def create_math_workbook_plan(
     answer_pages = []
     for page_index in range(pages):
         operation = ordered[page_index % len(ordered)]
-        questions = _problems_for_page(operation, page_index, profile["min"], profile["max"])
+        questions = _problems_for_page(operation, page_index, profile["min"], profile["max"], variation_seed)
         page_questions = []
         for question in questions:
             item = {"question_id": question["question_id"], "prompt": question["prompt"]}
