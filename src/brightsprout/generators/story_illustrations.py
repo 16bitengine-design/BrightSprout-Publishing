@@ -40,7 +40,7 @@ def create_story_illustration_plan(plan_path: str | Path, output_path: str | Pat
         "uncluttered environments, and readable visual storytelling."
     ))
     global_rules = (
-        "Portrait children's book composition. Keep all important subjects inside "
+        "Portrait children's book composition. Create a complete, story-specific scene with an expressive focal character, readable action and emotion, layered setting details and clear visual hierarchy. Vary camera distance, angle, pose and staging from page to page. Maintain identical character proportions, facial features, clothing, markings and fixed palette throughout the book. Avoid generic clip-art, crude geometric scenery, empty backgrounds and static front-facing poses. Keep all important subjects inside "
         "the safe area, leave a calm text-safe region as specified per page, avoid "
         "lettering, captions, logos, watermarks and borders. Maintain the same "
         "visual language, character proportions and palette across every page. "
