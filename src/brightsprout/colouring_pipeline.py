@@ -121,7 +121,6 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
         cover_art_path.parent / "cover-artwork-manifest.json",
         manifest_path,
         report_path,
-        cover_art_path,
         cover_pdf,
         original_pdf,
         solution_pdf,
