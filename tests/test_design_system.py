@@ -86,3 +86,20 @@ def test_pdf_uses_embedded_brightsprout_font_family(tmp_path: Path):
     assert visible_text_fonts, "The rendered page should contain visible text"
     assert any("Vera" in name for name in visible_text_fonts)
     assert not any("Helvetica" in name for name in visible_text_fonts), visible_text_fonts
+
+
+
+def test_cover_proof_embeds_supplied_cover_artwork(tmp_path: Path):
+    from PIL import Image
+
+    plan = create_math_workbook_plan(tmp_path / "math.json", pages=8)
+    data = json.loads(plan.read_text(encoding="utf-8"))
+    artwork = tmp_path / "cover-art.png"
+    Image.new("RGB", (900, 1200), "#E87962").save(artwork)
+    data["cover_artwork_path"] = artwork.name
+    plan.write_text(json.dumps(data), encoding="utf-8")
+
+    output = render_cover_pdf(plan, tmp_path / "cover-with-art.pdf")
+    page = PdfReader(str(output)).pages[0]
+    assert len(page.images) >= 1
+    assert "FINAL COVER ILLUSTRATION AREA" not in (page.extract_text() or "")
