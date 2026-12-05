@@ -54,7 +54,7 @@ def _write(path: str | Path, state: dict[str, Any]) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_suffix(target.suffix + ".tmp")
-    temporary.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    temporary.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary.replace(target)
 
 
@@ -218,7 +218,7 @@ def main() -> None:
             fail_book(args.state, args.reason)
             print("Reservation released; the same field remains pending for retry.")
     except (CycleError, OSError, json.JSONDecodeError, KeyError) as exc:
-        parser.exit(1, f"Cycle operation blocked: {exc}\\n")
+        parser.exit(1, f"Cycle operation blocked: {exc}\n")
 
 
 if __name__ == "__main__":
