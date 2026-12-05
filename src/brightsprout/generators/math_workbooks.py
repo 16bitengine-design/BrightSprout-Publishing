@@ -82,12 +82,24 @@ def create_math_workbook_plan(
     for page_index in range(pages):
         operation = ordered[page_index % len(ordered)]
         questions = _problems_for_page(operation, page_index, profile["min"], profile["max"])
+        page_questions = []
+        for question in questions:
+            item = {"question_id": question["question_id"], "prompt": question["prompt"]}
+            # Early arithmetic is grounded in countable objects before children meet abstract symbols.
+            if age_band in {"3-5", "6-8"} and operation in {"addition", "subtraction"}:
+                left, right = [int(part.strip()) for part in question["prompt"].split("=")[0].replace("−", "-").split("+" if operation == "addition" else "-")]
+                item["visual_model"] = {
+                    "kind": "countable_objects", "object": "mango",
+                    "left_count": left, "right_count": right,
+                    "instruction": "Count the mangoes in both groups. How many are there altogether?" if operation == "addition" else "Count the mangoes, then take away the second group.",
+                }
+            page_questions.append(item)
         page_plans.append({
             "page_id": f"page-{page_index + 1:03d}",
             "page_number": page_index + 1,
             "section": operation,
             "instruction": f"Solve each {operation} problem. Write your answers in the spaces provided.",
-            "questions": [{"question_id": q["question_id"], "prompt": q["prompt"]} for q in questions],
+            "questions": page_questions,
         })
         answer_pages.append({
             "page_id": f"answer-{page_index + 1:03d}",
@@ -108,6 +120,7 @@ def create_math_workbook_plan(
         "difficulty": "progressive",
         "content_validation": {
             "answers_computed_programmatically": True,
+            "visual_models_included_for_early_arithmetic": age_band in {"3-5", "6-8"} and set(ordered).issubset({"addition", "subtraction"}),
             "question_count": sum(len(page["questions"]) for page in page_plans),
             "editorial_review_required": True,
         },
