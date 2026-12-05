@@ -171,7 +171,7 @@ def produce_reserved_book(state_path: str | Path, ideas: list[dict[str, Any]],
                     )
                 ):
                     page["illustration_required"] = True
-            plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             has_page_art_briefs = any(page.get("illustration_required") for page in plan["pages"])
             if has_page_art_briefs:
                 artwork_dir = root / "artwork" / idea["idea_id"]
