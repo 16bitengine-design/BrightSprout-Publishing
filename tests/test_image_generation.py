@@ -7,7 +7,7 @@ from PIL import Image
 
 from brightsprout.image_generation import (
     EDIT_MODEL, MODEL, OUTPUT_SIZE, ImageGenerationError, _prepare_a5,
-    estimate_cost_usd, generate_storybook_artwork,
+    estimate_cost_usd, generate_storybook_artwork, generate_page_artwork,
 )
 
 
@@ -79,3 +79,58 @@ def test_generation_builds_character_references_before_page_art(monkeypatch, tmp
     assert manifest["edit_model"] == EDIT_MODEL
     assert manifest["page_artwork_count"] == 1
     assert manifest["character_reference_count"] == 1
+
+
+def test_generic_book_artwork_generates_one_unique_a5_image_per_required_page(monkeypatch, tmp_path):
+    import io
+    from brightsprout.generators.additional_books import create_life_skills_plan
+
+    calls = []
+
+    def fake_request(prompt, api_key, references=None):
+        calls.append((prompt, list(references or [])))
+        buffer = io.BytesIO()
+        Image.new("RGB", (600, 800), (30 + len(calls), 130, 170)).save(buffer, format="PNG")
+        return buffer.getvalue()
+
+    monkeypatch.setattr("brightsprout.image_generation._request_image", fake_request)
+    plan_path = create_life_skills_plan(tmp_path / "life-skills.json")
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    for page in plan["pages"]:
+        page["illustration_required"] = True
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    manifest_path = generate_page_artwork(
+        plan_path, tmp_path / "life-skills-art", api_key="test-key",
+        max_images=20, max_estimated_cost_usd=1.0,
+    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert len(calls) == len(plan["pages"])
+    assert manifest["page_artwork_count"] == len(plan["pages"])
+    assert manifest["model"] == MODEL
+    assert len(set(manifest["assets"])) == len(plan["pages"])
+    for asset in manifest["assets"]:
+        with Image.open(manifest_path.parent / asset) as image:
+            assert image.size == (1748, 2480)
+            assert image.info["dpi"] == pytest.approx((300, 300), abs=0.1)
+
+
+def test_generic_book_artwork_cost_cap_blocks_before_fal_call(monkeypatch, tmp_path):
+    from brightsprout.generators.additional_books import create_life_skills_plan
+
+    def unexpected_request(*args, **kwargs):
+        raise AssertionError("fal.ai must not be called when the cost cap is exceeded")
+
+    monkeypatch.setattr("brightsprout.image_generation._request_image", unexpected_request)
+    plan_path = create_life_skills_plan(tmp_path / "life-skills.json")
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    for page in plan["pages"]:
+        page["illustration_required"] = True
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    with pytest.raises(ImageGenerationError, match="above the configured cap"):
+        generate_page_artwork(
+            plan_path, tmp_path / "life-skills-art", api_key="test-key",
+            max_estimated_cost_usd=0.001,
+        )
+    assert not (tmp_path / "life-skills-art").exists()
