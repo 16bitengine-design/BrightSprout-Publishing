@@ -16,7 +16,7 @@ from typing import Any
 
 from pypdf import PdfReader
 
-from brightsprout.book_types import load_and_validate_book_plan
+from brightsprout.book_types import BOOK_PROFILES, load_and_validate_book_plan
 from brightsprout.design_system import render_cover_pdf
 from brightsprout.layout_renderer import render_book_pdfs
 
@@ -96,19 +96,23 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
             record["page_count"] = len(PdfReader(str(path)).pages)
         files.append(record)
 
-    required_illustration_pages = [
-        page for page in plan["pages"]
-        if (
-            page.get("illustration_required")
-            or page.get("scene_description")
-            or page.get("illustration_brief")
-            or page.get("visual_description")
-            or page.get("artwork_brief")
-            or page.get("illustration_prompt")
-            or page.get("illustration_path")
-            or page.get("artwork_path")
-        )
-    ]
+    illustration_profile = BOOK_PROFILES[plan["category"]]["illustration"]
+    if illustration_profile in {"essential", "recommended"}:
+        required_illustration_pages = list(plan["pages"])
+    else:
+        required_illustration_pages = [
+            page for page in plan["pages"]
+            if (
+                page.get("illustration_required")
+                or page.get("scene_description")
+                or page.get("illustration_brief")
+                or page.get("visual_description")
+                or page.get("artwork_brief")
+                or page.get("illustration_prompt")
+                or page.get("illustration_path")
+                or page.get("artwork_path")
+            )
+        ]
     attached_illustration_pages = [
         page for page in required_illustration_pages
         if page.get("illustration_path") or page.get("artwork_path")
