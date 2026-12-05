@@ -19,7 +19,7 @@ from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
 
 from brightsprout.book_types import load_and_validate_book_plan
-from brightsprout.design_system import resolve_design
+from brightsprout.design_system import BRAND_NAME, resolve_design
 
 TRIM_MM = {
     "A4": (210.0, 297.0),
@@ -153,7 +153,7 @@ def render_full_wrap_cover(
         "This is placeholder copy for the printer's design review."
     )
     back_style = ParagraphStyle(
-        "backCopy", fontName="Helvetica", fontSize=9, leading=13,
+        "backCopy", fontName=design["fonts"]["regular"], fontSize=9, leading=13,
         textColor=palette["ink"], alignment=TA_LEFT,
     )
     back = Paragraph(escape(str(back_copy)), back_style)
@@ -166,7 +166,7 @@ def render_full_wrap_cover(
     barcode_y = trim_y + safe
     pdf.setStrokeColor(palette["muted"])
     pdf.rect(barcode_x, barcode_y, barcode_w, barcode_h, fill=0, stroke=1)
-    pdf.setFont("Helvetica", 6)
+    pdf.setFont(design["fonts"]["regular"], 6)
     pdf.setFillColor(palette["muted"])
     pdf.drawCentredString(barcode_x + barcode_w / 2, barcode_y + barcode_h / 2, "BARCODE RESERVE")
 
@@ -174,7 +174,7 @@ def render_full_wrap_cover(
     front_margin = front_x + safe
     title = Paragraph(
         escape(str(plan["title"])),
-        ParagraphStyle("wrapTitle", fontName="Helvetica-Bold",
+        ParagraphStyle("wrapTitle", fontName=design["fonts"]["bold"],
                        fontSize=design["type"]["title"] + 4,
                        leading=design["type"]["title"] + 7,
                        textColor=palette["primary"]),
@@ -183,7 +183,7 @@ def render_full_wrap_cover(
     title.drawOn(pdf, front_margin, trim_y + trim_h - safe - title_h)
     subtitle_text = plan.get("subtitle") or plan.get("tagline") or "A BrightSprout book for curious young minds"
     subtitle = Paragraph(escape(str(subtitle_text)),
-                         ParagraphStyle("wrapSubtitle", fontName="Helvetica", fontSize=9,
+                         ParagraphStyle("wrapSubtitle", fontName=design["fonts"]["regular"], fontSize=9,
                                         leading=12, textColor=palette["muted"]))
     _, subtitle_h = subtitle.wrap(trim_w - 2 * safe, 18 * mm)
     subtitle.drawOn(pdf, front_margin, trim_y + trim_h - safe - title_h - subtitle_h - 4 * mm)
@@ -194,31 +194,34 @@ def render_full_wrap_cover(
     pdf.setFillColor(palette["panel"])
     pdf.roundRect(front_margin, art_bottom, trim_w - 2 * safe, art_h, 4 * mm, fill=1, stroke=0)
     pdf.setFillColor(palette["muted"])
-    pdf.setFont("Helvetica-Bold", 8)
+    pdf.setFont(design["fonts"]["bold"], 8)
     pdf.drawCentredString(front_x + trim_w / 2, art_bottom + art_h / 2 + 3 * mm,
                           "FINAL COVER ARTWORK REQUIRED")
-    pdf.setFont("Helvetica", 6.5)
+    pdf.setFont(design["fonts"]["regular"], 6.5)
     pdf.drawCentredString(front_x + trim_w / 2, art_bottom + art_h / 2 - 5 * mm,
                           "Artwork placeholder — not a finished cover")
 
     age = plan["age_range"]
     pdf.setFillColor(palette["ink"])
-    pdf.setFont("Helvetica-Bold", 7)
+    pdf.setFont(design["fonts"]["bold"], 7)
     pdf.drawString(front_margin, trim_y + safe / 2, f"AGES {age['min_age']}-{age['max_age']}")
-    pdf.drawRightString(front_x + trim_w - safe, trim_y + safe / 2,
-                        plan["category"].replace("_", " ").upper())
+    pdf.drawCentredString(front_x + trim_w / 2, trim_y + safe / 2,
+                          plan["category"].replace("_", " ").upper())
+    pdf.setFillColor(palette["primary"])
+    pdf.setFont(design["fonts"]["bold"], 6.5)
+    pdf.drawRightString(front_x + trim_w - safe, trim_y + safe / 2, BRAND_NAME)
 
     if spine_w >= 7 * mm:
         pdf.saveState()
         pdf.translate(spine_x + spine_w / 2, trim_y + trim_h / 2)
         pdf.rotate(90)
         pdf.setFillColor(colors.white)
-        pdf.setFont("Helvetica-Bold", min(9, max(5, spine_w / mm)))
+        pdf.setFont(design["fonts"]["bold"], min(9, max(5, spine_w / mm)))
         pdf.drawCentredString(0, -2, plan["title"][:48])
         pdf.restoreState()
 
     pdf.setFillColor(colors.HexColor("#8A2525"))
-    pdf.setFont("Helvetica-Bold", 6)
+    pdf.setFont(design["fonts"]["bold"], 6)
     pdf.drawCentredString(page_w / 2, 2 * mm, "FULL-WRAP LAYOUT PROOF — NOT PRINT READY")
     pdf.showPage()
     pdf.save()
