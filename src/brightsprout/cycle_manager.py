@@ -11,7 +11,9 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from brightsprout.idea_engine import IDEA_TEMPLATES
+from brightsprout.idea_engine import IDEA_TEMPLATES, _create_plan
+from brightsprout.review_package import build_review_package, validate_review_package
+from brightsprout.colouring_pipeline import build_colouring_book, validate_colouring_package
 
 
 class CycleError(ValueError):
@@ -27,7 +29,7 @@ FIELDS: tuple[dict[str, Any], ...] = (
     {"id": "reading", "categories": ["beginner_reader", "educational"], "generators": ["beginner_reader", "reading_comprehension"]},
     {"id": "puzzles", "categories": ["puzzle"], "generators": ["puzzle"]},
     {"id": "activities", "categories": ["activity"], "generators": ["activity"]},
-    {"id": "colouring", "categories": ["colouring"], "generators": ["colouring"]},
+    {"id": "colouring", "categories": ["colouring"], "generators": ["colouring_book"]},
     {"id": "chapter_books", "categories": ["chapter_book"], "generators": ["chapter_book"]},
     {"id": "poetry", "categories": ["poetry_rhymes"], "generators": ["poetry"]},
     {"id": "life_skills", "categories": ["life_skills"], "generators": ["life_skills"]},
@@ -136,6 +138,44 @@ def reserve_next_book(state_path: str | Path, ideas: list[dict[str, Any]],
     raise CycleError("All fields in this cycle are complete; a new cycle can start on the next reservation")
 
 
+
+def produce_reserved_book(state_path: str | Path, ideas: list[dict[str, Any]],
+                          output_dir: str | Path, week_key: str | None = None) -> dict[str, Any]:
+    """Reserve the next field and build its draft package without spending on fal.ai."""
+    reservation = reserve_next_book(state_path, ideas, week_key)
+    idea = reservation["idea"]
+    root = Path(output_dir).resolve()
+    plan_dir = root / "plans"
+    package_dir = root / "packages" / idea["idea_id"]
+    plan_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        plan_path = _create_plan(idea, plan_dir / f"{idea['idea_id']}.json")
+        if idea["generator"] == "colouring_book":
+            archive = build_colouring_book(plan_path, package_dir)
+            validation = validate_colouring_package(package_dir)
+            summary = json.loads((package_dir / "production-summary.json").read_text(encoding="utf-8"))
+        else:
+            archive = build_review_package(plan_path, package_dir)
+            validation = validate_review_package(package_dir)
+            summary = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
+        return {
+            "cycle": reservation["cycle"],
+            "field_id": reservation["field_id"],
+            "idea_id": idea["idea_id"],
+            "title": idea["title"],
+            "plan_path": str(plan_path),
+            "package_dir": str(package_dir),
+            "archive_path": str(archive),
+            "validation": validation,
+            "commercially_ready": summary.get("commercially_ready") is True,
+            "release_gates": summary.get("release_gates", summary.get("release_blockers")),
+            "status": "draft_built_pending_release_gates",
+        }
+    except Exception as exc:
+        fail_book(state_path, f"Draft production failed: {exc}")
+        raise
+
+
 def complete_book(state_path: str | Path, package_path: str, release_report: dict[str, Any],
                   completed_on: str | None = None, week_key: str | None = None) -> dict[str, Any]:
     """Count one parent book only when every required output has passed."""
@@ -196,6 +236,11 @@ def main() -> None:
     reserve.add_argument("--state", type=Path, default=Path("production/cycle-state.json"))
     reserve.add_argument("--ideas", type=Path, default=Path("build/book-ideas.json"))
     reserve.add_argument("--week")
+    produce = commands.add_parser("produce")
+    produce.add_argument("--state", type=Path, default=Path("production/cycle-state.json"))
+    produce.add_argument("--ideas", type=Path, default=Path("build/book-ideas.json"))
+    produce.add_argument("--output", type=Path, default=Path("build/cycle-production"))
+    produce.add_argument("--week")
     complete = commands.add_parser("complete")
     complete.add_argument("--state", type=Path, default=Path("production/cycle-state.json"))
     complete.add_argument("--package", required=True)
@@ -211,6 +256,13 @@ def main() -> None:
         elif args.command == "reserve":
             payload = json.loads(args.ideas.read_text(encoding="utf-8"))
             print(json.dumps(reserve_next_book(args.state, payload["ideas"], args.week), indent=2))
+        elif args.command == "produce":
+            if args.ideas.exists():
+                payload = json.loads(args.ideas.read_text(encoding="utf-8"))
+                ideas = payload["ideas"]
+            else:
+                ideas = list(IDEA_TEMPLATES)
+            print(json.dumps(produce_reserved_book(args.state, ideas, args.output, args.week), indent=2))
         elif args.command == "complete":
             report = json.loads(args.report.read_text(encoding="utf-8"))
             print(json.dumps(complete_book(args.state, args.package, report, week_key=args.week), indent=2))
