@@ -28,7 +28,6 @@ from brightsprout.generators.specialty_books import (
     create_stem_plan,
 )
 from brightsprout.generators.storybooks import create_storybook_plan
-from brightsprout.procedural_art import render_storybook_artwork
 from brightsprout.review_package import build_review_package, validate_review_package
 
 
@@ -282,12 +281,8 @@ def produce_idea_batch(ideas_path: str | Path, output_dir: str | Path) -> Path:
     records: list[dict[str, Any]] = []
     for idea in ideas:
         plan_path = _create_plan(idea, plans_dir / f"{idea['idea_id']}.json")
-        if idea["generator"] in {"picture_book", "storybook", "fairy_tale", "beginner_reader"}:
-            illustrated_plan = plans_dir / f"{idea['idea_id']}-illustrated.json"
-            render_storybook_artwork(
-                plan_path, destination / "artwork-work" / idea["idea_id"], illustrated_plan
-            )
-            plan_path = illustrated_plan
+        # AI storybook artwork is an explicit production stage; never substitute
+        # the rejected geometric renderer when creating an idea review package.
         package_dir = packages_dir / idea["idea_id"]
         build_review_package(plan_path, package_dir)
         validation = validate_review_package(package_dir)
