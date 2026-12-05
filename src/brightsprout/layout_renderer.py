@@ -346,7 +346,24 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         cursor = _paragraph(pdf, page.get("heading", "Comic scene"), margin, cursor,
                             content_width, section_style, cursor - bottom)
         panels = page.get("panels", [])
-        if panels:
+        if page.get("illustration_path") or page.get("artwork_path"):
+            # One original page illustration carries the visual sequence; keep
+            # dialogue as selectable text rather than leaving panel placeholders.
+            image_height = min(112 * mm, cursor - bottom - 8 * mm)
+            if image_height < 35 * mm:
+                raise LayoutError(f"{page.get('page_id')}: comic artwork area is too small")
+            artwork_drawn = _draw_attached_artwork(
+                pdf, plan, page, margin + 2 * mm, cursor - image_height,
+                content_width - 4 * mm, image_height - 2 * mm,
+            )
+            cursor -= image_height + 3 * mm
+            for panel in panels:
+                dialogue = panel.get("dialogue")
+                if dialogue:
+                    line = f"{panel.get('character', 'Character')}: {dialogue}"
+                    cursor = _paragraph(pdf, line, margin + 2 * mm, cursor,
+                                        content_width - 4 * mm, small_style, cursor - bottom)
+        elif panels:
             gap = 3 * mm
             panel_height = min(58 * mm, max(30 * mm, (cursor - bottom - gap) / len(panels)))
             for panel in panels:
