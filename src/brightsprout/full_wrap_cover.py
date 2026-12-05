@@ -118,6 +118,7 @@ def render_full_wrap_cover(
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     pdf = canvas.Canvas(str(target), pagesize=(page_w, page_h), pageCompression=1)
+    pdf.setFont(design["fonts"]["regular"], 8)
     pdf.setTitle(f"{plan['title']} — Full Wrap Cover Layout Proof")
     pdf.setAuthor("BrightSprout Publishing")
     pdf.setSubject(f"Printer profile: {spec['printer_name']}")
