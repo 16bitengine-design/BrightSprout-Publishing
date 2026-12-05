@@ -190,9 +190,16 @@ def validate_colouring_package(package_dir: str | Path) -> dict[str, Any]:
             raise ColouringPipelineError(f"Missing or unsafe package file: {relative}")
         if _sha256(path) != record["sha256"]:
             raise ColouringPipelineError(f"Checksum mismatch: {relative}")
-    cover_art = root / summary.get("cover_artwork", "")
-    cover_proof = root / summary.get("cover_design_proof", "")
-    if not cover_art.is_file() or not cover_proof.is_file():
+    cover_art_relative = Path(summary.get("cover_artwork", ""))
+    cover_proof_relative = Path(summary.get("cover_design_proof", ""))
+    if (
+        cover_art_relative.is_absolute() or ".." in cover_art_relative.parts
+        or cover_proof_relative.is_absolute() or ".." in cover_proof_relative.parts
+    ):
+        raise ColouringPipelineError("Cover artwork and proof paths must remain inside the package.")
+    cover_art = (root / cover_art_relative).resolve()
+    cover_proof = (root / cover_proof_relative).resolve()
+    if root not in cover_art.parents or root not in cover_proof.parents or not cover_art.is_file() or not cover_proof.is_file():
         raise ColouringPipelineError("Colouring package is missing its dedicated cover artwork or cover proof.")
     cover_reader = PdfReader(str(cover_proof))
     if len(cover_reader.pages) != 1 or not cover_reader.pages[0].images:
