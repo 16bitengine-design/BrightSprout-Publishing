@@ -112,8 +112,8 @@ def render_full_wrap_cover(
     if plan_root not in cover_path.parents or not cover_path.is_file():
         raise CoverSpecError(f"Cover artwork file is missing or unsafe: {cover_value}")
     try:
-        with ImageReader(str(cover_path)) as cover_image:
-            cover_image.getSize()
+        cover_image = ImageReader(str(cover_path))
+        cover_image.getSize()
     except Exception as exc:
         raise CoverSpecError(f"Cover artwork is not a readable image: {exc}") from exc
     back_cover_copy = spec.get("back_cover_copy")
