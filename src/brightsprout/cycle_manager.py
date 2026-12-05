@@ -177,7 +177,7 @@ def produce_reserved_book(state_path: str | Path, ideas: list[dict[str, Any]],
                 artwork_dir = root / "artwork" / idea["idea_id"]
                 generate_page_artwork(
                     plan_path, artwork_dir, max_images=40,
-                    max_estimated_cost_usd=2.0,
+                    max_estimated_cost_usd=1.95,
                 )
                 attached_plan = plan_dir / f"{idea['idea_id']}-with-artwork.json"
                 attach_page_artwork(plan_path, artwork_dir, attached_plan)
