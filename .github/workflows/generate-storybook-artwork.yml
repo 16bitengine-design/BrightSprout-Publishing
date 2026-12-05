@@ -42,9 +42,11 @@ jobs:
       - name: Install BrightSprout
         run: python -m pip install -e ".[dev]"
       - name: Create illustration and character-continuity briefs
+        env:
+          BOOK_PLAN: ${{ inputs.book_plan }}
         run: |
-          brightsprout validate-plan "${{ inputs.book_plan }}"
-          brightsprout create-story-illustration-plan "${{ inputs.book_plan }}" --output build/illustration-briefs.json
+          brightsprout validate-plan "$BOOK_PLAN"
+          brightsprout create-story-illustration-plan "$BOOK_PLAN" --output build/illustration-briefs.json
       - name: Generate original character sheets and page illustrations
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
