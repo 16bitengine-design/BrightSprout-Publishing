@@ -49,8 +49,8 @@ def _problems_for_page(operation: str, page_index: int, low: int, high: int, var
             a = 1 + ((page_index * 17 + index * 11 + 3) % quotient_high)
             b = 1 + ((page_index * 7 + index * 13 + 5) % divisor_high)
         else:
-            a = low + ((page_index * 17 + index * 11 + 3) % span)
-            b = low + ((page_index * 7 + index * 13 + 5) % span)
+            a = low + ((page_index * 17 + index * 11 + 3 + variation_seed * 29) % span)
+            b = low + ((page_index * 7 + index * 13 + 5 + variation_seed * 31) % span)
         prompt, answer = _problem(operation, a, b)
         problems.append({"question_id": f"q{page_index + 1}-{index + 1}", "prompt": prompt, "answer": answer})
     return problems
