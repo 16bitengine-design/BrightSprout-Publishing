@@ -16,7 +16,7 @@ from pypdf import PdfReader
 
 from brightsprout.idea_engine import IDEA_TEMPLATES, _create_plan
 from brightsprout.book_types import BOOK_PROFILES
-from brightsprout.image_generation import generate_page_artwork
+from brightsprout.image_generation import generate_page_artwork, generate_cover_artwork
 from brightsprout.artwork_assets import attach_page_artwork
 from brightsprout.review_package import build_review_package, validate_review_package
 from brightsprout.colouring_pipeline import build_colouring_book, validate_colouring_package
@@ -182,6 +182,18 @@ def produce_reserved_book(state_path: str | Path, ideas: list[dict[str, Any]],
                 attached_plan = plan_dir / f"{idea['idea_id']}-with-artwork.json"
                 attach_page_artwork(plan_path, artwork_dir, attached_plan)
                 plan_path = attached_plan
+
+            # Every real queued title receives dedicated front-cover artwork.
+            # The image provider is called only after a book has been reserved.
+            cover_dir = plan_dir / f"{idea['idea_id']}-cover-artwork"
+            cover_path = generate_cover_artwork(
+                plan_path, cover_dir, max_estimated_cost_usd=0.05,
+            )
+            plan = json.loads(plan_path.read_text(encoding="utf-8"))
+            plan["cover_artwork_path"] = cover_path.relative_to(plan_path.parent).as_posix()
+            plan["cover_artwork_status"] = "generated_pending_visual_editorial_review"
+            plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
             archive = build_review_package(plan_path, package_dir)
             validation = validate_review_package(package_dir)
             summary = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
