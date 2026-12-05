@@ -114,7 +114,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         textColor=palette["ink"], spaceAfter=7,
     )
     small_style = ParagraphStyle(
-        "small", fontName=design["fonts"]["regular"], fontSize=max(8, scale["body"] - 1), leading=max(10, scale["leading"] - 2),
+        "small", fontName=design["fonts"]["regular"], fontSize=scale["caption"], leading=max(11, scale["leading"] - 2),
         textColor=palette["muted"], spaceAfter=5,
     )
 
