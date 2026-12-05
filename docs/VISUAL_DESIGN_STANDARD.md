@@ -47,3 +47,14 @@ This is the mandatory art-direction reference for every BrightSprout title. The 
 
 ## Originality and brand
 BrightSprout's signature is joyful, story-rich, warm, clear and educational. Create original visual identities for each title while maintaining professional consistency across the catalogue. Do not reproduce existing covers, named characters, logos or distinctive copyrighted artwork.
+
+
+## Playful editorial identity — mandatory across the catalogue
+- Every title must feel welcoming, curious and enjoyable for its intended age; playfulness is a shared brand trait, not a genre.
+- Use lively but clear language, child-relevant examples, warm encouragement, humour and discovery where suitable.
+- Match vocabulary, sentence length, task complexity and emotional tone to the exact age band; do not use preschool language for older readers.
+- Educational explanations should begin with concrete, familiar experiences and move gradually toward symbols and abstractions.
+- Use visual quantities for early mathematics (for example, show two mangoes plus five mangoes before asking children to interpret 2 + 5).
+- Activities must identify required materials. Supply printable cards, cut-outs, picture banks, templates or reference sheets when needed; do not assume children can draw or source materials themselves.
+- Practical-skill books (including coding, farming, caring, making/building and planning) teach through stories, pictures, safe projects and guided practice—not adult technical lectures.
+- Books intended for schools, NGOs, children's centres and donations meet exactly the same editorial, illustration, accessibility and print standards as retail books.
