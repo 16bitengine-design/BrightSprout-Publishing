@@ -171,8 +171,8 @@ def test_colouring_generator_creates_paired_monochrome_and_matching_colour_art(m
         plan_path, tmp_path / "art", api_key="test-key", max_estimated_cost_usd=2.0,
     )
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert len(calls) == 4
-    assert len(manifest["assets"]) == 2
+    assert len(calls) == 24  # one line-art image and one matching colour reference per page
+    assert len(manifest["assets"]) == 12
     for asset in manifest["assets"]:
         assert (manifest_path.parent / asset["line_art"]).is_file()
         assert (manifest_path.parent / asset["colour_reference"]).is_file()
