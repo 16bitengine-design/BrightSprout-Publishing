@@ -42,6 +42,12 @@ def validate_spec() -> int:
     defaults = spec.get("defaults", {})
     trim = defaults.get("trim_size", {})
     categories = spec.get("catalogue", {}).get("book_categories", [])
+    cadence_path = ROOT / "production" / "production-cadence.json"
+    try:
+        cadence = json.loads(cadence_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        cadence = {}
+    production = spec.get("production_cadence", {})
     checks = {
         "A5 colouring/activity default": trim.get("width_mm") == 148 and trim.get("height_mm") == 210,
         "36-page colouring/activity default": defaults.get("interior_pages") == 36,
@@ -51,6 +57,11 @@ def validate_spec() -> int:
         "broad multi-genre catalogue": len(categories) >= 12,
         "page count is category-specific": spec.get("catalogue", {}).get("page_count_policy") == "category_specific_not_universal",
         "companion editions are optional by category": spec.get("catalogue", {}).get("companion_editions") == "optional_and_category_specific",
+        "three-book weekly production target": production.get("weekly_target") == 3 and cadence.get("weekly_target") == 3,
+        "one book produced at a time": production.get("maximum_concurrent_books") == 1 and cadence.get("max_concurrent_books") == 1,
+        "required solution editions produced with parent": production.get("companion_editions", {}).get("produce_required_solution_or_answer_edition_with_parent_book") is True and cadence.get("companion_policy", {}).get("produced_with_parent_book") is True,
+        "solution editions do not count as separate books": production.get("companion_editions", {}).get("count_companion_as_separate_weekly_book") is False and cadence.get("companion_policy", {}).get("counted_as_separate_weekly_book") is False,
+        "quality gates cannot be bypassed for weekly target": production.get("completion", {}).get("never_bypass_quality_gates_to_meet_weekly_target") is True and cadence.get("completion_policy", {}).get("do_not_rush_quality_gates_to_meet_weekly_target") is True,
     }
     for name, passed in checks.items():
         print(f"[{'PASS' if passed else 'FAIL'}] {name}")
