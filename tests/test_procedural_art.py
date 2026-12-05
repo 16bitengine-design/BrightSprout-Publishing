@@ -118,3 +118,12 @@ def test_all_supported_animal_profiles_render_distinct_artwork(tmp_path):
             assert rendered.getbbox() is not None
         digests.add(hashlib.sha256(output.read_bytes()).hexdigest())
     assert len(digests) == len(ANIMALS)
+
+
+def test_storybook_renderer_refuses_geometric_placeholder_art(tmp_path):
+    import pytest
+    from brightsprout.procedural_art import render_storybook_artwork
+
+    with pytest.raises(RuntimeError, match="does not meet BrightSprout's illustration standard"):
+        render_storybook_artwork(tmp_path / "plan.json", tmp_path / "art", tmp_path / "output.json")
+    assert not (tmp_path / "art").exists()
