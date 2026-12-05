@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: brightsprout-tests-${{ github.ref }}
+  group: brightsprout-tests-v2-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
