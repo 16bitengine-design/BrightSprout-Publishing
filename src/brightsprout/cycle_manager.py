@@ -1,0 +1,186 @@
+"""Persistent, one-book-at-a-time publishing cycles for BrightSprout.
+
+A field is advanced only after its book and all required companion outputs pass
+release validation. This module deliberately refuses to skip fields with no
+eligible idea or an unfinished reservation.
+"""
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from brightsprout.idea_engine import IDEA_TEMPLATES, IdeaEngineError
+
+
+class CycleError(ValueError):
+    """Raised when a publishing-cycle transition would violate policy."""
+
+
+FIELDS: tuple[dict[str, Any], ...] = (
+    {"id": "picture_books", "categories": ["picture_book"], "generators": ["picture_book"]},
+    {"id": "storybooks", "categories": ["storybook"], "generators": ["storybook"]},
+    {"id": "fairy_tales", "categories": ["fairy_tale_folktale"], "generators": ["fairy_tale"]},
+    {"id": "early_learning", "categories": ["early_learning"], "generators": ["early_learning"]},
+    {"id": "mathematics", "categories": ["educational"], "generators": ["math_workbook"]},
+    {"id": "reading", "categories": ["beginner_reader", "educational"], "generators": ["beginner_reader", "reading_comprehension"]},
+    {"id": "puzzles", "categories": ["puzzle"], "generators": ["puzzle"]},
+    {"id": "activities", "categories": ["activity"], "generators": ["activity"]},
+    {"id": "colouring", "categories": ["colouring"], "generators": ["colouring"]},
+    {"id": "chapter_books", "categories": ["chapter_book"], "generators": ["chapter_book"]},
+    {"id": "poetry", "categories": ["poetry_rhymes"], "generators": ["poetry"]},
+    {"id": "life_skills", "categories": ["life_skills"], "generators": ["life_skills"]},
+    {"id": "knowledge_reference", "categories": ["knowledge_reference"], "generators": ["reference"]},
+    {"id": "stem", "categories": ["stem_exploration"], "generators": ["stem"]},
+    {"id": "comics", "categories": ["comic"], "generators": ["comic"]},
+)
+FIELD_IDS = tuple(field["id"] for field in FIELDS)
+WEEKLY_TARGET = 3
+
+
+def _read(path: str | Path) -> dict[str, Any]:
+    target = Path(path)
+    try:
+        value = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise CycleError(f"Cannot read cycle state {target}: {exc}") from exc
+    if value.get("schema_version") != 1 or not isinstance(value.get("cycles"), list):
+        raise CycleError("Unsupported or malformed cycle state")
+    return value
+
+
+def _write(path: str | Path, state: dict[str, Any]) -> None:
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix(target.suffix + ".tmp")
+    temporary.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    temporary.replace(target)
+
+
+def new_state() -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "current_cycle": 1,
+        "weekly_target": WEEKLY_TARGET,
+        "max_concurrent_books": 1,
+        "cycles": [{"cycle": 1, "fields": {
+            field_id: {"status": "pending", "idea_id": None, "title": None,
+                       "attempts": 0, "package_path": None, "completed_on": None}
+            for field_id in FIELD_IDS
+        }}],
+        "active_reservation": None,
+        "completed_by_week": {},
+        "history": [],
+    }
+
+
+def _current(state: dict[str, Any]) -> dict[str, Any]:
+    cycle = next((item for item in state["cycles"] if item["cycle"] == state["current_cycle"]), None)
+    if cycle is None:
+        raise CycleError("Current cycle is missing from the ledger")
+    return cycle
+
+
+def _start_next_cycle_if_ready(state: dict[str, Any]) -> None:
+    current = _current(state)
+    if not all(item["status"] == "completed" for item in current["fields"].values()):
+        return
+    number = state["current_cycle"] + 1
+    state["current_cycle"] = number
+    state["cycles"].append({"cycle": number, "fields": {
+        field_id: {"status": "pending", "idea_id": None, "title": None,
+                   "attempts": 0, "package_path": None, "completed_on": None}
+        for field_id in FIELD_IDS
+    }})
+
+
+def reserve_next_book(state_path: str | Path, ideas: list[dict[str, Any]],
+                      week_key: str | None = None) -> dict[str, Any]:
+    """Reserve the first pending field; never skip an unsupported or failed field."""
+    state = _read(state_path) if Path(state_path).exists() else new_state()
+    if state.get("active_reservation") is not None:
+        raise CycleError("A book is already in progress; finish or fail it before reserving another")
+    week = week_key or date.today().isocalendar().week.__str__()
+    week = f"{date.today().isocalendar().year}-W{int(week):02d}" if week.isdigit() else week
+    if state["completed_by_week"].get(week, 0) >= state["weekly_target"]:
+        raise CycleError(f"Weekly completion target of {state['weekly_target']} books has been reached")
+    _start_next_cycle_if_ready(state)
+    current = _current(state)
+    for field in FIELDS:
+        record = current["fields"][field["id"]]
+        if record["status"] == "completed":
+            continue
+        if record["status"] == "in_progress":
+            raise CycleError(f"Field {field['id']} already has an unfinished book")
+        candidates = [
+            idea for idea in ideas
+            if idea.get("category") in field["categories"]
+            and idea.get("generator") in field["generators"]
+            and idea.get("idea_id") not in {entry.get("idea_id") for entry in state["history"]}
+        ]
+        if not candidates:
+            raise CycleError(
+                f"Cannot advance cycle {state['current_cycle']}: field '{field['id']}' "
+                "has no fresh eligible idea. Add a real generator/idea; the field will not be skipped."
+            )
+        idea = sorted(candidates, key=lambda item: item["idea_id"])[0]
+        record.update(status="in_progress", idea_id=idea["idea_id"], title=idea["title"],
+                      attempts=record["attempts"] + 1)
+        state["active_reservation"] = {
+            "cycle": state["current_cycle"], "field_id": field["id"],
+            "idea_id": idea["idea_id"], "title": idea["title"], "reserved_on": date.today().isoformat()
+        }
+        _write(state_path, state)
+        return {"cycle": state["current_cycle"], "field_id": field["id"], "idea": idea}
+    raise CycleError("All fields in this cycle are complete; a new cycle can start on the next reservation")
+
+
+def complete_book(state_path: str | Path, package_path: str, release_report: dict[str, Any],
+                  completed_on: str | None = None, week_key: str | None = None) -> dict[str, Any]:
+    """Count one parent book only when every required output has passed."""
+    state = _read(state_path)
+    reservation = state.get("active_reservation")
+    if not reservation:
+        raise CycleError("There is no active book reservation to complete")
+    if release_report.get("passed") is not True or release_report.get("all_required_outputs_passed") is not True:
+        raise CycleError("Release report must confirm passed=true and all_required_outputs_passed=true")
+    if release_report.get("commercially_ready") is not True:
+        raise CycleError("A review-only draft cannot complete a publishing-cycle turn")
+    day = completed_on or date.today().isoformat()
+    week = week_key or f"{date.fromisoformat(day).isocalendar().year}-W{date.fromisoformat(day).isocalendar().week:02d}"
+    cycle = next(item for item in state["cycles"] if item["cycle"] == reservation["cycle"])
+    record = cycle["fields"][reservation["field_id"]]
+    record.update(status="completed", package_path=package_path, completed_on=day)
+    state["history"].append({"cycle": reservation["cycle"], "field_id": reservation["field_id"],
+                             "idea_id": reservation["idea_id"], "title": reservation["title"],
+                             "package_path": package_path, "completed_on": day})
+    state["completed_by_week"][week] = state["completed_by_week"].get(week, 0) + 1
+    state["active_reservation"] = None
+    _start_next_cycle_if_ready(state)
+    _write(state_path, state)
+    return {"completed_book_count": state["completed_by_week"][week],
+            "cycle": state["current_cycle"], "completed_field": reservation["field_id"]}
+
+
+def fail_book(state_path: str | Path, reason: str) -> None:
+    """Release a failed reservation for retry without completing its field."""
+    state = _read(state_path)
+    reservation = state.get("active_reservation")
+    if not reservation:
+        raise CycleError("There is no active reservation to fail")
+    cycle = next(item for item in state["cycles"] if item["cycle"] == reservation["cycle"])
+    record = cycle["fields"][reservation["field_id"]]
+    record.update(status="pending", last_failure=reason)
+    state["active_reservation"] = None
+    _write(state_path, state)
+
+
+def cycle_status(state_path: str | Path) -> dict[str, Any]:
+    state = _read(state_path) if Path(state_path).exists() else new_state()
+    current = _current(state)
+    return {"cycle": state["current_cycle"],
+            "completed_fields": [key for key, value in current["fields"].items() if value["status"] == "completed"],
+            "pending_fields": [key for key, value in current["fields"].items() if value["status"] == "pending"],
+            "active_reservation": state["active_reservation"],
+            "completed_by_week": state["completed_by_week"]}
