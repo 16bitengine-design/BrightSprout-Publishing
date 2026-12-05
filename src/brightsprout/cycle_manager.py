@@ -263,7 +263,7 @@ def main() -> None:
     reserve.add_argument("--week")
     produce = commands.add_parser("produce")
     produce.add_argument("--state", type=Path, default=Path("production/cycle-state.json"))
-    produce.add_argument("--ideas", type=Path, default=Path("build/book-ideas.json"))
+    produce.add_argument("--ideas", type=Path, default=None)
     produce.add_argument("--output", type=Path, default=Path("build/cycle-production"))
     produce.add_argument("--week")
     complete = commands.add_parser("complete")
@@ -282,7 +282,7 @@ def main() -> None:
             payload = json.loads(args.ideas.read_text(encoding="utf-8"))
             print(json.dumps(reserve_next_book(args.state, payload["ideas"], args.week), indent=2))
         elif args.command == "produce":
-            if args.ideas.exists():
+            if args.ideas is not None:
                 payload = json.loads(args.ideas.read_text(encoding="utf-8"))
                 ideas = payload["ideas"]
             else:
