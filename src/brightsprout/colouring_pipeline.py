@@ -16,8 +16,8 @@ from typing import Any
 from pypdf import PdfReader
 
 from brightsprout.production import ProductionError, build_pair, load_manifest, validate_pdf_pair
-from brightsprout.procedural_art import render_book_plan
-from brightsprout.quality import write_quality_report
+from brightsprout.image_generation import ImageGenerationError, generate_colouring_artwork
+from brightsprout.book_types import load_and_validate_book_plan
 
 
 class ColouringPipelineError(ValueError):
@@ -33,31 +33,83 @@ def _sha256(path: Path) -> str:
 
 
 def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
-    """Build a complete technical draft package from a 36+ page story plan."""
+    """Build paired fal.ai-illustrated colouring editions from a validated 36+ page plan.
+
+    Tests must mock the image provider. Production calls require FAL_KEY and remain
+    subject to the configured per-book image-cost cap.
+    """
     source = Path(plan_path).resolve()
     destination = Path(output_dir).resolve()
-    destination.mkdir(parents=True, exist_ok=True)
-    plan_copy = destination / "source-plan.json"
-    shutil.copy2(source, plan_copy)
-
     try:
-        manifest_path = render_book_plan(plan_copy, destination / "artwork")
-        report_path = destination / "artwork-quality-report.json"
-        report = write_quality_report(manifest_path, report_path)
-        if not report.get("passed"):
-            raise ColouringPipelineError(
-                f"Artwork technical preflight failed on pages: {', '.join(report.get('failed_page_ids', []))}"
-            )
+        plan = load_and_validate_book_plan(source)
+        if plan["category"] != "colouring":
+            raise ColouringPipelineError("build-colouring-book requires a plan with category='colouring'.")
+        if len(plan["pages"]) < 36:
+            raise ColouringPipelineError("Commercial colouring-book plans must contain at least 36 interior pages.")
+        book_id = plan["book_id"]
+        if Path(book_id).name != book_id or book_id in {".", ".."} or "/" in book_id or "\\" in book_id:
+            raise ColouringPipelineError("book_id must be a safe filename component.")
+        destination.mkdir(parents=True, exist_ok=True)
+        plan_copy = destination / "source-plan.json"
+        shutil.copy2(source, plan_copy)
+
+        generation_path = generate_colouring_artwork(
+            plan_copy, destination / "artwork", max_pages=36, max_estimated_cost_usd=2.0,
+        )
+        generated = json.loads(generation_path.read_text(encoding="utf-8"))
+        if generated.get("artwork_status") != "technical_checks_passed_pending_visual_editorial_review":
+            raise ColouringPipelineError("Generated colouring artwork has not passed its technical checks.")
+        if len(generated.get("assets", [])) != len(plan["pages"]):
+            raise ColouringPipelineError("Generated artwork count does not match the planned page count.")
+
+        production_manifest = {
+            "schema_version": 1,
+            "book_id": book_id,
+            "title": plan["title"],
+            "book_type": "standard_coloring_or_activity",
+            "pages": [
+                {
+                    "page_id": page["page_id"],
+                    "scene_description": page.get("scene_description") or page.get("illustration_brief") or page.get("text", ""),
+                    "original_art": next(item["line_art"] for item in generated["assets"] if item["page_id"] == page["page_id"]),
+                    "solution_art": next(item["colour_reference"] for item in generated["assets"] if item["page_id"] == page["page_id"]),
+                }
+                for page in plan["pages"]
+            ],
+            "artwork_provenance": {"method": "fal.ai paired line-art generation and image editing"},
+        }
+        manifest_path = destination / "artwork" / "production-manifest.json"
+        manifest_path.write_text(json.dumps(production_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
         manifest = load_manifest(manifest_path)
+
+        report = {
+            "schema_version": 1,
+            "provider": generated["provider"],
+            "model": generated["model"],
+            "pages_checked": len(generated["assets"]),
+            "passed": True,
+            "artistic_quality_assessed": False,
+            "page_results": [
+                {"page_id": item["page_id"], "passed": True, **item["line_art_checks"]}
+                for item in generated["assets"]
+            ],
+        }
+        report_path = destination / "artwork-quality-report.json"
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
         original_pdf, solution_pdf = build_pair(manifest_path, destination / "editions")
         validate_pdf_pair(original_pdf, solution_pdf, len(manifest["pages"]))
-    except (ProductionError, OSError, ValueError) as exc:
+        for pdf_path in (original_pdf, solution_pdf):
+            reader = PdfReader(str(pdf_path))
+            if any(len(page.images) < 1 for page in reader.pages):
+                raise ColouringPipelineError(f"{pdf_path.name} contains a page without embedded artwork.")
+    except (ProductionError, ImageGenerationError, OSError, ValueError, KeyError, StopIteration) as exc:
         if isinstance(exc, ColouringPipelineError):
             raise
         raise ColouringPipelineError(str(exc)) from exc
 
     files = [
         plan_copy,
+        generation_path,
         manifest_path,
         report_path,
         original_pdf,
@@ -129,6 +181,10 @@ def validate_colouring_package(package_dir: str | Path) -> dict[str, Any]:
     original = root / summary["editions"]["original"]
     solution = root / summary["editions"]["solution"]
     validate_pdf_pair(original, solution, summary["page_count"])
+    for pdf_path in (original, solution):
+        reader = PdfReader(str(pdf_path))
+        if any(len(page.images) < 1 for page in reader.pages):
+            raise ColouringPipelineError(f"{pdf_path.name} contains a page without embedded artwork.")
     return {
         "book_id": summary["book_id"],
         "title": summary["title"],
