@@ -118,9 +118,10 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         textColor=palette["muted"], spaceAfter=5,
     )
 
-    pdf.setFillColor(palette["primary"])
-    pdf.rect(0, height - 5 * mm, width, 5 * mm, fill=1, stroke=0)
-    cursor = top - 5 * mm
+    # Keep the physical page background pure white for clean, economical printing.
+    pdf.setFillColor(colors.white)
+    pdf.rect(0, 0, width, height, fill=1, stroke=0)
+    cursor = top
     illustrated_families = {"picture_book", "storybook", "fairy_tale_folktale", "beginner_reader"}
     if edition == "answer_key" or page_number == 1 or plan.get("category") not in illustrated_families:
         cursor = _paragraph(pdf, plan["title"], margin, cursor, content_width,
