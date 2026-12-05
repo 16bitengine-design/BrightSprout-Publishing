@@ -119,3 +119,18 @@ printing_cost_targets_ugx:
   original: 4000
   solution: 7000
   note: Unverified planning ceilings; confirm with local bulk-print quotations before enforcement.
+
+production_cadence:
+  weekly_target: 3
+  production_unit: one_complete_book
+  maximum_concurrent_books: 1
+  sequence: finish_current_book_before_starting_next
+  companion_editions:
+    produce_required_solution_or_answer_edition_with_parent_book: true
+    count_companion_as_separate_weekly_book: false
+    companion_must_pass_same_relevant_quality_gates: true
+  completion:
+    count_only_after_all_required_outputs_pass_quality_gates: true
+    incomplete_or_failed_books_count_toward_target: false
+    carry_forward_unfinished_books: true
+    never_bypass_quality_gates_to_meet_weekly_target: true
