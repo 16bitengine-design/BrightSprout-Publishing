@@ -106,7 +106,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         textColor=palette["primary"], spaceAfter=8,
     )
     section_style = ParagraphStyle(
-        "section", fontName="Helvetica-Bold", fontSize=scale["section"], leading=scale["section"] + 3,
+        "section", fontName=design["fonts"]["bold"], fontSize=scale["section"], leading=scale["section"] + 3,
         textColor=palette["primary"], spaceBefore=5, spaceAfter=4,
     )
     body_style = ParagraphStyle(
@@ -114,7 +114,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         textColor=palette["ink"], spaceAfter=7,
     )
     small_style = ParagraphStyle(
-        "small", fontName="Helvetica", fontSize=max(8, scale["body"] - 1), leading=max(10, scale["leading"] - 2),
+        "small", fontName=design["fonts"]["regular"], fontSize=max(8, scale["body"] - 1), leading=max(10, scale["leading"] - 2),
         textColor=palette["muted"], spaceAfter=5,
     )
 
