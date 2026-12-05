@@ -106,27 +106,31 @@ def test_storybook_procedural_art_is_disabled_below_brightsprout_standard(tmp_pa
         )
 
 
-def test_attached_artwork_is_embedded_on_every_non_story_category_page(tmp_path: Path):
+def test_artwork_attachment_supports_non_story_categories_and_embeds_every_page(tmp_path: Path):
     plan_path = create_life_skills_plan(tmp_path / "life-skills.json")
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
-    artwork_dir = tmp_path / "page-artwork"
-    artwork_dir.mkdir()
-    for index, page in enumerate(plan["pages"]):
-        asset = artwork_dir / f"{page['page_id']}.png"
-        image = Image.new("RGB", (500, 700), (220, 235 - index * 5, 210 + index * 3))
-        draw = ImageDraw.Draw(image)
-        draw.ellipse((80 + index * 3, 100, 360, 390), fill=(40 + index * 12, 110, 160))
-        image.save(asset)
-        page["illustration_path"] = asset.relative_to(tmp_path).as_posix()
+    for page in plan["pages"]:
+        page["illustration_required"] = True
     plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    package_dir = tmp_path / "life-skills-with-art"
-    build_review_package(plan_path, package_dir)
+    artwork_dir = tmp_path / "life-skills-artwork"
+    make_artwork_set(plan_path, artwork_dir)
+    attached_plan = attach_page_artwork(
+        plan_path, artwork_dir, tmp_path / "life-skills-with-art.json"
+    )
+    attached = json.loads(attached_plan.read_text(encoding="utf-8"))
+    assert all(page.get("illustration_path") for page in attached["pages"])
+
+    package_dir = tmp_path / "life-skills-with-art-package"
+    build_review_package(attached_plan, package_dir)
+    manifest = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["illustration_pages_with_assets"] == len(attached["pages"])
+    assert manifest["illustration_pages_with_embedded_images"] == len(attached["pages"])
+    assert manifest["illustration_pages_missing_assets"] == 0
+
     interior = next((package_dir / "interiors").glob("*-interior.pdf"))
     reader = PdfReader(str(interior))
-
-    assert len(reader.pages) == len(plan["pages"])
-    assert all(len(page.images) >= 1 for page in reader.pages), (
-        "Every page with attached artwork must embed that image in the PDF, "
-        "not merely include a separate PNG asset in the package."
+    assert len(reader.pages) == len(attached["pages"])
+    assert all(page.images for page in reader.pages), (
+        "Every required page illustration must be embedded in the actual PDF."
     )
