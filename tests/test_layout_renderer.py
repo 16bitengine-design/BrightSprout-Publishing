@@ -11,12 +11,23 @@ from brightsprout.generators.storybooks import create_storybook_plan
 from brightsprout.layout_renderer import LayoutError, render_book_pdfs
 
 
+def assert_no_internal_development_labels(pdf_paths):
+    """Development workflow labels must never leak into customer-facing books."""
+    for pdf_path in pdf_paths:
+        reader = PdfReader(str(pdf_path))
+        extracted = " ".join((page.extract_text() or "") for page in reader.pages)
+        assert "Continuous Integration" not in extracted
+        assert "continuous integration" not in extracted.lower()
+        assert not __import__("re").search(r"\\bCI\\b", extracted)
+
+
 def test_math_workbook_renders_interior_and_matching_answer_pdf(tmp_path: Path):
     plan = create_math_workbook_plan(tmp_path / "math.json", pages=8)
     outputs = render_book_pdfs(plan, tmp_path / "pdfs")
     assert len(outputs) == 2
     assert len(PdfReader(str(outputs[0])).pages) == 8
     assert len(PdfReader(str(outputs[1])).pages) == 8
+    assert_no_internal_development_labels(outputs)
 
 
 def test_puzzle_book_renders_all_puzzle_and_answer_pages(tmp_path: Path):
@@ -25,6 +36,7 @@ def test_puzzle_book_renders_all_puzzle_and_answer_pages(tmp_path: Path):
     assert len(outputs) == 2
     assert len(PdfReader(str(outputs[0])).pages) == 12
     assert len(PdfReader(str(outputs[1])).pages) == 12
+    assert_no_internal_development_labels(outputs)
 
 
 def test_storybook_pdf_marks_missing_illustrations_as_placeholders(tmp_path: Path):
@@ -39,6 +51,7 @@ def test_storybook_pdf_marks_missing_illustrations_as_placeholders(tmp_path: Pat
     text = "\n".join(page.extract_text() or "" for page in reader.pages)
     assert "ILLUSTRATION PLACEHOLDER" in text
     assert "NOT FINAL" in " ".join(text.split())
+    assert_no_internal_development_labels(outputs)
 
 
 def test_pdf_renderer_rejects_content_that_does_not_fit(tmp_path: Path):
