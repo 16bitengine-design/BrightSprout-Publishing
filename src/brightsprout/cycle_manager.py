@@ -15,6 +15,9 @@ from typing import Any
 from pypdf import PdfReader
 
 from brightsprout.idea_engine import IDEA_TEMPLATES, _create_plan
+from brightsprout.book_types import BOOK_PROFILES
+from brightsprout.image_generation import generate_page_artwork
+from brightsprout.artwork_assets import attach_page_artwork
 from brightsprout.review_package import build_review_package, validate_review_package
 from brightsprout.colouring_pipeline import build_colouring_book, validate_colouring_package
 
@@ -158,6 +161,23 @@ def produce_reserved_book(state_path: str | Path, ideas: list[dict[str, Any]],
             validation = validate_colouring_package(package_dir)
             summary = json.loads((package_dir / "production-summary.json").read_text(encoding="utf-8"))
         else:
+            plan = json.loads(plan_path.read_text(encoding="utf-8"))
+            profile = BOOK_PROFILES[plan["category"]]
+            has_page_art_briefs = any(
+                page.get("illustration_required") or page.get("scene_description")
+                or page.get("illustration_brief") or page.get("visual_description")
+                or page.get("artwork_brief") or page.get("illustration_prompt")
+                for page in plan["pages"]
+            )
+            if profile["illustration"] in {"essential", "recommended"} or has_page_art_briefs:
+                artwork_dir = root / "artwork" / idea["idea_id"]
+                generate_page_artwork(
+                    plan_path, artwork_dir, max_images=40,
+                    max_estimated_cost_usd=2.0,
+                )
+                attached_plan = plan_dir / f"{idea['idea_id']}-with-artwork.json"
+                attach_page_artwork(plan_path, artwork_dir, attached_plan)
+                plan_path = attached_plan
             archive = build_review_package(plan_path, package_dir)
             validation = validate_review_package(package_dir)
             summary = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
