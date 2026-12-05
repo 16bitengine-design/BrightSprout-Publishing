@@ -126,20 +126,35 @@ def test_colouring_field_reserves_a_36_page_colouring_plan(tmp_path, monkeypatch
 
 
 
-def test_completion_requires_package_manifest_and_matching_release_digest(tmp_path):
+def test_completion_requires_real_pdf_files_checksums_and_matching_release_digest(tmp_path):
     import hashlib
+    from reportlab.pdfgen import canvas
+    from pypdf import PdfReader
 
     path = tmp_path / "cycle.json"
     save(path)
     reserve_next_book(path, list(IDEA_TEMPLATES), "2026-W49")
     package = tmp_path / "package"
     package.mkdir()
+    pdf_path = package / "interior.pdf"
+    pdf = canvas.Canvas(str(pdf_path), pagesize=(420, 595))
+    pdf.drawString(40, 540, "Verified release interior")
+    pdf.showPage()
+    pdf.save()
     manifest_path = package / "package-manifest.json"
     manifest_path.write_text(json.dumps({
         "schema_version": 1,
+        "category": "chapter_book",
+        "interior_page_count": 1,
+        "companion_page_count": 0,
         "commercially_ready": True,
         "release_gates": {"illustration_quality": "passed", "editorial_review": "passed"},
         "release_blockers": [],
+        "files": [{
+            "path": "interior.pdf",
+            "sha256": hashlib.sha256(pdf_path.read_bytes()).hexdigest(),
+            "page_count": len(PdfReader(str(pdf_path)).pages),
+        }],
     }), encoding="utf-8")
     digest = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
     report = {
@@ -154,3 +169,29 @@ def test_completion_requires_package_manifest_and_matching_release_digest(tmp_pa
     completed = complete_book(path, str(package), report, "2026-12-01", "2026-W49")
     assert completed["completed_book_count"] == 1
     assert cycle_status(path)["active_reservation"] is None
+
+
+def test_completion_rejects_missing_package_files_even_with_matching_manifest_digest(tmp_path):
+    import hashlib
+
+    path = tmp_path / "cycle.json"
+    save(path)
+    reserve_next_book(path, list(IDEA_TEMPLATES), "2026-W49")
+    package = tmp_path / "package"
+    package.mkdir()
+    manifest_path = package / "package-manifest.json"
+    manifest_path.write_text(json.dumps({
+        "schema_version": 1,
+        "category": "chapter_book",
+        "commercially_ready": True,
+        "release_gates": {"editorial_review": "passed"},
+        "release_blockers": [],
+        "files": [{"path": "missing.pdf", "sha256": "0" * 64, "page_count": 1}],
+    }), encoding="utf-8")
+    report = {
+        "passed": True, "all_required_outputs_passed": True,
+        "commercially_ready": True,
+        "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+    }
+    with pytest.raises(CycleError, match="file is missing"):
+        complete_book(path, str(package), report, "2026-12-01", "2026-W49")
