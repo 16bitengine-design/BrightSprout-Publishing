@@ -163,13 +163,17 @@ def produce_reserved_book(state_path: str | Path, ideas: list[dict[str, Any]],
         else:
             plan = json.loads(plan_path.read_text(encoding="utf-8"))
             profile = BOOK_PROFILES[plan["category"]]
-            has_page_art_briefs = any(
-                page.get("illustration_required") or page.get("scene_description")
-                or page.get("illustration_brief") or page.get("visual_description")
-                or page.get("artwork_brief") or page.get("illustration_prompt")
-                for page in plan["pages"]
-            )
-            if profile["illustration"] in {"essential", "recommended"} or has_page_art_briefs:
+            for page in plan["pages"]:
+                if profile["illustration"] in {"essential", "recommended"} or any(
+                    page.get(key) for key in (
+                        "illustration_required", "scene_description", "illustration_brief",
+                        "visual_description", "artwork_brief", "illustration_prompt",
+                    )
+                ):
+                    page["illustration_required"] = True
+            plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            has_page_art_briefs = any(page.get("illustration_required") for page in plan["pages"])
+            if has_page_art_briefs:
                 artwork_dir = root / "artwork" / idea["idea_id"]
                 generate_page_artwork(
                     plan_path, artwork_dir, max_images=40,
