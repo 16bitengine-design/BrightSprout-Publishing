@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from brightsprout.generators.puzzle_books import AGE_PROFILES
 from brightsprout.idea_engine import (
     IDEA_TEMPLATES,
     IdeaEngineError,
@@ -49,3 +50,11 @@ def test_idea_batch_generates_review_packages_and_keeps_release_blocked(tmp_path
     assert index["commercially_ready"] is False
     assert {book["category"] for book in index["books"]} == {"picture_book", "puzzle"}
     assert all(book["commercially_ready"] is False for book in index["books"])
+
+
+def test_curated_puzzle_ideas_only_use_age_appropriate_supported_types():
+    puzzle_ideas = [idea for idea in IDEA_TEMPLATES if idea["generator"] == "puzzle"]
+    assert puzzle_ideas
+    for idea in puzzle_ideas:
+        allowed = set(AGE_PROFILES[idea["age_band"]]["puzzles"])
+        assert set(idea["puzzle_types"]) <= allowed
