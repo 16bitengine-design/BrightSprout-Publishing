@@ -119,3 +119,18 @@ def test_design_exposes_consistent_age_appropriate_spacing_roles():
     assert design["type"]["footer"] == 7
     assert design["type"]["paragraph_gap"] > 0
     assert design["type"]["section_gap"] > 0
+
+
+def test_every_design_theme_uses_a_pure_white_page_background():
+    for palette in THEMES.values():
+        assert palette["paper"] == "#FFFFFF"
+
+
+def test_interior_pdf_declares_white_page_background(tmp_path: Path):
+    plan = create_early_learning_plan(tmp_path / "white-page.json")
+    output = render_book_pdfs(plan, tmp_path / "white-page-pdfs")[0]
+    page = PdfReader(str(output)).pages[0]
+    content = page.get_contents().get_data()
+    # ReportLab's white fill is encoded as RGB 1 1 1 before the full-page rectangle.
+    assert b"1 1 1 rg" in content
+    assert b" re f" in content
