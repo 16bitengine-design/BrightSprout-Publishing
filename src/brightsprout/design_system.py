@@ -23,7 +23,7 @@ from reportlab.platypus import Paragraph
 
 from brightsprout.book_types import load_and_validate_book_plan
 
-THEMES: dict[str, dict[str, str]] = {
+BRAND_NAME = "BrightSprout Publishing"\n\n\nTHEMES: dict[str, dict[str, str]] = {
     "bright_sprout": {
         "primary": "#174C3C", "secondary": "#F2A93B", "accent": "#E56B55",
         "paper": "#FFF9ED", "ink": "#20332D", "muted": "#3D5148", "panel": "#E7F0E8",
@@ -182,14 +182,17 @@ def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
     pdf.roundRect(margin, footer_y, width - 2 * margin, 10 * mm, 3 * mm, fill=1, stroke=0)
     pdf.setFillColor(colors.white)
     pdf.setFont(design["fonts"]["bold"], 8)
-    pdf.drawCentredString(width / 2, footer_y + 3.5 * mm, "BRIGHTSPROUT PUBLISHING")
+    pdf.drawCentredString(width / 2, footer_y + 3.5 * mm, BRAND_NAME.upper())
 
     age = plan["age_range"]
     pdf.setFillColor(palette["ink"])
     pdf.setFont(design["fonts"]["bold"], 8)
     pdf.drawString(margin, 10 * mm, f"AGES {age['min_age']}-{age['max_age']}")
     pdf.setFont(design["fonts"]["regular"], 7)
-    pdf.drawRightString(width - margin, 10 * mm, plan["category"].replace("_", " ").upper())
+    pdf.drawCentredString(width / 2, 10 * mm, plan["category"].replace("_", " ").upper())
+    pdf.setFillColor(primary)
+    pdf.setFont(design["fonts"]["bold"], 6.5)
+    pdf.drawRightString(width - margin, 10 * mm, BRAND_NAME)
     pdf.showPage()
     pdf.save()
     return target
