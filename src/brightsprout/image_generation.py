@@ -221,3 +221,158 @@ def generate_storybook_artwork(
     manifest_path = target / "generation-manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return manifest_path
+
+
+def _page_art_context(page: dict) -> str:
+    """Build illustration context from page content without inventing book text."""
+    values = []
+    for key in (
+        "scene_description", "illustration_brief", "visual_description",
+        "artwork_brief", "illustration_prompt", "heading", "scenario",
+        "instruction", "passage", "fact", "method", "reflect", "explore",
+    ):
+        value = page.get(key)
+        if isinstance(value, str) and value.strip():
+            values.append(value.strip())
+    for collection in ("questions", "puzzles", "panels"):
+        items = page.get(collection)
+        if isinstance(items, list):
+            for item in items[:4]:
+                if isinstance(item, dict):
+                    for key in ("prompt", "visual", "instruction", "dialogue"):
+                        value = item.get(key)
+                        if isinstance(value, str) and value.strip():
+                            values.append(value.strip())
+    visual_model = page.get("visual_model")
+    if isinstance(visual_model, dict):
+        values.append("Visual learning model: " + json.dumps(visual_model, ensure_ascii=False))
+    return " | ".join(values)[:1800]
+
+
+def generate_page_artwork(
+    plan_path: str | Path,
+    output_dir: str | Path,
+    *,
+    api_key: str | None = None,
+    max_images: int = 40,
+    max_estimated_cost_usd: float = 2.0,
+    style_reference: str | Path | None = None,
+) -> Path:
+    """Generate page-specific fal.ai artwork for a validated book plan.
+
+    This function generates illustrations only. It never writes or edits book
+    prose, questions, answers, page layouts or PDFs.
+    """
+    from brightsprout.book_types import BOOK_PROFILES, load_and_validate_book_plan
+
+    key = api_key or os.environ.get("FAL_KEY")
+    if not key:
+        raise ImageGenerationError("Set FAL_KEY in the environment or GitHub Actions Secrets.")
+    source = Path(plan_path).resolve()
+    plan = load_and_validate_book_plan(source)
+    category = plan["category"]
+    profile = BOOK_PROFILES[category]
+    selected = []
+    for page in plan["pages"]:
+        context = _page_art_context(page)
+        required = bool(
+            page.get("illustration_required")
+            or page.get("scene_description")
+            or page.get("illustration_brief")
+            or page.get("visual_description")
+            or page.get("artwork_brief")
+            or page.get("illustration_prompt")
+        )
+        if profile["illustration"] in {"essential", "recommended"}:
+            required = True
+        if required:
+            if not context:
+                raise ImageGenerationError(
+                    f"Page {page.get('page_id')} is marked for illustration but has no meaningful visual brief."
+                )
+            selected.append((page, context))
+    if not selected:
+        raise ImageGenerationError(
+            f"No page-specific illustration briefs were found for category {category!r}."
+        )
+    if len(selected) > max_images:
+        raise ImageGenerationError(
+            f"Request needs {len(selected)} page illustrations, above the configured limit of {max_images}."
+        )
+
+    style_path = Path(style_reference).resolve() if style_reference else None
+    if style_path and not style_path.is_file():
+        raise ImageGenerationError(f"Style reference image does not exist: {style_path}")
+    estimate = estimate_cost_usd(len(selected), 1 if style_path else 0)
+    if estimate > max_estimated_cost_usd:
+        raise ImageGenerationError(
+            f"Estimated image cost is ${estimate:.2f}, above the configured cap of ${max_estimated_cost_usd:.2f}."
+        )
+
+    target = Path(output_dir).resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    assets = []
+    for page, context in selected:
+        page_id = str(page.get("page_id", "")).strip()
+        if not page_id or Path(page_id).name != page_id or page_id in {".", ".."}:
+            raise ImageGenerationError(f"Unsafe or missing page_id: {page_id!r}")
+        raw_path = target / f".{page_id}-raw.png"
+        final_path = target / f"{page_id}.png"
+        if category in {"educational", "early_learning", "puzzle", "stem_exploration"}:
+            art_direction = (
+                "Create a clear, playful educational illustration that teaches visually. "
+                "Use concrete recognisable objects, accurate quantities and uncluttered staging. "
+                "Never put written numbers, letters, labels, equations, answers or instructions in the image."
+            )
+        elif category in {"life_skills", "activity", "knowledge_reference"}:
+            art_direction = (
+                "Create an expressive, age-appropriate real-life learning scene with children "
+                "actively doing something meaningful, a clear setting, readable body language "
+                "and useful contextual objects. Avoid posed portraits."
+            )
+        elif category == "comic":
+            art_direction = (
+                "Create a dynamic comic-page illustration with clear sequential action, expressive "
+                "characters and distinct visual beats. Do not include lettering, speech bubbles or text."
+            )
+        else:
+            art_direction = (
+                "Create an original, polished children's publishing illustration with expressive "
+                "character acting, a specific environment, layered depth, varied composition and "
+                "a strong focal point."
+            )
+        prompt = (
+            "Original BrightSprout Publishing children's book artwork. "
+            f"{art_direction} "
+            "Beautiful, professional, cohesive, age-appropriate visual storytelling; "
+            "clear silhouettes and details; carefully composed for an A5 portrait page; "
+            "keep essential content away from trim edges. No text, watermark, logo, border "
+            "or page number. Do not imitate any existing artist or copyrighted character. "
+            f"BOOK TITLE: {plan['title']}. CATEGORY: {category}. "
+            f"AGE RANGE: {plan['age_range']['min_age']}-{plan['age_range']['max_age']}. "
+            f"PAGE: {page_id}. PAGE CONTENT CONTEXT: {context}. "
+            "Use the supplied style reference for visual cohesion only; create a new original scene."
+        )
+        references = [style_path] if style_path else []
+        raw_path.write_bytes(_request_image(prompt, key, references))
+        _prepare_a5(raw_path, final_path)
+        raw_path.unlink(missing_ok=True)
+        assets.append(final_path.name)
+
+    manifest = {
+        "provider": "fal.ai",
+        "model": MODEL,
+        "output_dimensions": list(OUTPUT_SIZE),
+        "final_dimensions": list(A5_PIXELS),
+        "price_per_megapixel_usd": PRICE_PER_MEGAPIXEL_USD,
+        "estimated_cost_usd": round(estimate, 4),
+        "generated_image_count": len(assets),
+        "page_artwork_count": len(assets),
+        "category": category,
+        "artwork_status": "generated_assets_pending_visual_review",
+        "style_reference_used": bool(style_path),
+        "assets": assets,
+    }
+    manifest_path = target / "generation-manifest.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    return manifest_path
