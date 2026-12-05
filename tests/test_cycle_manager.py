@@ -245,3 +245,24 @@ def test_production_idea_requires_a_real_concept_and_learning_objective(tmp_path
     incomplete["concept"] = ""
     with pytest.raises(CycleError, match="substantive concept"):
         reserve_next_book(path, [incomplete], "2026-W49")
+
+
+
+def test_generated_plan_fingerprint_uses_page_content_not_titles():
+    from brightsprout.cycle_manager import _generated_plan_fingerprint
+
+    first = {
+        "category": "educational",
+        "age_range": {"min_age": 6, "max_age": 8},
+        "title": "Maths at the Market",
+        "pages": [{"page_id": "page-001", "page_number": 1,
+                   "questions": [{"prompt": "3 + 4 = ?", "answer": 7}]}],
+    }
+    renamed = {**first, "title": "A Different Title",
+               "pages": [{"page_id": "page-099", "page_number": 99,
+                          "questions": [{"prompt": "3 + 4 = ?", "answer": 7}]}]}
+    changed_content = {**first,
+                       "pages": [{"page_id": "page-001", "page_number": 1,
+                                  "questions": [{"prompt": "8 + 5 = ?", "answer": 13}]}]}
+    assert _generated_plan_fingerprint(first) == _generated_plan_fingerprint(renamed)
+    assert _generated_plan_fingerprint(first) != _generated_plan_fingerprint(changed_content)
