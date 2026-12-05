@@ -96,19 +96,9 @@ def test_artwork_attachment_rejects_unsafe_page_ids(tmp_path: Path):
 
 
 
-def test_local_storybook_art_pipeline_creates_embedded_but_blocked_draft_art(tmp_path: Path):
+def test_storybook_procedural_art_is_disabled_below_brightsprout_standard(tmp_path: Path):
     plan_path = create_beginner_reader_plan(tmp_path / "reader.json", pages=8)
-    illustrated_plan = render_storybook_artwork(
-        plan_path, tmp_path / "storybook-art", tmp_path / "reader-with-art.json"
-    )
-    plan = json.loads(illustrated_plan.read_text(encoding="utf-8"))
-    assert plan["artwork_provenance"]["method"] == "BrightSprout deterministic procedural renderer"
-    assert all(page.get("illustration_path") for page in plan["pages"])
-
-    package_dir = tmp_path / "reader-review"
-    build_review_package(illustrated_plan, package_dir)
-    manifest = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
-    assert manifest["illustration_pages_missing_assets"] == 0
-    assert manifest["release_gates"]["illustration_quality"] == "blocked_procedural_art_pending_visual_review"
-    interior = next((package_dir / "interiors").glob("*-interior.pdf"))
-    assert len(PdfReader(str(interior)).pages[0].images) >= 1
+    with pytest.raises(RuntimeError, match="does not meet BrightSprout's illustration standard"):
+        render_storybook_artwork(
+            plan_path, tmp_path / "storybook-art", tmp_path / "reader-with-art.json"
+        )
