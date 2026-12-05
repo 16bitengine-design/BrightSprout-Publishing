@@ -39,7 +39,7 @@ def test_full_colouring_pipeline_builds_fal_paired_a5_pdfs_and_embeds_each_page_
         if "pure black ink line art" in prompt:
             image = Image.new("RGB", (600, 800), "white")
             draw = ImageDraw.Draw(image)
-            offset = call_count % 30
+            offset = (call_count - 1) // 2
             draw.ellipse((100 + offset, 120, 500, 650), outline="black", width=8)
             draw.line((150, 600 - offset, 450, 600 - offset), fill="black", width=8)
         else:
