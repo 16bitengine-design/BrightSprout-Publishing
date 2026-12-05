@@ -13,7 +13,7 @@ from typing import Any
 
 from PIL import Image
 
-from brightsprout.book_types import load_and_validate_book_plan, validate_book_plan
+from brightsprout.book_types import BOOK_PROFILES, load_and_validate_book_plan, validate_book_plan
 
 
 class ArtworkAssetError(ValueError):
@@ -55,11 +55,12 @@ def attach_page_artwork(
     if trim not in TRIM_PIXELS_300_DPI:
         raise ArtworkAssetError(f"Artwork attachment currently supports standard trim sizes, not {trim}")
     required_width, required_height = TRIM_PIXELS_300_DPI[trim]
+    illustration_profile = BOOK_PROFILES[plan["category"]]["illustration"]
     seen_hashes: set[str] = set()
     attached = 0
 
     for page in plan["pages"]:
-        requires_art = bool(
+        requires_art = illustration_profile in {"essential", "recommended"} or bool(
             page.get("illustration_required")
             or page.get("scene_description")
             or page.get("illustration_brief")
