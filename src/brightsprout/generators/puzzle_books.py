@@ -21,9 +21,9 @@ AGE_PROFILES = {
 def _slug(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "puzzle-book"
 
-def _make_puzzle(kind: str, page: int, index: int, age_band: str) -> dict[str, Any]:
+def _make_puzzle(kind: str, page: int, index: int, age_band: str, variation_seed: int = 0) -> dict[str, Any]:
     pid = f"p{page + 1}-{index + 1}"
-    seed = page * 5 + index
+    seed = page * 5 + index + variation_seed * 37
     if kind == "shape_pattern":
         patterns = [
             ("● ▲ ● ▲ ● ?", "●", "The pattern alternates a circle and a triangle."),
@@ -68,6 +68,7 @@ def create_puzzle_book_plan(
     age_band: str = "6-8",
     pages: int = 12,
     puzzle_types: list[str] | None = None,
+    variation_seed: int = 0,
 ) -> Path:
     """Create progressive puzzle pages and a fully matched answer-key companion."""
     if not isinstance(title, str) or not title.strip():
@@ -86,7 +87,7 @@ def create_puzzle_book_plan(
     ordered = [kind for kind in profile["puzzles"] if kind in selected]
     page_plans, answer_pages = [], []
     for page_index in range(pages):
-        puzzles = [_make_puzzle(ordered[(page_index + i) % len(ordered)], page_index, i, age_band) for i in range(4)]
+        puzzles = [_make_puzzle(ordered[(page_index + i) % len(ordered)], page_index, i, age_band, variation_seed) for i in range(4)]
         page_plans.append({
             "page_id": f"page-{page_index + 1:03d}",
             "page_number": page_index + 1,
