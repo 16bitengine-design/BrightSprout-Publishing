@@ -37,7 +37,8 @@ def test_idea_validation_rejects_duplicate_or_unknown_ids():
 
 
 def test_idea_batch_generates_review_packages_and_keeps_release_blocked(tmp_path: Path):
-    selected = [dict(IDEA_TEMPLATES[0]), dict(IDEA_TEMPLATES[10])]
+    puzzle_idea = next(idea for idea in IDEA_TEMPLATES if idea["generator"] == "puzzle")
+    selected = [dict(IDEA_TEMPLATES[0]), dict(puzzle_idea)]
     ideas_path = tmp_path / "ideas.json"
     ideas_path.write_text(
         json.dumps({"schema_version": 1, "seed": 7, "idea_count": 2, "ideas": selected}),
