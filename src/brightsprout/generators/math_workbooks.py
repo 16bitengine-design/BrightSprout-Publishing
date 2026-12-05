@@ -88,17 +88,18 @@ def create_math_workbook_plan(
             # Early arithmetic is grounded in countable objects before children meet abstract symbols.
             if age_band in {"3-5", "6-8"} and operation in {"addition", "subtraction"}:
                 left, right = [int(part.strip()) for part in question["prompt"].split("=")[0].replace("−", "-").split("+" if operation == "addition" else "-")]
-                item["visual_model"] = {
+                if left + right <= 20:
+                    item["visual_model"] = {
                     "kind": "countable_objects", "object": "mango",
                     "left_count": left, "right_count": right,
                     "instruction": "Count the mangoes in both groups. How many are there altogether?" if operation == "addition" else "Count the mangoes, then take away the second group.",
-                }
+                    }
             page_questions.append(item)
         page_plans.append({
             "page_id": f"page-{page_index + 1:03d}",
             "page_number": page_index + 1,
             "section": operation,
-            "instruction": f"Solve each {operation} problem. Write your answers in the spaces provided.",
+            "instruction": ("Count the mangoes in each group, then solve. Write your answer." if age_band in {"3-5", "6-8"} and operation in {"addition", "subtraction"} else f"Solve each {operation} problem. Write your answers in the spaces provided."),
             "questions": page_questions,
         })
         answer_pages.append({
