@@ -265,7 +265,26 @@ def complete_book(state_path: str | Path, package_path: str, release_report: dic
 
     if not verified_pdf_paths:
         raise CycleError("Release package contains no verified PDF deliverables")
-    if manifest.get("companion_page_count", 0) > 0 and len(verified_pdf_paths) < 2:
+    interior_pdfs = [
+        item for item in verified_pdf_paths
+        if "interior" in item.name.lower() or "original" in item.name.lower()
+    ]
+    if not interior_pdfs:
+        raise CycleError("Release package is missing its finished interior PDF")
+    full_wrap_pdfs = [
+        item for item in verified_pdf_paths
+        if any(token in item.name.lower() for token in ("full-wrap", "full_wrap", "fullwrap"))
+    ]
+    if not full_wrap_pdfs:
+        raise CycleError("Release package is missing its printer-profile full-wrap cover PDF")
+    try:
+        if not PdfReader(str(full_wrap_pdfs[0])).pages[0].images:
+            raise CycleError("Full-wrap cover PDF does not embed final cover artwork")
+    except CycleError:
+        raise
+    except Exception as exc:
+        raise CycleError("Full-wrap cover PDF is unreadable or has no embedded artwork") from exc
+    if manifest.get("companion_page_count", 0) > 0 and len(interior_pdfs) < 2:
         raise CycleError("Required companion edition PDF is missing from the release package")
     if manifest.get("category") in {"picture_book", "storybook", "fairy_tale_folktale", "beginner_reader", "comic"}:
         page_count = manifest.get("interior_page_count")
