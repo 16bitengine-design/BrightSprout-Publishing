@@ -267,7 +267,7 @@ def complete_book(state_path: str | Path, package_path: str, release_report: dic
         raise CycleError("Release package contains no verified PDF deliverables")
     interior_pdfs = [
         item for item in verified_pdf_paths
-        if "interior" in item.name.lower() or "original" in item.name.lower()
+        if any(token in item.name.lower() for token in ("interior", "original", "answer", "solution", "companion"))
     ]
     if not interior_pdfs:
         raise CycleError("Release package is missing its finished interior PDF")
