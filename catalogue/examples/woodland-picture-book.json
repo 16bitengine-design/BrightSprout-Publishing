@@ -15,42 +15,77 @@
     {
       "page_id": "p01",
       "content": "Meet Nala, a gentle young elephant in a bright woodland.",
-      "illustration_brief": "Meet Nala, a gentle young elephant in a bright woodland."
+      "illustration_brief": "Meet Nala, a gentle young elephant in a bright woodland.",
+      "scene_description": "Nala pauses beneath a canopy of broad green leaves, looking up with wonder as morning birds flutter between the branches."
     },
     {
       "page_id": "p02",
       "content": "Nala hears birds singing in the trees.",
-      "illustration_brief": "Nala hears birds singing in the trees."
+      "illustration_brief": "Nala hears birds singing in the trees.",
+      "scene_description": "Nala follows a chorus of birdsong along a winding woodland path, her trunk raised as she searches the treetops."
     },
     {
       "page_id": "p03",
       "content": "She meets Zizi the zebra beside a clear stream.",
-      "illustration_brief": "She meets Zizi the zebra beside a clear stream."
+      "illustration_brief": "She meets Zizi the zebra beside a clear stream.",
+      "scene_description": "Nala meets Zizi beside a sparkling clear stream; Zizi steps across smooth stones while Nala greets her warmly."
     },
     {
       "page_id": "p04",
       "content": "Tamu the giraffe waves from above the tall grass.",
-      "illustration_brief": "Tamu the giraffe waves from above the tall grass."
+      "illustration_brief": "Tamu the giraffe waves from above the tall grass.",
+      "scene_description": "Tamu the giraffe leans down from a patch of tall golden grass and waves to the friends with a bright smile."
     },
     {
       "page_id": "p05",
       "content": "Kito the rabbit brings everyone a colourful flower.",
-      "illustration_brief": "Kito the rabbit brings everyone a colourful flower."
+      "illustration_brief": "Kito the rabbit brings everyone a colourful flower.",
+      "scene_description": "Kito the rabbit hops into the clearing and offers the group a vivid wildflower, making everyone laugh with delight."
     },
     {
       "page_id": "p06",
       "content": "The friends explore a shady path together.",
-      "illustration_brief": "The friends explore a shady path together."
+      "illustration_brief": "The friends explore a shady path together.",
+      "scene_description": "The four friends explore a shady woodland path together, stepping over roots and discovering tiny flowers and mushrooms."
     },
     {
       "page_id": "p07",
       "content": "They share a picnic beneath a wide tree.",
-      "illustration_brief": "They share a picnic beneath a wide tree."
+      "illustration_brief": "They share a picnic beneath a wide tree.",
+      "scene_description": "The friends share a cheerful picnic beneath a magnificent old tree, with dappled sunlight falling across the grass."
     },
     {
       "page_id": "p08",
       "content": "The friends say goodbye and promise to meet again.",
-      "illustration_brief": "The friends say goodbye and promise to meet again."
+      "illustration_brief": "The friends say goodbye and promise to meet again.",
+      "scene_description": "As the golden afternoon light filters through the trees, the friends wave goodbye along the woodland path, already planning their next adventure."
     }
-  ]
+  ],
+  "characters": [
+    {
+      "name": "Nala",
+      "species": "elephant",
+      "role": "protagonist",
+      "personality": "gentle, curious and brave"
+    },
+    {
+      "name": "Zizi",
+      "species": "zebra",
+      "role": "friend",
+      "personality": "playful and observant"
+    },
+    {
+      "name": "Tamu",
+      "species": "giraffe",
+      "role": "friend",
+      "personality": "kind and cheerful"
+    },
+    {
+      "name": "Kito",
+      "species": "rabbit",
+      "role": "friend",
+      "personality": "thoughtful and generous"
+    }
+  ],
+  "art_direction": "Premium contemporary children's picture-book illustration: expressive natural character proportions, charming but believable faces, layered immersive woodland environments, carefully controlled colour harmony, beautiful natural light, tactile painterly detail, lively action and clear visual storytelling. Original artwork only; never imitate a specific artist or existing book."
 }
