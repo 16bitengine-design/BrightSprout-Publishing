@@ -29,8 +29,8 @@ def create_story_illustration_plan(plan_path: str | Path, output_path: str | Pat
     if plan["category"] not in SUPPORTED:
         raise BookPlanError(f"Illustration planner currently supports: {', '.join(sorted(SUPPORTED))}")
     pages = plan["pages"]
-    if any(not isinstance(page.get("scene_description"), str) or not page["scene_description"].strip() for page in pages):
-        raise BookPlanError("Every illustrated story page needs a non-empty scene_description")
+    if any(not str(page.get("scene_description") or page.get("illustration_brief") or page.get("content") or "").strip() for page in pages):
+        raise BookPlanError("Every illustrated story page needs scene_description, illustration_brief or content")
 
     characters = build_character_bible(plan.get("characters", []))
     locks = character_prompt_block(characters)
@@ -62,8 +62,8 @@ def create_story_illustration_plan(plan_path: str | Path, output_path: str | Pat
     ]
     briefs = []
     for index, page in enumerate(pages, start=1):
-        text = str(page.get("text", "")).strip()
-        scene = page["scene_description"].strip()
+        text = str(page.get("text", page.get("content", ""))).strip()
+        scene = str(page.get("scene_description") or page.get("illustration_brief") or page.get("content")).strip()
         page_id = page["page_id"]
         prompt = (
             f"{style} {global_rules} {locks} "
