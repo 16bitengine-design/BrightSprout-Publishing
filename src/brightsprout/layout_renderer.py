@@ -90,6 +90,46 @@ def _draw_attached_artwork(
     return True
 
 
+
+def _draw_mango(pdf: canvas.Canvas, x: float, y: float, size: float) -> None:
+    """Draw a small, friendly mango pictogram using vector shapes (no image API)."""
+    pdf.saveState()
+    pdf.setFillColor(colors.HexColor("#F6B934"))
+    path = pdf.beginPath()
+    path.moveTo(x + size * 0.50, y + size * 0.08)
+    path.curveTo(x + size * 0.10, y + size * 0.18, x + size * 0.13, y + size * 0.82, x + size * 0.53, y + size * 0.96)
+    path.curveTo(x + size * 0.88, y + size * 0.91, x + size * 0.98, y + size * 0.35, x + size * 0.50, y + size * 0.08)
+    pdf.drawPath(path, fill=1, stroke=0)
+    pdf.setFillColor(colors.HexColor("#4C8B45"))
+    pdf.ellipse(x + size * 0.52, y + size * 0.88, x + size * 0.88, y + size * 1.02, fill=1, stroke=0)
+    pdf.restoreState()
+
+
+def _draw_visual_model(pdf: canvas.Canvas, model: dict[str, Any], x: float, top: float,
+                       max_width: float) -> float:
+    """Render countable learning objects directly into the PDF page."""
+    if model.get("kind") != "countable_objects" or model.get("object") != "mango":
+        return top
+    left, right = int(model.get("left_count", 0)), int(model.get("right_count", 0))
+    if left < 0 or right < 0 or left + right > 20:
+        raise LayoutError("Visual mango models must contain between 0 and 20 objects")
+    size = min(8 * mm, max_width / max(1, left + right + 2))
+    baseline = top - size - 2
+    current_x = x
+    for _ in range(left):
+        _draw_mango(pdf, current_x, baseline, size)
+        current_x += size + 1.5
+    current_x += 3
+    pdf.setFillColor(colors.HexColor("#355B86"))
+    pdf.setFont("VeraBd", 11)
+    pdf.drawString(current_x, baseline + size * 0.35, "+" if model.get("operation", "addition") == "addition" else "−")
+    current_x += 12
+    for _ in range(right):
+        _draw_mango(pdf, current_x, baseline, size)
+        current_x += size + 1.5
+    return baseline - 3
+
+
 def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                page_number: int, page_count: int, page_size: tuple[float, float],
                edition: str = "original") -> None:
@@ -135,6 +175,11 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         cursor = _paragraph(pdf, instruction, margin, cursor, content_width,
                             body_style, cursor - bottom)
 
+    if edition != "answer_key" and page.get("support_materials"):
+        cursor = _paragraph(pdf, "You will need:", margin, cursor, content_width, section_style, cursor - bottom)
+        materials = page["support_materials"]
+        labels = [str(item.get("name", "")).strip() if isinstance(item, dict) else str(item).strip() for item in materials]
+        cursor = _paragraph(pdf, " • ".join(label for label in labels if label), margin, cursor, content_width, body_style, cursor - bottom)
     if edition == "answer_key":
         answers = page.get("answers", [])
         for index, answer in enumerate(answers, start=1):
@@ -245,6 +290,11 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         for index, question in enumerate(page["questions"], start=1):
             cursor = _paragraph(pdf, f"{index}. {question.get('prompt', '')}    __________________",
                                 margin, cursor, content_width, body_style, cursor - bottom)
+            visual = question.get("visual_model")
+            if visual:
+                if visual.get("kind") == "countable_objects":
+                    visual = {**visual, "operation": "addition" if "+" in question.get("prompt", "") else "subtraction"}
+                cursor = _draw_visual_model(pdf, visual, margin + 5 * mm, cursor, content_width - 10 * mm)
     elif plan.get("category") == "puzzle" and page.get("puzzles"):
         for index, puzzle in enumerate(page["puzzles"], start=1):
             instruction_text = puzzle.get("instruction")
