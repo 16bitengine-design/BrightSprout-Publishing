@@ -74,3 +74,25 @@ def test_curated_colouring_ideas_create_real_colouring_category_plans_without_ap
         validate_book_plan(plan)
         assert plan["category"] == "colouring"
         assert len(plan["pages"]) == idea["pages"] == 36
+
+
+def test_math_variation_seed_changes_real_question_content(tmp_path: Path):
+    base = dict(next(idea for idea in IDEA_TEMPLATES if idea["generator"] == "math_workbook"))
+    first = _create_plan({**base, "variation_seed": 0}, tmp_path / "math-a.json")
+    second = _create_plan({**base, "variation_seed": 5}, tmp_path / "math-b.json")
+    a = json.loads(first.read_text(encoding="utf-8"))
+    b = json.loads(second.read_text(encoding="utf-8"))
+    prompts_a = [q["prompt"] for page in a["pages"] for q in page["questions"]]
+    prompts_b = [q["prompt"] for page in b["pages"] for q in page["questions"]]
+    assert prompts_a != prompts_b
+
+
+def test_puzzle_variation_seed_changes_real_puzzle_content(tmp_path: Path):
+    base = dict(next(idea for idea in IDEA_TEMPLATES if idea["generator"] == "puzzle"))
+    first = _create_plan({**base, "variation_seed": 0}, tmp_path / "puzzle-a.json")
+    second = _create_plan({**base, "variation_seed": 7}, tmp_path / "puzzle-b.json")
+    a = json.loads(first.read_text(encoding="utf-8"))
+    b = json.loads(second.read_text(encoding="utf-8"))
+    puzzles_a = [p for page in a["pages"] for p in page["puzzles"]]
+    puzzles_b = [p for page in b["pages"] for p in page["puzzles"]]
+    assert puzzles_a != puzzles_b
