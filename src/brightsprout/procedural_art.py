@@ -582,44 +582,16 @@ def render_storybook_artwork(
     output_dir: str | Path,
     output_plan_path: str | Path,
 ) -> Path:
-    """Generate full-colour procedural draft illustrations and attach them to a plan."""
-    import json
+    """Refuse to attach geometric procedural art as finished storybook illustration.
 
-    from brightsprout.artwork_assets import attach_page_artwork
-    from brightsprout.book_types import load_and_validate_book_plan
-
-    source = Path(plan_path).resolve()
-    plan = load_and_validate_book_plan(source)
-    if plan.get("category") not in {"picture_book", "storybook", "fairy_tale_folktale", "beginner_reader"}:
-        raise ValueError("Procedural story artwork supports picture books, storybooks, folktales and beginner readers")
-    root = Path(output_dir).resolve()
-    generated_dir = root / "generated-art"
-    generated_dir.mkdir(parents=True, exist_ok=True)
-
-    rendered = 0
-    for page in plan["pages"]:
-        description = str(page.get("scene_description") or page.get("illustration_brief") or "").strip()
-        if not description:
-            raise ValueError(f"Page {page['page_id']} needs a scene description or illustration brief")
-        page_text = description + " " + " ".join(
-            str(page.get(key, "")) for key in ("text", "story_text", "passage", "heading")
-        )
-        cast = infer_page_characters(plan, page_text)
-        render_illustration(description, page["page_id"], cast,
-                            generated_dir / f"{page['page_id']}.png", colour=True)
-        rendered += 1
-    if rendered == 0:
-        raise ValueError("No illustrated pages were found in this book plan")
-
-    target = attach_page_artwork(source, generated_dir, output_plan_path)
-    shutil.rmtree(generated_dir, ignore_errors=True)
-    updated = json.loads(target.read_text(encoding="utf-8"))
-    updated["artwork_provenance"] = {
-        "method": "BrightSprout deterministic procedural renderer",
-        "model_or_provider": None,
-        "asset_count": rendered,
-        "status": "procedural_draft_requires_artistic_review",
-    }
-    updated["production_status"] = "illustrated_draft_requires_visual_editorial_and_print_review"
-    target.write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return target
+    PageIllustrator remains available for technical prototypes and simple
+    activity diagrams, but its shape-based characters do not meet BrightSprout's
+    picture-book art direction.
+    """
+    raise RuntimeError(
+        "Storybook artwork generation is disabled: the local geometric renderer "
+        "does not meet BrightSprout's illustration standard. Supply original, "
+        "professionally illustrated page assets through attach-page-artwork; "
+        "otherwise keep the book as an unillustrated review draft. No placeholder "
+        "story art will be created or attached."
+    )
