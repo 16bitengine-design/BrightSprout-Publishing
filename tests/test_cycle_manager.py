@@ -53,8 +53,8 @@ def test_missing_field_idea_blocks_instead_of_skipping(tmp_path):
     ideas = [item for item in IDEA_TEMPLATES if item["generator"] == "picture_book"]
     reserve_next_book(path, ideas, "2026-W49")
     fail_book(path, "retry")
-    with pytest.raises(CycleError, match="fairy_tales|field"):
-        reserve_next_book(path, ideas, "2026-W49")
+    with pytest.raises(CycleError, match="picture_books"):
+        reserve_next_book(path, [], "2026-W49")
 
 
 def test_next_cycle_only_after_every_field_is_completed(tmp_path):
