@@ -11,7 +11,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from brightsprout.idea_engine import IDEA_TEMPLATES, IdeaEngineError
+from brightsprout.idea_engine import IDEA_TEMPLATES
 
 
 class CycleError(ValueError):
@@ -184,3 +184,42 @@ def cycle_status(state_path: str | Path) -> dict[str, Any]:
             "pending_fields": [key for key, value in current["fields"].items() if value["status"] == "pending"],
             "active_reservation": state["active_reservation"],
             "completed_by_week": state["completed_by_week"]}
+
+
+def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser(prog="brightsprout-cycle")
+    commands = parser.add_subparsers(dest="command", required=True)
+    status = commands.add_parser("status")
+    status.add_argument("--state", type=Path, default=Path("production/cycle-state.json"))
+    reserve = commands.add_parser("reserve")
+    reserve.add_argument("--state", type=Path, default=Path("production/cycle-state.json"))
+    reserve.add_argument("--ideas", type=Path, default=Path("build/book-ideas.json"))
+    reserve.add_argument("--week")
+    complete = commands.add_parser("complete")
+    complete.add_argument("--state", type=Path, default=Path("production/cycle-state.json"))
+    complete.add_argument("--package", required=True)
+    complete.add_argument("--report", type=Path, required=True)
+    complete.add_argument("--week")
+    fail = commands.add_parser("fail")
+    fail.add_argument("--state", type=Path, default=Path("production/cycle-state.json"))
+    fail.add_argument("--reason", required=True)
+    args = parser.parse_args()
+    try:
+        if args.command == "status":
+            print(json.dumps(cycle_status(args.state), indent=2))
+        elif args.command == "reserve":
+            payload = json.loads(args.ideas.read_text(encoding="utf-8"))
+            print(json.dumps(reserve_next_book(args.state, payload["ideas"], args.week), indent=2))
+        elif args.command == "complete":
+            report = json.loads(args.report.read_text(encoding="utf-8"))
+            print(json.dumps(complete_book(args.state, args.package, report, week_key=args.week), indent=2))
+        elif args.command == "fail":
+            fail_book(args.state, args.reason)
+            print("Reservation released; the same field remains pending for retry.")
+    except (CycleError, OSError, json.JSONDecodeError, KeyError) as exc:
+        parser.exit(1, f"Cycle operation blocked: {exc}\\n")
+
+
+if __name__ == "__main__":
+    main()
