@@ -43,7 +43,7 @@ def test_full_colouring_pipeline_builds_fal_paired_a5_pdfs_and_embeds_each_page_
             draw.ellipse((100 + offset, 120, 500, 650), outline="black", width=8)
             draw.line((150, 600 - offset, 450, 600 - offset), fill="black", width=8)
         else:
-            image = Image.new("RGB", (600, 800), (220, 150, 80 + call_count % 50))
+            image = Image.new("RGB", (600, 800), (220, 150, 80 + call_count))
         image.save(buffer, format="PNG")
         return buffer.getvalue()
 
