@@ -146,6 +146,8 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
             "original": original_pdf.relative_to(destination).as_posix(),
             "solution": solution_pdf.relative_to(destination).as_posix(),
         },
+        "cover_artwork": cover_art_path.relative_to(destination).as_posix(),
+        "cover_design_proof": cover_pdf.relative_to(destination).as_posix(),
         "artwork_method": manifest.get("artwork_provenance", {}).get("method"),
         "artwork_technical_preflight": "passed",
         "artistic_quality_assessed": False,
@@ -188,6 +190,13 @@ def validate_colouring_package(package_dir: str | Path) -> dict[str, Any]:
             raise ColouringPipelineError(f"Missing or unsafe package file: {relative}")
         if _sha256(path) != record["sha256"]:
             raise ColouringPipelineError(f"Checksum mismatch: {relative}")
+    cover_art = root / summary.get("cover_artwork", "")
+    cover_proof = root / summary.get("cover_design_proof", "")
+    if not cover_art.is_file() or not cover_proof.is_file():
+        raise ColouringPipelineError("Colouring package is missing its dedicated cover artwork or cover proof.")
+    cover_reader = PdfReader(str(cover_proof))
+    if len(cover_reader.pages) != 1 or not cover_reader.pages[0].images:
+        raise ColouringPipelineError("Cover design proof does not embed the dedicated cover artwork.")
     original = root / summary["editions"]["original"]
     solution = root / summary["editions"]["solution"]
     validate_pdf_pair(original, solution, summary["page_count"])
