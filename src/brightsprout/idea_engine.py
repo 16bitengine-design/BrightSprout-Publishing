@@ -28,6 +28,7 @@ from brightsprout.generators.specialty_books import (
     create_stem_plan,
 )
 from brightsprout.generators.storybooks import create_storybook_plan
+from brightsprout.story_planner import create_story_plan
 from brightsprout.review_package import build_review_package, validate_review_package
 
 
@@ -163,6 +164,14 @@ IDEA_TEMPLATES: tuple[dict[str, Any], ...] = (
     _idea("Young Inventors' Question Book", "stem_exploration", "stem", "11-13", 8,
           "Safe, adult-supervised investigations begin with questions and evidence.",
           "Develop scientific inquiry and critical thinking."),
+    _idea("Colourful Creatures: Forest Friends", "colouring", "colouring_book", "5-7", 36,
+          "A guided colouring adventure introduces forest animals, habitats and caring for nature.",
+          "Build observation, fine-motor control and early nature vocabulary.",
+          hero="elephant", setting="East African woodland"),
+    _idea("Little Garden Explorers: A Colouring Journey", "colouring", "colouring_book", "5-7", 36,
+          "Children explore seeds, flowers, garden tools and helpful insects through a themed colouring journey.",
+          "Recognise plant parts, garden life and responsible care for living things.",
+          hero="rabbit", setting="a lively school garden"),
 )
 
 
@@ -224,6 +233,9 @@ def discover_book_ideas(
 def _create_plan(idea: dict[str, Any], path: Path) -> Path:
     generator = idea["generator"]
     title, age_band, pages = idea["title"], idea["age_band"], idea["pages"]
+    if generator == "colouring_book":
+        return create_story_plan(path, title, idea.get("hero", "elephant"),
+                                 idea.get("setting", "a friendly woodland"), age_band, pages)
     if generator == "picture_book":
         return create_picture_book_plan(
             path, title, idea.get("hero", "Mina"), idea.get("friend", "Toto"),
