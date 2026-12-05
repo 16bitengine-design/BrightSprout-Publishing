@@ -134,3 +134,71 @@ def test_generic_book_artwork_cost_cap_blocks_before_fal_call(monkeypatch, tmp_p
             max_estimated_cost_usd=0.001,
         )
     assert not (tmp_path / "life-skills-art").exists()
+
+
+def test_colouring_generator_creates_paired_monochrome_and_matching_colour_art(monkeypatch, tmp_path):
+    import io
+    from brightsprout.image_generation import generate_colouring_artwork
+
+    plan = {
+        "schema_version": 1, "book_id": "colouring-test", "title": "Garden Friends",
+        "category": "colouring", "age_range": {"min_age": 5, "max_age": 7},
+        "trim_size": "A5", "pages": [
+            {"page_id": "page-001", "scene_description": "A rabbit waters a row of flowers."},
+            {"page_id": "page-002", "scene_description": "A child harvests ripe tomatoes."},
+        ],
+    }
+    plan_path = tmp_path / "colouring.json"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+    calls = []
+
+    def fake_request(prompt, api_key, references=None):
+        calls.append((prompt, list(references or [])))
+        buffer = io.BytesIO()
+        if "pure black ink line art" in prompt:
+            image = Image.new("RGB", (600, 800), "white")
+            from PIL import ImageDraw
+            draw = ImageDraw.Draw(image)
+            draw.ellipse((150, 180, 450, 520), outline="black", width=8)
+            draw.line((180, 500, 420, 500), fill="black", width=8)
+        else:
+            image = Image.new("RGB", (600, 800), (220, 150, 80))
+        image.save(buffer, format="PNG")
+        return buffer.getvalue()
+
+    monkeypatch.setattr("brightsprout.image_generation._request_image", fake_request)
+    manifest_path = generate_colouring_artwork(
+        plan_path, tmp_path / "art", api_key="test-key", max_estimated_cost_usd=2.0,
+    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert len(calls) == 4
+    assert len(manifest["assets"]) == 2
+    for asset in manifest["assets"]:
+        assert (manifest_path.parent / asset["line_art"]).is_file()
+        assert (manifest_path.parent / asset["colour_reference"]).is_file()
+    assert calls[1][1] and calls[1][1][0].name == "page-001-line.png"
+    assert manifest["artwork_status"] == "technical_checks_passed_pending_visual_editorial_review"
+
+
+def test_colouring_generator_rejects_shaded_line_art(monkeypatch, tmp_path):
+    import io
+    from brightsprout.image_generation import generate_colouring_artwork, ImageGenerationError
+
+    plan = {
+        "schema_version": 1, "book_id": "colouring-shaded", "title": "Garden Friends",
+        "category": "colouring", "age_range": {"min_age": 5, "max_age": 7},
+        "trim_size": "A5", "pages": [
+            {"page_id": "page-001", "scene_description": "A rabbit waters flowers."},
+        ],
+    }
+    plan_path = tmp_path / "colouring.json"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+
+    def shaded_request(prompt, api_key, references=None):
+        buffer = io.BytesIO()
+        Image.new("RGB", (600, 800), (150, 150, 150)).save(buffer, format="PNG")
+        return buffer.getvalue()
+
+    monkeypatch.setattr("brightsprout.image_generation._request_image", shaded_request)
+    with pytest.raises(ImageGenerationError, match="failed clean-page checks"):
+        generate_colouring_artwork(plan_path, tmp_path / "art", api_key="test-key")
