@@ -70,3 +70,16 @@ def test_selected_theme_applies_to_interior_and_cover(tmp_path: Path):
     cover = render_cover_pdf(plan, tmp_path / "cover.pdf")
     assert len(PdfReader(str(interior[0])).pages) == 8
     assert len(PdfReader(str(cover)).pages) == 1
+
+
+
+def test_pdf_uses_embedded_brightsprout_font_family(tmp_path: Path):
+    plan = create_early_learning_plan(tmp_path / "font-check.json")
+    output = render_book_pdfs(plan, tmp_path / "font-pdfs")[0]
+    page = PdfReader(str(output)).pages[0]
+    font_refs = page["/Resources"]["/Font"].values()
+    font_objects = [font_ref.get_object() for font_ref in font_refs]
+    base_fonts = {str(font.get("/BaseFont")) for font in font_objects}
+    assert any("Vera" in name for name in base_fonts)
+    assert not any("Helvetica" in name for name in base_fonts)
+    assert all(font.get("/FontDescriptor") for font in font_objects)
