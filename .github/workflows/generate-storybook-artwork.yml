@@ -1,4 +1,4 @@
-name: Generate premium storybook illustrations
+name: Generate premium storybook illustrations (manual, cost-capped)
 
 on:
   workflow_dispatch:
@@ -18,9 +18,6 @@ on:
         required: false
         default: ""
         type: string
-  schedule:
-    # Every other calendar day at 06:00 East Africa Time (03:00 UTC).
-    - cron: "0 3 */2 * *"
 
 permissions:
   contents: read
