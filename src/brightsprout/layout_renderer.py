@@ -345,6 +345,7 @@ def render_book_pdfs(plan_path: str | Path, output_dir: str | Path) -> list[Path
             raise LayoutError(f"{edition} edition has no pages")
         target = destination / f"{slug}-{suffix}.pdf"
         pdf = canvas.Canvas(str(target), pagesize=page_size, pageCompression=1)
+        pdf.setFont(resolve_design(plan)["fonts"]["regular"], 8)
         pdf.setTitle(plan["title"] + ( " — Answer Key" if edition == "answer_key" else ""))
         pdf.setAuthor("BrightSprout Publishing")
         for number, page in enumerate(pages, start=1):
