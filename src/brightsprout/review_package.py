@@ -60,12 +60,28 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
         page["illustration_path"] = asset_target.relative_to(destination).as_posix()
         page.pop("artwork_path", None)
         asset_files.append(asset_target)
+
+    cover_art = plan.get("cover_artwork_path")
+    if cover_art:
+        relative_cover_art = Path(str(cover_art))
+        if relative_cover_art.is_absolute() or ".." in relative_cover_art.parts:
+            raise ValueError(f"Unsafe cover artwork path: {cover_art}")
+        cover_source = (source.parent / relative_cover_art).resolve()
+        if source.parent not in cover_source.parents or not cover_source.is_file():
+            raise ValueError(f"Missing or unsafe cover artwork asset: {cover_art}")
+        asset_dir = destination / "artwork_assets"
+        asset_dir.mkdir(parents=True, exist_ok=True)
+        cover_target = asset_dir / f"cover-artwork{cover_source.suffix.lower()}"
+        shutil.copy2(cover_source, cover_target)
+        plan["cover_artwork_path"] = cover_target.relative_to(destination).as_posix()
+        asset_files.append(cover_target)
+
     source_copy.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     interior_dir = destination / "interiors"
-    interior_pdfs = render_book_pdfs(source, interior_dir)
+    interior_pdfs = render_book_pdfs(source_copy, interior_dir)
     cover_path = destination / "cover-design-proof.pdf"
-    render_cover_pdf(source, cover_path)
+    render_cover_pdf(source_copy, cover_path)
 
     files: list[dict[str, Any]] = []
     for path in [source_copy, cover_path, *interior_pdfs, *asset_files]:
