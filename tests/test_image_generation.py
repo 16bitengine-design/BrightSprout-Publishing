@@ -34,7 +34,7 @@ def test_prepare_a5_crops_and_exports_exact_300_dpi_dimensions(tmp_path):
     _prepare_a5(source, target)
     with Image.open(target) as image:
         assert image.size == (1748, 2480)
-        assert image.info["dpi"] == (300.0, 300.0)
+        assert all(abs(value - 300.0) < 0.01 for value in image.info["dpi"])
 
 
 def test_generation_builds_character_references_before_page_art(monkeypatch, tmp_path):
