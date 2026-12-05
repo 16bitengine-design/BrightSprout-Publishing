@@ -69,13 +69,13 @@ A title is complete only when every output required by its category passes conte
 - `book_types.py`: age-range, category and page-profile registry.
 - `content_validation.py`: shared content safeguards, including the no-free-drawing rule for activity-style books.
 - Specialist generators: story, early learning, education, puzzles, comics, reference, poetry, STEM and life skills (being added incrementally).
-- Illustrations: provider-neutral prompt packages plus a local procedural renderer for testing; no external image-generation provider is currently configured.
+- Illustrations: provider-neutral planning and attachment, local procedural artwork for colouring/activity drafts and technical tests, plus a paid Gemini image-generation backend for premium storybook artwork.
 - Layout and export: a general-purpose draft PDF renderer supports storybooks, maths workbooks, puzzle books, early-learning books, knowledge/reference books, supervised STEM activity books and comic scripts. Matching answer-key PDFs are produced where appropriate. The existing paired A5 colouring pipeline remains a separate specialised route.
 - Quality control: age suitability, content accuracy, originality/provenance, activity answer verification and print preflight.
 
 ## Development status
 
-This repository currently contains the project specification and initial automation foundation. The provider-neutral illustration workflow currently creates prompt packages, not final artwork. The general-purpose PDF renderer produces review proofs across the current picture-book, fairy-tale/folktale, story, maths, reading-comprehension, puzzle, early-learning, reference, STEM, comic, beginner-reader, chapter-book, poetry, life-skills and activity-book families; unrendered story and comic illustrations are explicitly marked as placeholders. No title should be treated as commercially complete until final artwork, editorial review and print preflight have passed.
+This repository currently contains the project specification and initial automation foundation. The illustration planner creates prompt packages; the integrated Gemini backend can generate artwork, but cannot certify its artistic quality. The general-purpose PDF renderer produces review proofs across the current picture-book, fairy-tale/folktale, story, maths, reading-comprehension, puzzle, early-learning, reference, STEM, comic, beginner-reader, chapter-book, poetry, life-skills and activity-book families; unrendered story and comic illustrations are explicitly marked as placeholders. No title should be treated as commercially complete until final artwork, editorial review and print preflight have passed.
 
 ## Run checks locally
 
@@ -126,7 +126,7 @@ brightsprout create-art-briefs path/to/book-plan.json --output build/illustratio
 This is an instruction-generation stage, not an image renderer. The resulting JSON explicitly records `artwork_status: briefs_only_not_rendered`. A future image-generation backend must save generated assets with provenance and run visual review gates before the PDFs can be treated as finished products.
 
 
-## Fully local procedural illustration renderer
+## Local procedural artwork for colouring/activity drafts and technical tests
 
 The repository now includes a first code-only illustration engine. It uses Python and Pillow to draw original storybook scenes locally, with no image API, subscription, external model, or network connection.
 
@@ -144,7 +144,7 @@ brightsprout validate-book path/to/book-generated-manifest.json
 brightsprout build-pair path/to/book-generated-manifest.json --output generated/pdfs
 ```
 
-This is a real local renderer, not a prompt-only placeholder. It is an initial procedural illustration style, not yet equivalent to bespoke hand-drawn or diffusion-model artwork. The next quality milestones are richer pose libraries, broader object/animal vocabularies, page-specific composition rules, cover rendering, visual similarity checks, and print preflight. Generated art is marked with its method and provenance in the manifest.
+This deterministic renderer remains available for the paired colouring/activity pipeline and technical tests. It is not used for premium storybook illustrations because its geometric style does not meet BrightSprout's approved visual standard. Storybook art must use the Gemini backend or supplied original professional artwork.
 
 
 ## Autonomous story planning milestone
@@ -163,7 +163,7 @@ Customise the title, hero, setting, age band, length, and output path:
 brightsprout create-story-plan --title "The Clever Little Tortoise" --hero turtle --setting "African savanna" --age-band 5-7 --pages 40 --output catalogue/tortoise.json
 ```
 
-The story planner is an original template-based first-draft engine, not a claim of literary perfection. It records story text and illustration notes on every page. The next creative milestone is selecting an image-generation backend through a provider-neutral adapter, then implementing character-reference conditioning and visual quality gates.
+The story planner is an original template-based first-draft engine, not a claim of literary perfection. It records story text and illustration notes on every page. The Gemini image backend is now integrated with character-reference conditioning, page-by-page generation, cost limits and A5 export. Visual quality gates remain necessary before commercial release.
 
 
 ## Artwork technical quality preflight
@@ -181,7 +181,7 @@ These are technical screening checks only. They cannot reliably detect incorrect
 
 ## General-purpose publishing architecture (new foundation)
 
-The general-purpose catalogue and validator have been added without removing the established colouring/activity workflow. New categories use category-specific page-count profiles and can declare companion editions only when useful. The next implementation stages are specialist content engines (story, educational, puzzle, comic, reference and early-learning), category-specific layout templates, and matching quality gates. No external image-generation provider is currently selected; future integrations should use a provider-neutral adapter contract.
+The general-purpose catalogue and validator have been added without removing the established colouring/activity workflow. New categories use category-specific page-count profiles and can declare companion editions only when useful. The next implementation stages are specialist content engines (story, educational, puzzle, comic, reference and early-learning), category-specific layout templates, and matching quality gates. The paid Gemini backend is integrated behind a focused adapter; any future provider should preserve the same asset and quality-gate contract.
 
 
 ## Activity-book interaction rule
@@ -303,7 +303,7 @@ Name each image after its page ID (for example, `page-001.png`). The attachment 
 
 **Implemented and exercised in CI:** the shared book-plan schema; 16 automated starter-catalogue recipes; specialist generators for the supported book families; companion answer-key checks; review-package assembly and checksum validation; paired 36+ page colouring-book production; printer-profile full-wrap cover proofs; and a provider-neutral path for attaching high-resolution illustrations to picture books, storybooks, folktales and beginner readers.
 
-**Not yet commercially complete:** the local procedural illustrations are technical drafts, not approved commercial artwork. No AI image-generation provider is currently integrated. Attached external artwork can be embedded, but character consistency, originality and artistic quality still require visual review. Editorial, factual and child-safety review must be completed. Full-wrap covers still need final artwork and the chosen printer's confirmed measurements, colour profile and PDF/X or equivalent production requirements. Review PDFs and sample printer profiles must not be treated as final print files.
+**Not yet commercially complete:** the local procedural illustrations are technical drafts, not approved commercial artwork. The paid Gemini image-generation backend is integrated, but no real generated sample has yet been visually approved. Attached external artwork can be embedded, but character consistency, originality and artistic quality still require visual review. Editorial, factual and child-safety review must be completed. Full-wrap covers still need final artwork and the chosen printer's confirmed measurements, colour profile and PDF/X or equivalent production requirements. Review PDFs and sample printer profiles must not be treated as final print files.
 
 The catalogue and CI workflows deliberately keep every generated title marked as a review draft until those release gates are satisfied.
 
