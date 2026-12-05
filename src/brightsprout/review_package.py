@@ -98,13 +98,35 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
 
     required_illustration_pages = [
         page for page in plan["pages"]
-        if page.get("illustration_required") or page.get("scene_description") or page.get("illustration_brief")
+        if (
+            page.get("illustration_required")
+            or page.get("scene_description")
+            or page.get("illustration_brief")
+            or page.get("visual_description")
+            or page.get("artwork_brief")
+            or page.get("illustration_prompt")
+            or page.get("illustration_path")
+            or page.get("artwork_path")
+        )
     ]
     attached_illustration_pages = [
         page for page in required_illustration_pages
         if page.get("illustration_path") or page.get("artwork_path")
     ]
     missing_illustration_count = len(required_illustration_pages) - len(attached_illustration_pages)
+
+    # Prove that each attached page asset is present inside the actual interior
+    # PDF. A neighbouring PNG file is not evidence of illustrated page coverage.
+    interior_reader = PdfReader(str(interior_pdfs[0]))
+    embedded_illustration_pages = 0
+    for index, page in enumerate(plan["pages"]):
+        if not (page.get("illustration_path") or page.get("artwork_path")):
+            continue
+        if index >= len(interior_reader.pages) or not interior_reader.pages[index].images:
+            raise ReviewPackageError(
+                f"Illustration for page {page.get('page_id', index + 1)} was not embedded in the interior PDF"
+            )
+        embedded_illustration_pages += 1
 
     artwork_provenance = plan.get("artwork_provenance") or {}
     if not required_illustration_pages:
@@ -126,6 +148,7 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
         "interior_page_count": len(plan["pages"]),
         "illustration_required_pages": len(required_illustration_pages),
         "illustration_pages_with_assets": len(attached_illustration_pages),
+        "illustration_pages_with_embedded_images": embedded_illustration_pages,
         "illustration_pages_missing_assets": missing_illustration_count,
         "artwork_provenance": artwork_provenance,
         "companion_page_count": len((plan.get("companion_edition") or {}).get("pages", [])),
@@ -183,6 +206,15 @@ def validate_review_package(package_dir: str | Path) -> dict[str, Any]:
         checked += 1
     if checked == 0:
         raise ReviewPackageError("Review package contains no files")
+    embedded = manifest.get("illustration_pages_with_embedded_images")
+    attached = manifest.get("illustration_pages_with_assets")
+    if embedded is None or embedded != attached:
+        raise ReviewPackageError(
+            "Illustration coverage mismatch: every attached page illustration must be embedded in the interior PDF"
+        )
+    if manifest.get("illustration_pages_missing_assets", 0) > 0:
+        if manifest.get("release_gates", {}).get("illustration_quality") != "blocked_missing_artwork":
+            raise ReviewPackageError("Missing illustration assets must block the illustration release gate")
     return {
         "book_id": manifest["book_id"],
         "title": manifest["title"],
