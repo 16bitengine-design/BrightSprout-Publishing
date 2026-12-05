@@ -10,7 +10,9 @@ from pypdf import PdfReader
 
 from brightsprout.artwork_assets import ArtworkAssetError, attach_page_artwork
 from brightsprout.book_types import BookPlanError
-from brightsprout.generators.additional_books import create_beginner_reader_plan, create_picture_book_plan
+from brightsprout.generators.additional_books import (
+    create_beginner_reader_plan, create_life_skills_plan, create_picture_book_plan,
+)
 from brightsprout.procedural_art import render_storybook_artwork
 from brightsprout.review_package import build_review_package, validate_review_package
 
@@ -102,3 +104,29 @@ def test_storybook_procedural_art_is_disabled_below_brightsprout_standard(tmp_pa
         render_storybook_artwork(
             plan_path, tmp_path / "storybook-art", tmp_path / "reader-with-art.json"
         )
+
+
+def test_attached_artwork_is_embedded_on_every_non_story_category_page(tmp_path: Path):
+    plan_path = create_life_skills_plan(tmp_path / "life-skills.json")
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    artwork_dir = tmp_path / "page-artwork"
+    artwork_dir.mkdir()
+    for index, page in enumerate(plan["pages"]):
+        asset = artwork_dir / f"{page['page_id']}.png"
+        image = Image.new("RGB", (500, 700), (220, 235 - index * 5, 210 + index * 3))
+        draw = ImageDraw.Draw(image)
+        draw.ellipse((80 + index * 3, 100, 360, 390), fill=(40 + index * 12, 110, 160))
+        image.save(asset)
+        page["illustration_path"] = asset.relative_to(tmp_path).as_posix()
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    package_dir = tmp_path / "life-skills-with-art"
+    build_review_package(plan_path, package_dir)
+    interior = next((package_dir / "interiors").glob("*-interior.pdf"))
+    reader = PdfReader(str(interior))
+
+    assert len(reader.pages) == len(plan["pages"])
+    assert all(len(page.images) >= 1 for page in reader.pages), (
+        "Every page with attached artwork must embed that image in the PDF, "
+        "not merely include a separate PNG asset in the package."
+    )
