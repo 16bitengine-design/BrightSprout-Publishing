@@ -111,6 +111,7 @@ def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     pdf = canvas.Canvas(str(target), pagesize=(width, height), pageCompression=1)
+    pdf.setFont(design["fonts"]["regular"], 8)
     pdf.setTitle(f"{plan['title']} — Cover Design Proof")
     pdf.setAuthor("BrightSprout Publishing")
 
