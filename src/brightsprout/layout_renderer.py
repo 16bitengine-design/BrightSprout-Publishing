@@ -121,7 +121,7 @@ def _draw_visual_model(pdf: canvas.Canvas, model: dict[str, Any], x: float, top:
         current_x += size + 1.5
     current_x += 3
     pdf.setFillColor(colors.HexColor("#355B86"))
-    pdf.setFont("VeraBd", 11)
+    pdf.setFont("Helvetica-Bold", 11)
     pdf.drawString(current_x, baseline + size * 0.35, "+" if model.get("operation", "addition") == "addition" else "−")
     current_x += 12
     for _ in range(right):
