@@ -69,15 +69,15 @@ A title is complete only when every output required by its category passes conte
 - `book_types.py`: age-range, category and page-profile registry.
 - `content_validation.py`: shared content safeguards, including the no-free-drawing rule for activity-style books.
 - Specialist generators: story, early learning, education, puzzles, comics, reference, poetry, STEM and life skills (being added incrementally).
-- Illustrations: provider-neutral planning and attachment, local procedural artwork for colouring/activity drafts and technical tests, plus a paid Gemini image-generation backend for premium storybook artwork.
+- Illustrations: provider-neutral planning and attachment, local procedural artwork for colouring/activity drafts and technical tests, plus fal.ai FLUX.2 Flash for premium storybook illustrations only.
 - Layout and export: a general-purpose draft PDF renderer supports storybooks, maths workbooks, puzzle books, early-learning books, knowledge/reference books, supervised STEM activity books and comic scripts. Matching answer-key PDFs are produced where appropriate. The existing paired A5 colouring pipeline remains a separate specialised route.
 - Quality control: age suitability, content accuracy, originality/provenance, activity answer verification and print preflight.
 
 ## Development status
 
-This repository currently contains the project specification and initial automation foundation. The illustration planner creates prompt packages; the integrated Gemini backend can generate artwork, but cannot certify its artistic quality. The general-purpose PDF renderer produces review proofs across the current picture-book, fairy-tale/folktale, story, maths, reading-comprehension, puzzle, early-learning, reference, STEM, comic, beginner-reader, chapter-book, poetry, life-skills and activity-book families; unrendered story and comic illustrations are explicitly marked as placeholders. No title should be treated as commercially complete until final artwork, editorial review and print preflight have passed.
+This repository currently contains the project specification and initial automation foundation. The illustration planner creates prompt packages; the integrated fal.ai illustration backend can generate artwork, but cannot certify its artistic quality. The general-purpose PDF renderer produces review proofs across the current picture-book, fairy-tale/folktale, story, maths, reading-comprehension, puzzle, early-learning, reference, STEM, comic, beginner-reader, chapter-book, poetry, life-skills and activity-book families; unrendered story and comic illustrations are explicitly marked as placeholders. No title should be treated as commercially complete until final artwork, editorial review and print preflight have passed.
 
-## Run checks locally
+## fal.ai illustration generation\n\nThe only external image-generation service is fal.ai FLUX.2 Flash (`fal-ai/flux-2/flash`), with its Flash edit endpoint used when page art needs character/style reference images. fal.ai is called only by `generate-storybook-artwork` for character sheets and illustration assets. It is never used for manuscript text, puzzles, answer keys, book planning, page layout or PDF rendering. The workflow reads `FAL_KEY` from GitHub Actions Secrets and enforces an estimated spend cap before making requests. Generated files are review assets, not automatically approved for publication.\n\n## Run checks locally
 
 ```bash
 python -m pip install -e ".[dev]"
@@ -87,7 +87,7 @@ python -m brightsprout validate-spec
 
 ## Privacy and credentials
 
-Never commit API keys, passwords, access tokens, private customer data, or other secrets. Store any future credentials in GitHub Actions Secrets. Generated books and assets should be reviewed for licensing and child-safety requirements before release.
+Never commit API keys, passwords, access tokens, private customer data, or other secrets. Store the fal.ai key as the GitHub Actions secret FAL_KEY. It is used only by the illustration-generation workflow. Generated books and assets should be reviewed for licensing and child-safety requirements before release.
 
 
 ## Production engine (initial implementation)
@@ -144,7 +144,7 @@ brightsprout validate-book path/to/book-generated-manifest.json
 brightsprout build-pair path/to/book-generated-manifest.json --output generated/pdfs
 ```
 
-This deterministic renderer remains available for the paired colouring/activity pipeline and technical tests. It is not used for premium storybook illustrations because its geometric style does not meet BrightSprout's approved visual standard. Storybook art must use the Gemini backend or supplied original professional artwork.
+This deterministic renderer remains available for the paired colouring/activity pipeline and technical tests. It is not used for premium storybook illustrations because its geometric style does not meet BrightSprout's approved visual standard. Storybook art must use the fal.ai-generated illustrations or supplied original professional artwork.
 
 
 ## Autonomous story planning milestone
@@ -163,7 +163,7 @@ Customise the title, hero, setting, age band, length, and output path:
 brightsprout create-story-plan --title "The Clever Little Tortoise" --hero turtle --setting "African savanna" --age-band 5-7 --pages 40 --output catalogue/tortoise.json
 ```
 
-The story planner is an original template-based first-draft engine, not a claim of literary perfection. It records story text and illustration notes on every page. The Gemini image backend is now integrated with character-reference conditioning, page-by-page generation, cost limits and A5 export. Visual quality gates remain necessary before commercial release.
+The story planner is an original template-based first-draft engine, not a claim of literary perfection. It records story text and illustration notes on every page. The fal.ai FLUX.2 Flash illustration backend is integrated with character-reference conditioning, page-by-page generation, cost limits and A5 export. Visual quality gates remain necessary before commercial release.
 
 
 ## Artwork technical quality preflight
@@ -181,7 +181,7 @@ These are technical screening checks only. They cannot reliably detect incorrect
 
 ## General-purpose publishing architecture (new foundation)
 
-The general-purpose catalogue and validator have been added without removing the established colouring/activity workflow. New categories use category-specific page-count profiles and can declare companion editions only when useful. The next implementation stages are specialist content engines (story, educational, puzzle, comic, reference and early-learning), category-specific layout templates, and matching quality gates. The paid Gemini backend is integrated behind a focused adapter; any future provider should preserve the same asset and quality-gate contract.
+The general-purpose catalogue and validator have been added without removing the established colouring/activity workflow. New categories use category-specific page-count profiles and can declare companion editions only when useful. The next implementation stages are specialist content engines (story, educational, puzzle, comic, reference and early-learning), category-specific layout templates, and matching quality gates. The fal.ai FLUX.2 Flash backend is integrated behind a focused adapter and is invoked only for illustration assets; story writing, puzzles, answer keys, planning, layout and PDF generation remain local code.
 
 
 ## Activity-book interaction rule
