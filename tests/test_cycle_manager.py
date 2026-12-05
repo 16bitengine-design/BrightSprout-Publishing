@@ -129,6 +129,8 @@ def test_colouring_field_reserves_a_36_page_colouring_plan(tmp_path, monkeypatch
 def test_completion_requires_real_pdf_files_checksums_and_matching_release_digest(tmp_path):
     import hashlib
     from reportlab.pdfgen import canvas
+    from reportlab.lib.utils import ImageReader
+    from PIL import Image
     from pypdf import PdfReader
 
     path = tmp_path / "cycle.json"
@@ -141,6 +143,13 @@ def test_completion_requires_real_pdf_files_checksums_and_matching_release_diges
     pdf.drawString(40, 540, "Verified release interior")
     pdf.showPage()
     pdf.save()
+    cover_image = package / "cover-art.png"
+    Image.new("RGB", (500, 700), (30, 120, 160)).save(cover_image)
+    cover_path = package / "full-wrap-cover.pdf"
+    cover = canvas.Canvas(str(cover_path), pagesize=(840, 595))
+    cover.drawImage(ImageReader(str(cover_image)), 0, 0, width=840, height=595)
+    cover.showPage()
+    cover.save()
     manifest_path = package / "package-manifest.json"
     manifest_path.write_text(json.dumps({
         "schema_version": 1,
@@ -148,13 +157,24 @@ def test_completion_requires_real_pdf_files_checksums_and_matching_release_diges
         "interior_page_count": 1,
         "companion_page_count": 0,
         "commercially_ready": True,
-        "release_gates": {"illustration_quality": "passed", "editorial_review": "passed"},
+        "release_gates": {
+            "illustration_quality": "passed",
+            "editorial_review": "passed",
+            "full_wrap_cover": "passed",
+        },
         "release_blockers": [],
-        "files": [{
-            "path": "interior.pdf",
-            "sha256": hashlib.sha256(pdf_path.read_bytes()).hexdigest(),
-            "page_count": len(PdfReader(str(pdf_path)).pages),
-        }],
+        "files": [
+            {
+                "path": "interior.pdf",
+                "sha256": hashlib.sha256(pdf_path.read_bytes()).hexdigest(),
+                "page_count": len(PdfReader(str(pdf_path)).pages),
+            },
+            {
+                "path": "full-wrap-cover.pdf",
+                "sha256": hashlib.sha256(cover_path.read_bytes()).hexdigest(),
+                "page_count": len(PdfReader(str(cover_path)).pages),
+            },
+        ],
     }), encoding="utf-8")
     digest = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
     report = {
