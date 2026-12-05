@@ -162,6 +162,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
     pdf.setFillColor(colors.white)
     pdf.rect(0, 0, width, height, fill=1, stroke=0)
     cursor = top
+    artwork_drawn = False
     illustrated_families = {"picture_book", "storybook", "fairy_tale_folktale", "beginner_reader"}
     if edition == "answer_key" or page_number == 1 or plan.get("category") not in illustrated_families:
         cursor = _paragraph(pdf, plan["title"], margin, cursor, content_width,
@@ -208,11 +209,11 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             image_x = margin + (content_width - image_width) / 2
             pdf.setFillColor(palette["panel"])
             pdf.roundRect(image_x, cursor - box_height, image_width, box_height, 5, fill=1, stroke=0)
-            if _draw_attached_artwork(pdf, plan, page, image_x + 3 * mm,
-                                      cursor - box_height + 3 * mm,
-                                      image_width - 6 * mm, box_height - 6 * mm):
-                pass
-            else:
+            artwork_drawn = _draw_attached_artwork(
+                pdf, plan, page, image_x + 3 * mm, cursor - box_height + 3 * mm,
+                image_width - 6 * mm, box_height - 6 * mm,
+            )
+            if not artwork_drawn:
                 placeholder_cursor = _paragraph(pdf, "ILLUSTRATION PLACEHOLDER (NOT FINAL)",
                                                  margin + 8 * mm, cursor - 7 * mm, content_width - 16 * mm,
                                                  section_style, box_height - 10 * mm)
@@ -238,11 +239,11 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                 image_x = margin + (content_width - image_width) / 2
                 pdf.setFillColor(palette["panel"])
                 pdf.roundRect(image_x, cursor - box_height, image_width, box_height, 5, fill=1, stroke=0)
-                if _draw_attached_artwork(pdf, plan, page, image_x + 3 * mm,
-                                          cursor - box_height + 3 * mm,
-                                          image_width - 6 * mm, box_height - 6 * mm):
-                    pass
-                else:
+                artwork_drawn = _draw_attached_artwork(
+                    pdf, plan, page, image_x + 3 * mm, cursor - box_height + 3 * mm,
+                    image_width - 6 * mm, box_height - 6 * mm,
+                )
+                if not artwork_drawn:
                     placeholder_cursor = _paragraph(pdf, "ILLUSTRATION BRIEF — ARTWORK NOT INCLUDED",
                                                      margin + 6 * mm, cursor - 6 * mm, content_width - 12 * mm,
                                                      small_style, box_height - 8 * mm)
@@ -370,6 +371,22 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             if isinstance(value, str) and value.strip():
                 cursor = _paragraph(pdf, value, margin, cursor, content_width,
                                     body_style, cursor - bottom)
+
+    # Attached illustrations for non-story categories must be embedded in the
+    # actual interior PDF too; keeping PNGs beside a PDF is not page coverage.
+    if not artwork_drawn and (page.get("illustration_path") or page.get("artwork_path")):
+        available = cursor - bottom - 4 * mm
+        if available < 28 * mm:
+            raise LayoutError(
+                f"{page.get('page_id', page_number)}: not enough room to place attached artwork"
+            )
+        image_height = min(62 * mm, available)
+        image_y = cursor - image_height
+        _draw_attached_artwork(
+            pdf, plan, page, margin + 3 * mm, image_y + 2 * mm,
+            content_width - 6 * mm, image_height - 4 * mm,
+        )
+        cursor = image_y - 4 * mm
 
     if cursor < bottom:
         raise LayoutError(f"{page.get('page_id', page_number)}: page content overlaps the footer")
