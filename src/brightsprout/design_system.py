@@ -23,7 +23,10 @@ from reportlab.platypus import Paragraph
 
 from brightsprout.book_types import load_and_validate_book_plan
 
-BRAND_NAME = "BrightSprout Publishing"\n\n\nTHEMES: dict[str, dict[str, str]] = {
+BRAND_NAME = "BrightSprout Publishing"
+
+
+THEMES: dict[str, dict[str, str]] = {
     "bright_sprout": {
         "primary": "#174C3C", "secondary": "#F2A93B", "accent": "#E56B55",
         "paper": "#FFF9ED", "ink": "#20332D", "muted": "#3D5148", "panel": "#E7F0E8",
