@@ -326,3 +326,8 @@ brightsprout build-review-package build/my-storybook-with-artwork.json --output 
 The manual GitHub Actions workflow **Generate premium storybook illustrations** uses `FAL_KEY`, enforces a spending cap, and uploads an illustrated review package. An optional approved style-reference image can be supplied. fal.ai is not used for manuscript writing, puzzle generation, answer keys, book planning, page layout or PDF rendering; those remain local BrightSprout code.
 
 API success and image-dimension checks do not certify attractive composition, accurate anatomy, story fidelity, character identity consistency or commercial suitability. All generated books remain review drafts until visual, editorial and print-production gates pass. Do not treat a successful API call or PDF build as artistic approval.
+
+
+## BrightSprout playful learning and support-material standard
+
+A playful, age-appropriate editorial voice is required across every catalogue category. Early mathematics should use concrete visual models where useful (for example, illustrated fruit groups before abstract addition). Activity plans may declare `support_materials` as a list of names or `{ "name": "..." }` records; the PDF renderer prints these in a clear “You will need” section. Book authors should include the corresponding printable cards, cut-outs, templates or picture banks in the plan/package whenever the activity depends on them. Practical-skills titles should teach through child-sized stories, illustrations, safe projects and guided practice. Donated and retail editions share the same quality bar.
