@@ -7,6 +7,7 @@ eligible idea or an unfinished reservation.
 from __future__ import annotations
 
 import json
+import hashlib
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -187,6 +188,30 @@ def complete_book(state_path: str | Path, package_path: str, release_report: dic
         raise CycleError("Release report must confirm passed=true and all_required_outputs_passed=true")
     if release_report.get("commercially_ready") is not True:
         raise CycleError("A review-only draft cannot complete a publishing-cycle turn")
+    package_root = Path(package_path)
+    if not package_root.is_dir():
+        raise CycleError("Completion requires a verified package directory, not a draft label or archive path")
+    manifest_path = next(
+        (candidate for candidate in (
+            package_root / "production-summary.json",
+            package_root / "package-manifest.json",
+        ) if candidate.is_file()),
+        None,
+    )
+    if manifest_path is None:
+        raise CycleError("Package is missing its production summary or package manifest")
+    manifest_bytes = manifest_path.read_bytes()
+    manifest = json.loads(manifest_bytes.decode("utf-8"))
+    if manifest.get("commercially_ready") is not True:
+        raise CycleError("The package itself is not marked commercially ready")
+    expected_digest = hashlib.sha256(manifest_bytes).hexdigest()
+    if release_report.get("manifest_sha256") != expected_digest:
+        raise CycleError("Release report does not match the verified package manifest")
+    gates = manifest.get("release_gates", {})
+    if gates and any(value not in {"passed", "not_required", "not_applicable"} for value in gates.values()):
+        raise CycleError("One or more package release gates remain incomplete")
+    if manifest.get("release_blockers"):
+        raise CycleError("Package still contains release blockers")
     day = completed_on or date.today().isoformat()
     week = week_key or f"{date.fromisoformat(day).isocalendar().year}-W{date.fromisoformat(day).isocalendar().week:02d}"
     cycle = next(item for item in state["cycles"] if item["cycle"] == reservation["cycle"])
