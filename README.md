@@ -306,3 +306,25 @@ Name each image after its page ID (for example, `page-001.png`). The attachment 
 **Not yet commercially complete:** the local procedural illustrations are technical drafts, not approved commercial artwork. No AI image-generation provider is currently integrated. Attached external artwork can be embedded, but character consistency, originality and artistic quality still require visual review. Editorial, factual and child-safety review must be completed. Full-wrap covers still need final artwork and the chosen printer's confirmed measurements, colour profile and PDF/X or equivalent production requirements. Review PDFs and sample printer profiles must not be treated as final print files.
 
 The catalogue and CI workflows deliberately keep every generated title marked as a review draft until those release gates are satisfied.
+
+
+## Premium AI storybook illustration backend
+
+BrightSprout now includes an optional, paid Google Gemini image-generation adapter using the `gemini-3.1-flash-image` model. It is separate from fal.ai and TAP AI. The adapter creates character reference sheets first, then conditions page illustrations on those references; it crops and exports every page asset to the A5 1748 × 2480 px, 300-DPI canvas. It does not fall back to the rejected geometric storybook renderer.
+
+The paid Gemini tier is required. Google's published standard pricing currently lists approximately USD 0.067 per 1K image, USD 0.101 per 2K image and USD 0.151 per 4K image. Actual billing may vary with model pricing updates and request details. The paid tier states that submitted content is not used to improve Google's products. Check the current Gemini API pricing at https://ai.google.dev/gemini-api/docs/pricing before production runs.
+
+For an 18-page story with two character sheets at 4K, the estimated image charge is about USD 3.02. The CLI checks the estimated spend and image count before making any requests; the default maximum estimated spend is USD 10 per run.
+
+Set `GEMINI_API_KEY` as an environment variable or a GitHub Actions repository secret. Never put the key in a plan, source file, or commit.
+
+```bash
+brightsprout create-story-illustration-plan catalogue/my-storybook.json --output build/illustration-briefs.json
+brightsprout generate-storybook-artwork build/illustration-briefs.json --output-dir build/generated-storybook-art --image-size 4K --max-estimated-cost-usd 10
+brightsprout attach-page-artwork catalogue/my-storybook.json --artwork-dir build/generated-storybook-art --output build/my-storybook-with-artwork.json
+brightsprout build-review-package build/my-storybook-with-artwork.json --output build/my-storybook-review
+```
+
+A manual GitHub Actions workflow named **Generate premium storybook illustrations** runs the same steps and uploads an illustrated review package. It requires the repository secret `GEMINI_API_KEY`. You can optionally pass the approved visual reference image path as the workflow's `style_reference` input; the generator then includes it as a reference image for character and page artwork.
+
+The backend's generation and image-dimension checks are automated. They do not certify attractive composition, accurate anatomy, story fidelity, character identity consistency or commercial suitability. All generated books remain review drafts until those visual and editorial gates pass. Do not treat a successful API call or PDF build as artistic approval.
