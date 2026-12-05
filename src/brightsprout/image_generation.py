@@ -377,3 +377,143 @@ def generate_page_artwork(
     manifest_path = target / "generation-manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return manifest_path
+
+
+def _validate_colouring_line_art(path: Path) -> dict:
+    """Reject colour, grey shading and dark/filled backgrounds in colouring art."""
+    with Image.open(path) as opened:
+        image = opened.convert("RGB")
+        gray = image.convert("L")
+        pixels = list(gray.resize((240, 340), Image.Resampling.LANCZOS).getdata())
+        total = len(pixels)
+        near_white = sum(value >= 245 for value in pixels) / total
+        dark_ink = sum(value <= 90 for value in pixels) / total
+        mid_gray = sum(91 <= value < 245 for value in pixels) / total
+        channels = image.resize((120, 170), Image.Resampling.LANCZOS).split()
+        chroma = max(
+            Image.eval(ImageChops.difference(channels[0], channels[1]), lambda value: value).getextrema()[1],
+            Image.eval(ImageChops.difference(channels[1], channels[2]), lambda value: value).getextrema()[1],
+            Image.eval(ImageChops.difference(channels[0], channels[2]), lambda value: value).getextrema()[1],
+        )
+    if chroma > 8:
+        raise ImageGenerationError(f"{path.name} is not monochrome line art.")
+    if near_white < 0.55 or dark_ink > 0.30 or mid_gray > 0.35:
+        raise ImageGenerationError(
+            f"{path.name} failed clean-page checks (white={near_white:.1%}, "
+            f"ink={dark_ink:.1%}, grey={mid_gray:.1%}); regenerate rather than publish."
+        )
+    return {
+        "near_white_pixel_ratio": round(near_white, 4),
+        "dark_ink_pixel_ratio": round(dark_ink, 4),
+        "mid_gray_pixel_ratio": round(mid_gray, 4),
+        "chroma_max": chroma,
+    }
+
+
+def generate_colouring_artwork(
+    plan_path: str | Path,
+    output_dir: str | Path,
+    *,
+    api_key: str | None = None,
+    max_pages: int = 36,
+    max_estimated_cost_usd: float = 2.0,
+    style_reference: str | Path | None = None,
+) -> Path:
+    """Generate paired black-line colouring pages and composition-matched colour references.
+
+    fal.ai is used only for illustrations. Every colour reference is edited from
+    its corresponding line-art page so the two editions share the same scene.
+    Technical image checks are fail-closed; artistic review remains separate.
+    """
+    from brightsprout.book_types import load_and_validate_book_plan
+
+    key = api_key or os.environ.get("FAL_KEY")
+    if not key:
+        raise ImageGenerationError("Set FAL_KEY in the environment or GitHub Actions Secrets.")
+    source = Path(plan_path).resolve()
+    plan = load_and_validate_book_plan(source)
+    if plan["category"] != "colouring":
+        raise ImageGenerationError("generate_colouring_artwork requires a plan with category='colouring'.")
+    selected = []
+    for page in plan["pages"]:
+        context = _page_art_context(page)
+        if not context:
+            raise ImageGenerationError(
+                f"Colouring page {page.get('page_id')} needs a specific scene description or illustration brief."
+            )
+        selected.append((page, context))
+    if len(selected) > max_pages:
+        raise ImageGenerationError(
+            f"Request needs {len(selected)} paired pages, above the configured limit of {max_pages}."
+        )
+    style_path = Path(style_reference).resolve() if style_reference else None
+    if style_path and not style_path.is_file():
+        raise ImageGenerationError(f"Style reference image does not exist: {style_path}")
+    # Each page costs one line-art generation and one colour-reference edit.
+    estimate = estimate_cost_usd(len(selected) * 2, 1)
+    if estimate > max_estimated_cost_usd:
+        raise ImageGenerationError(
+            f"Estimated image cost is ${estimate:.2f}, above the configured cap of ${max_estimated_cost_usd:.2f}."
+        )
+    target = Path(output_dir).resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    assets = []
+    for page, context in selected:
+        page_id = str(page.get("page_id", "")).strip()
+        if not page_id or Path(page_id).name != page_id or page_id in {".", ".."}:
+            raise ImageGenerationError(f"Unsafe or missing page_id: {page_id!r}")
+        raw_line = target / f".{page_id}-line-raw.png"
+        line_path = target / f"{page_id}-line.png"
+        raw_colour = target / f".{page_id}-colour-raw.png"
+        colour_path = target / f"{page_id}-colour.png"
+        line_prompt = (
+            "Create a professional children's colouring-book illustration as pure black ink line art. "
+            "White paper background (#FFFFFF), crisp clean black outlines only, closed and clearly "
+            "separated contours, generous open spaces for crayons, smooth confident varied line weight, "
+            "recognisable expressive characters and a complete but uncluttered scene. No colour, no grey, "
+            "no gradients, no shadows, no hatching, no cross-hatching, no texture, no filled black areas, "
+            "no text, letters, numbers, watermark, border or page number. Keep all important objects "
+            "inside safe margins. The illustration must be easy to colour and suitable for children aged "
+            f"{plan['age_range']['min_age']}-{plan['age_range']['max_age']}. "
+            f"BOOK: {plan['title']}. SCENE: {context}. Create original artwork, not an imitation."
+        )
+        references = [style_path] if style_path else []
+        raw_line.write_bytes(_request_image(line_prompt, key, references))
+        _prepare_a5(raw_line, line_path)
+        raw_line.unlink(missing_ok=True)
+        line_metrics = _validate_colouring_line_art(line_path)
+        colour_prompt = (
+            "Colour this exact children's colouring-book illustration. Preserve every character, "
+            "object, outline, pose, proportion, position and background detail exactly; do not add, "
+            "remove, crop, rearrange or redesign anything. Apply attractive, age-appropriate, natural "
+            "storybook colours with neat flat fills inside the existing outlines, gentle tonal depth, "
+            "and a harmonious palette. No text, lettering, watermark or border."
+        )
+        raw_colour.write_bytes(_request_image(colour_prompt, key, [line_path]))
+        _prepare_a5(raw_colour, colour_path)
+        raw_colour.unlink(missing_ok=True)
+        assets.append({
+            "page_id": page_id,
+            "line_art": line_path.name,
+            "colour_reference": colour_path.name,
+            "line_art_checks": line_metrics,
+        })
+    manifest = {
+        "provider": "fal.ai",
+        "model": MODEL,
+        "edit_model": EDIT_MODEL,
+        "category": "colouring",
+        "output_dimensions": list(OUTPUT_SIZE),
+        "final_dimensions": list(A5_PIXELS),
+        "price_per_megapixel_usd": PRICE_PER_MEGAPIXEL_USD,
+        "estimated_cost_usd": round(estimate, 4),
+        "paired_page_count": len(assets),
+        "generated_image_count": len(assets) * 2,
+        "artwork_status": "technical_checks_passed_pending_visual_editorial_review",
+        "artistic_quality_assessed": False,
+        "style_reference_used": bool(style_path),
+        "assets": assets,
+    }
+    manifest_path = target / "colouring-generation-manifest.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    return manifest_path
