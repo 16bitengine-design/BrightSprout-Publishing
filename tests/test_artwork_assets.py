@@ -109,9 +109,8 @@ def test_storybook_procedural_art_is_disabled_below_brightsprout_standard(tmp_pa
 def test_artwork_attachment_supports_non_story_categories_and_embeds_every_page(tmp_path: Path):
     plan_path = create_life_skills_plan(tmp_path / "life-skills.json")
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
-    for page in plan["pages"]:
-        page["illustration_required"] = True
-    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+    # The life-skills category profile itself requires page illustrations;
+    # callers must not need to remember to set a per-page flag manually.
 
     artwork_dir = tmp_path / "life-skills-artwork"
     make_artwork_set(plan_path, artwork_dir)
