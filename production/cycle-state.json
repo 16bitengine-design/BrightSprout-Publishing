@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "current_cycle": 1,
+  "weekly_target": 3,
+  "max_concurrent_books": 1,
+  "cycles": [
+    {
+      "cycle": 1,
+      "fields": {
+        "picture_books": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "storybooks": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "fairy_tales": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "early_learning": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "mathematics": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "reading": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "puzzles": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "activities": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "colouring": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "chapter_books": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "poetry": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "life_skills": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "knowledge_reference": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "stem": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        },
+        "comics": {
+          "status": "pending",
+          "idea_id": null,
+          "title": null,
+          "attempts": 0,
+          "package_path": null,
+          "completed_on": null
+        }
+      }
+    }
+  ],
+  "active_reservation": null,
+  "completed_by_week": {},
+  "history": []
+}
