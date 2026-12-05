@@ -1,8 +1,7 @@
 """End-to-end paired colouring-book draft production.
 
-This pipeline generates local procedural line art and colour references, runs
-technical artwork preflight, assembles matching A5 PDFs and packages all
-outputs. It intentionally does not claim artistic or commercial approval.
+This pipeline generates paired fal.ai line art and colour references, runs
+technical artwork preflight, assembles matching A5 PDFs and packages all outputs. It intentionally does not claim artistic or commercial approval.
 """
 from __future__ import annotations
 
@@ -54,7 +53,7 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
         shutil.copy2(source, plan_copy)
 
         generation_path = generate_colouring_artwork(
-            plan_copy, destination / "artwork", max_pages=36, max_estimated_cost_usd=2.0,
+            plan_copy, destination / "artwork", max_pages=len(plan["pages"]), max_estimated_cost_usd=2.0,
         )
         generated = json.loads(generation_path.read_text(encoding="utf-8"))
         if generated.get("artwork_status") != "technical_checks_passed_pending_visual_editorial_review":
@@ -79,7 +78,7 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
             "artwork_provenance": {"method": "fal.ai paired line-art generation and image editing"},
         }
         manifest_path = destination / "artwork" / "production-manifest.json"
-        manifest_path.write_text(json.dumps(production_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(production_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         manifest = load_manifest(manifest_path)
 
         report = {
@@ -95,7 +94,7 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
             ],
         }
         report_path = destination / "artwork-quality-report.json"
-        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         original_pdf, solution_pdf = build_pair(manifest_path, destination / "editions")
         validate_pdf_pair(original_pdf, solution_pdf, len(manifest["pages"]))
         for pdf_path in (original_pdf, solution_pdf):
@@ -114,7 +113,7 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
         report_path,
         original_pdf,
         solution_pdf,
-        *sorted((destination / "artwork" / "assets").glob("*.png")),
+        *sorted((destination / "artwork").glob("*.png")),
     ]
     records = []
     for path in files:
@@ -142,7 +141,7 @@ def build_colouring_book(plan_path: str | Path, output_dir: str | Path) -> Path:
         "commercially_ready": False,
         "print_ready": False,
         "release_blockers": [
-            "Procedural artwork has not passed artistic/editorial review.",
+            "Fal.ai-generated artwork has not passed artistic/editorial review.",
             "Cover artwork and printer-specific full-wrap dimensions are not included.",
             "Printer-specific colour, bleed, binding and production preflight are not complete.",
         ],
