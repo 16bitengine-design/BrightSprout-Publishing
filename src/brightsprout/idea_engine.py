@@ -28,6 +28,7 @@ from brightsprout.generators.specialty_books import (
     create_stem_plan,
 )
 from brightsprout.generators.storybooks import create_storybook_plan
+from brightsprout.generators.colouring_books import create_colouring_book_plan
 from brightsprout.story_planner import create_story_plan
 from brightsprout.review_package import build_review_package, validate_review_package
 
@@ -238,8 +239,10 @@ def _create_plan(idea: dict[str, Any], path: Path) -> Path:
     generator = idea["generator"]
     title, age_band, pages = idea["title"], idea["age_band"], idea["pages"]
     if generator == "colouring_book":
-        return create_story_plan(path, title, idea.get("hero", "elephant"),
-                                 idea.get("setting", "a friendly woodland"), age_band, pages)
+        return create_colouring_book_plan(
+            path, title, idea.get("hero", "elephant"),
+            idea.get("setting", "a friendly woodland"), age_band, pages,
+        )
     if generator == "picture_book":
         return create_picture_book_plan(
             path, title, idea.get("hero", "Mina"), idea.get("friend", "Toto"),
