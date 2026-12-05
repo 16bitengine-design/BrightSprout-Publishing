@@ -260,11 +260,11 @@ def _create_plan(idea: dict[str, Any], path: Path) -> Path:
     if generator == "early_learning":
         return create_early_learning_plan(path, title, age_band, pages)
     if generator == "math_workbook":
-        return create_math_workbook_plan(path, title, age_band, pages, idea.get("operations"))
+        return create_math_workbook_plan(path, title, age_band, pages, idea.get("operations"), idea.get("variation_seed", 0))
     if generator == "reading_comprehension":
         return create_reading_comprehension_plan(path, title, age_band, pages)
     if generator == "puzzle":
-        return create_puzzle_book_plan(path, title, age_band, pages, idea.get("puzzle_types"))
+        return create_puzzle_book_plan(path, title, age_band, pages, idea.get("puzzle_types"), idea.get("variation_seed", 0))
     if generator == "activity":
         return create_activity_book_plan(path, title, age_band, pages)
     if generator == "beginner_reader":
