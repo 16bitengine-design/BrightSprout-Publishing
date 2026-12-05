@@ -144,8 +144,8 @@ def test_colouring_generator_creates_paired_monochrome_and_matching_colour_art(m
         "schema_version": 1, "book_id": "colouring-test", "title": "Garden Friends",
         "category": "colouring", "age_range": {"min_age": 5, "max_age": 7},
         "trim_size": "A5", "pages": [
-            {"page_id": "page-001", "scene_description": "A rabbit waters a row of flowers."},
-            {"page_id": "page-002", "scene_description": "A child harvests ripe tomatoes."},
+            {"page_id": f"page-{index:03d}", "scene_description": f"Garden activity scene {index}: a child explores plants and animals."}
+            for index in range(1, 13)
         ],
     }
     plan_path = tmp_path / "colouring.json"
@@ -188,7 +188,8 @@ def test_colouring_generator_rejects_shaded_line_art(monkeypatch, tmp_path):
         "schema_version": 1, "book_id": "colouring-shaded", "title": "Garden Friends",
         "category": "colouring", "age_range": {"min_age": 5, "max_age": 7},
         "trim_size": "A5", "pages": [
-            {"page_id": "page-001", "scene_description": "A rabbit waters flowers."},
+            {"page_id": f"page-{index:03d}", "scene_description": f"Garden activity scene {index}: a rabbit explores flowers."}
+            for index in range(1, 13)
         ],
     }
     plan_path = tmp_path / "colouring.json"
