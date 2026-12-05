@@ -103,3 +103,19 @@ def test_cover_proof_embeds_supplied_cover_artwork(tmp_path: Path):
     page = PdfReader(str(output)).pages[0]
     assert len(page.images) >= 1
     assert "FINAL COVER ILLUSTRATION AREA" not in (page.extract_text() or "")
+
+
+def test_all_theme_body_and_muted_colours_meet_wcag_contrast():
+    from brightsprout.design_system import contrast_ratio
+
+    for palette in THEMES.values():
+        assert contrast_ratio(palette["ink"], palette["paper"]) >= 4.5
+        assert contrast_ratio(palette["muted"], palette["paper"]) >= 4.5
+
+
+def test_design_exposes_consistent_age_appropriate_spacing_roles():
+    design = resolve_design({"age_range": {"min_age": 6, "max_age": 8}})
+    assert design["type"]["caption"] >= 9
+    assert design["type"]["footer"] == 7
+    assert design["type"]["paragraph_gap"] > 0
+    assert design["type"]["section_gap"] > 0
