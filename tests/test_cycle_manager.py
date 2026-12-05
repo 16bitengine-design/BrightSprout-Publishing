@@ -65,7 +65,8 @@ def test_next_cycle_only_after_every_field_is_completed(tmp_path):
         record["status"] = "completed"
     state["active_reservation"] = None
     save(path, state)
-    # The next reservation cannot start until all fields have fresh matching ideas.
-    with pytest.raises(CycleError):
-        reserve_next_book(path, list(IDEA_TEMPLATES), "2026-W49")
-    assert cycle_status(path)["cycle"] == 1
+    # The next cycle starts only after every field in the previous cycle is complete.
+    reservation = reserve_next_book(path, list(IDEA_TEMPLATES), "2026-W49")
+    assert reservation["cycle"] == 2
+    assert reservation["field_id"] == "picture_books"
+    assert cycle_status(path)["cycle"] == 2
