@@ -12,6 +12,9 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from pypdf import PdfReader
+
+from brightsprout.book_types import BOOK_PROFILES
 from brightsprout.idea_engine import IDEA_TEMPLATES, _create_plan
 from brightsprout.review_package import build_review_package, validate_review_package
 from brightsprout.colouring_pipeline import build_colouring_book, validate_colouring_package
@@ -212,6 +215,44 @@ def complete_book(state_path: str | Path, package_path: str, release_report: dic
         raise CycleError("One or more package release gates remain incomplete")
     if manifest.get("release_blockers"):
         raise CycleError("Package still contains release blockers")
+
+    # A release report cannot turn a JSON declaration into a finished book.
+    # Verify every packaged file and every PDF page count from disk.
+    records = manifest.get("files")
+    if not isinstance(records, list) or not records:
+        raise CycleError("Release package must enumerate its actual deliverable files and checksums")
+    verified_pdf_paths: list[Path] = []
+    for item in records:
+        relative = Path(str(item.get("path", "")))
+        if relative.is_absolute() or ".." in relative.parts:
+            raise CycleError("Release package contains an unsafe file path")
+        actual = (package_root / relative).resolve()
+        if package_root.resolve() not in actual.parents or not actual.is_file():
+            raise CycleError(f"Release package file is missing: {relative}")
+        if hashlib.sha256(actual.read_bytes()).hexdigest() != item.get("sha256"):
+            raise CycleError(f"Release package file checksum mismatch: {relative}")
+        if actual.suffix.lower() == ".pdf":
+            try:
+                actual_pages = len(PdfReader(str(actual)).pages)
+            except Exception as exc:
+                raise CycleError(f"Release PDF is unreadable: {relative}") from exc
+            if actual_pages < 1 or item.get("page_count") != actual_pages:
+                raise CycleError(f"Release PDF page count is missing or incorrect: {relative}")
+            verified_pdf_paths.append(actual)
+
+    if not verified_pdf_paths:
+        raise CycleError("Release package contains no verified PDF deliverables")
+    if manifest.get("companion_page_count", 0) > 0 and len(verified_pdf_paths) < 2:
+        raise CycleError("Required companion edition PDF is missing from the release package")
+    if manifest.get("category") in {"picture_book", "storybook", "fairy_tale_folktale", "beginner_reader", "comic"}:
+        page_count = manifest.get("interior_page_count")
+        attached = manifest.get("illustration_pages_with_assets")
+        embedded = manifest.get("illustration_pages_with_embedded_images")
+        if not isinstance(page_count, int) or attached != page_count or embedded != page_count:
+            raise CycleError(
+                "Illustrated book release requires a unique illustration embedded on every interior page"
+            )
+
     day = completed_on or date.today().isoformat()
     week = week_key or f"{date.fromisoformat(day).isocalendar().year}-W{date.fromisoformat(day).isocalendar().week:02d}"
     cycle = next(item for item in state["cycles"] if item["cycle"] == reservation["cycle"])
