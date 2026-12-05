@@ -43,11 +43,14 @@ def test_support_materials_are_printed_and_validated(tmp_path):
         "schema_version": 1, "book_id": "garden-club", "title": "Garden Club",
         "category": "activity", "age_range": {"min_age": 6, "max_age": 8},
         "trim_size": "A5",
-        "pages": [{
-            "page_id": "page-001", "heading": "Plant detectives",
-            "instruction": "Sort the picture cards by what plants need.",
-            "support_materials": [{"name": "Plant picture cards"}, "Sorting mat"],
-        }],
+        "pages": [
+            {
+                "page_id": f"page-{number:03d}", "heading": "Plant detectives",
+                "instruction": "Sort the picture cards by what plants need.",
+                "support_materials": [{"name": "Plant picture cards"}, "Sorting mat"],
+            }
+            for number in range(1, 13)
+        ],
     }
     validate_book_plan(plan)
     path = tmp_path / "garden.json"
@@ -63,7 +66,10 @@ def test_invalid_support_materials_are_rejected():
     plan = {
         "schema_version": 1, "book_id": "bad-materials", "title": "Bad Materials",
         "category": "activity", "age_range": {"min_age": 6, "max_age": 8},
-        "pages": [{"page_id": "page-001", "support_materials": [{"label": "No name"}]}],
+        "pages": [
+            {"page_id": f"page-{number:03d}", "support_materials": [{"label": "No name"}]}
+            for number in range(1, 13)
+        ],
     }
     try:
         validate_book_plan(plan)
