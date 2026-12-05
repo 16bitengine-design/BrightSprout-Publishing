@@ -76,6 +76,20 @@ def register_book_fonts() -> dict[str, str]:
             "italic": _FONT_NAMES[2], "bold_italic": _FONT_NAMES[3]}
 
 
+def _relative_luminance(hex_colour: str) -> float:
+    """Return WCAG relative luminance for a six-digit sRGB colour."""
+    channels = [int(hex_colour[index:index + 2], 16) / 255 for index in (1, 3, 5)]
+    linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+              for value in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast_ratio(foreground: str, background: str) -> float:
+    """Calculate WCAG contrast ratio between two #RRGGBB colours."""
+    first, second = sorted((_relative_luminance(foreground), _relative_luminance(background)), reverse=True)
+    return (first + 0.05) / (second + 0.05)
+
+
 def resolve_design(plan: dict[str, Any]) -> dict[str, Any]:
     """Resolve a named visual theme and age-appropriate type scale."""
     name = plan.get("design_theme", "bright_sprout")
@@ -94,7 +108,20 @@ def resolve_design(plan: dict[str, Any]) -> dict[str, Any]:
         scale = {"title": 20, "section": 12, "body": 11.5, "leading": 16}
     else:
         scale = {"title": 19, "section": 11.5, "body": 11, "leading": 15}
-    return {"name": name, "palette": THEMES[name], "type": scale, "fonts": register_book_fonts()}
+    palette = THEMES[name]
+    # Body and secondary copy must remain comfortably readable on the paper tone.
+    for role in ("ink", "muted"):
+        ratio = contrast_ratio(palette[role], palette["paper"])
+        if ratio < 4.5:
+            raise ValueError(f"Theme {name!r} has insufficient {role} contrast ({ratio:.2f}:1)")
+    scale.update({
+        "caption": max(9, scale["body"] - 2),
+        "cover_subtitle": max(10, scale["body"] - 1),
+        "footer": 7,
+        "paragraph_gap": 7,
+        "section_gap": 4,
+    })
+    return {"name": name, "palette": palette, "type": scale, "fonts": register_book_fonts()}
 
 
 def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
