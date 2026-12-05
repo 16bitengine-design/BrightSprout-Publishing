@@ -105,6 +105,18 @@ def validate_book_plan(data: dict[str, Any]) -> None:
         raise BookPlanError("page_id values must be safe filename components")
 
     for page in pages:
+        materials = page.get("support_materials", [])
+        if not isinstance(materials, list):
+            raise BookPlanError("support_materials must be a list when supplied")
+        for material in materials:
+            if isinstance(material, str):
+                if not material.strip():
+                    raise BookPlanError("support material names cannot be empty")
+            elif isinstance(material, dict):
+                if not isinstance(material.get("name"), str) or not material["name"].strip():
+                    raise BookPlanError("support material objects require a non-empty name")
+            else:
+                raise BookPlanError("support materials must be names or objects with a name")
         for asset_key in ("illustration_path", "artwork_path"):
             asset_value = page.get(asset_key)
             if asset_value:
