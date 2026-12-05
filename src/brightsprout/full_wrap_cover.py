@@ -16,6 +16,7 @@ from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
+from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Paragraph
 
 from brightsprout.book_types import load_and_validate_book_plan
@@ -100,6 +101,24 @@ def render_full_wrap_cover(
     if not isinstance(spec, dict):
         raise CoverSpecError("Printer specification root must be a JSON object")
     dimensions = validate_printer_cover_spec(plan, spec)
+    cover_value = plan.get("cover_artwork_path")
+    if not isinstance(cover_value, str) or not cover_value.strip():
+        raise CoverSpecError("A real cover_artwork_path is required; placeholder covers cannot be rendered")
+    cover_relative = Path(cover_value)
+    if cover_relative.is_absolute() or ".." in cover_relative.parts:
+        raise CoverSpecError("Cover artwork path must remain inside the plan directory")
+    plan_root = Path(plan_path).resolve().parent
+    cover_path = (plan_root / cover_relative).resolve()
+    if plan_root not in cover_path.parents or not cover_path.is_file():
+        raise CoverSpecError(f"Cover artwork file is missing or unsafe: {cover_value}")
+    try:
+        with ImageReader(str(cover_path)) as cover_image:
+            cover_image.getSize()
+    except Exception as exc:
+        raise CoverSpecError(f"Cover artwork is not a readable image: {exc}") from exc
+    back_cover_copy = spec.get("back_cover_copy")
+    if not isinstance(back_cover_copy, str) or not back_cover_copy.strip():
+        raise CoverSpecError("Final back_cover_copy is required; placeholder copy is not permitted")
     design = resolve_design(plan)
     palette = {key: colors.HexColor(value) for key, value in design["palette"].items()}
 
@@ -149,10 +168,7 @@ def render_full_wrap_cover(
     pdf.restoreState()
 
     margin = safe + back_x
-    back_copy = spec.get("back_cover_copy") or (
-        f"Open {plan['title']} and discover a BrightSprout story made for curious young readers. "
-        "This is placeholder copy for the printer's design review."
-    )
+    back_copy = back_cover_copy.strip()
     back_style = ParagraphStyle(
         "backCopy", fontName=design["fonts"]["regular"], fontSize=9, leading=13,
         textColor=palette["ink"], alignment=TA_LEFT,
@@ -171,7 +187,7 @@ def render_full_wrap_cover(
     pdf.setFillColor(palette["muted"])
     pdf.drawCentredString(barcode_x + barcode_w / 2, barcode_y + barcode_h / 2, "BARCODE RESERVE")
 
-    # Front panel title, age/category labels and reserved final-artwork area.
+    # Front panel title, age/category labels and supplied final artwork.
     front_margin = front_x + safe
     title = Paragraph(
         escape(str(plan["title"])),
@@ -192,15 +208,16 @@ def render_full_wrap_cover(
     art_top = trim_y + trim_h - safe - title_h - subtitle_h - 18 * mm
     art_bottom = trim_y + safe + 18 * mm
     art_h = max(30 * mm, art_top - art_bottom)
-    pdf.setFillColor(palette["panel"])
-    pdf.roundRect(front_margin, art_bottom, trim_w - 2 * safe, art_h, 4 * mm, fill=1, stroke=0)
-    pdf.setFillColor(palette["muted"])
-    pdf.setFont(design["fonts"]["bold"], 8)
-    pdf.drawCentredString(front_x + trim_w / 2, art_bottom + art_h / 2 + 3 * mm,
-                          "FINAL COVER ARTWORK REQUIRED")
-    pdf.setFont(design["fonts"]["regular"], 6.5)
-    pdf.drawCentredString(front_x + trim_w / 2, art_bottom + art_h / 2 - 5 * mm,
-                          "Artwork placeholder — not a finished cover")
+    pdf.drawImage(
+        ImageReader(str(cover_path)),
+        front_margin,
+        art_bottom,
+        width=trim_w - 2 * safe,
+        height=art_h,
+        preserveAspectRatio=True,
+        anchor="c",
+        mask="auto",
+    )
 
     age = plan["age_range"]
     pdf.setFillColor(palette["ink"])
