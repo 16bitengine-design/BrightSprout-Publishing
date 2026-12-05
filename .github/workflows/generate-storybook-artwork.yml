@@ -1,0 +1,78 @@
+name: Generate premium storybook illustrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      book_plan:
+        description: Repository path to a validated storybook or picture-book plan
+        required: true
+        default: catalogue/examples/woodland-picture-book.json
+        type: string
+      image_size:
+        description: Output resolution (4K is recommended for print artwork)
+        required: true
+        default: 4K
+        type: choice
+        options: [2K, 4K]
+      max_cost_usd:
+        description: Maximum estimated image-generation spend for this run
+        required: true
+        default: "10.00"
+        type: string
+      style_reference:
+        description: Optional repository path to the approved BrightSprout style reference image
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install BrightSprout
+        run: python -m pip install -e ".[dev]"
+      - name: Create illustration and character-continuity briefs
+        run: |
+          brightsprout validate-plan "${{ inputs.book_plan }}"
+          brightsprout create-story-illustration-plan "${{ inputs.book_plan }}" --output build/illustration-briefs.json
+      - name: Generate original character sheets and page illustrations
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          test -n "$GEMINI_API_KEY" || (echo "Add GEMINI_API_KEY under repository Actions secrets." && exit 1)
+          EXTRA_ARGS=()
+          if [ -n "${{ inputs.style_reference }}" ]; then
+            EXTRA_ARGS+=(--style-reference "${{ inputs.style_reference }}")
+          fi
+          brightsprout generate-storybook-artwork build/illustration-briefs.json \
+            --output-dir build/generated-storybook-art \
+            --image-size "${{ inputs.image_size }}" \
+            --max-estimated-cost-usd "${{ inputs.max_cost_usd }}" \
+            "${EXTRA_ARGS[@]}"
+      - name: Attach artwork and build review package
+        run: |
+          brightsprout attach-page-artwork "${{ inputs.book_plan }}" \
+            --artwork-dir build/generated-storybook-art \
+            --output build/book-plan-with-artwork.json
+          brightsprout build-review-package build/book-plan-with-artwork.json \
+            --output build/illustrated-review-package
+          brightsprout validate-review-package build/illustrated-review-package
+      - name: Upload illustrated review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: brightsprout-illustrated-review-package
+          path: |
+            build/generated-storybook-art/
+            build/book-plan-with-artwork.json
+            build/illustrated-review-package/
+          retention-days: 30
