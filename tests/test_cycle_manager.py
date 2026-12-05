@@ -215,3 +215,33 @@ def test_completion_rejects_missing_package_files_even_with_matching_manifest_di
     }
     with pytest.raises(CycleError, match="file is missing"):
         complete_book(path, str(package), report, "2026-12-01", "2026-W49")
+
+
+def test_cycle_rejects_cosmetic_title_variants_of_used_book_concepts(tmp_path):
+    from brightsprout.cycle_manager import _content_fingerprint
+
+    path = tmp_path / "cycle.json"
+    state = new_state()
+    original = next(item for item in IDEA_TEMPLATES if item["generator"] == "picture_book")
+    state["history"].append({
+        "idea_id": original["idea_id"],
+        "title": original["title"],
+        "content_fingerprint": _content_fingerprint(original),
+    })
+    save(path, state)
+
+    cosmetic_variant = dict(original)
+    cosmetic_variant["idea_id"] = original["idea_id"] + "-new-edition"
+    cosmetic_variant["title"] = original["title"] + " — A New Adventure"
+
+    with pytest.raises(CycleError, match="no fresh eligible idea"):
+        reserve_next_book(path, [cosmetic_variant], "2026-W49")
+
+
+def test_production_idea_requires_a_real_concept_and_learning_objective(tmp_path):
+    path = tmp_path / "cycle.json"
+    save(path)
+    incomplete = dict(next(item for item in IDEA_TEMPLATES if item["generator"] == "picture_book"))
+    incomplete["concept"] = ""
+    with pytest.raises(CycleError, match="substantive concept"):
+        reserve_next_book(path, [incomplete], "2026-W49")
