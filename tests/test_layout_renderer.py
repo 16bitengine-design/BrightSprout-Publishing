@@ -49,3 +49,28 @@ def test_pdf_renderer_rejects_content_that_does_not_fit(tmp_path: Path):
     plan.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(LayoutError):
         render_book_pdfs(plan, tmp_path / "pdfs")
+
+
+
+def test_every_interior_page_has_brand_at_lower_right(tmp_path: Path):
+    plan = create_storybook_plan(
+        tmp_path / "branded-story.json", "River Friends", "Mina", "Toto",
+        "a green river valley", "6-8", 18,
+    )
+    outputs = render_book_pdfs(plan, tmp_path / "branded-pdfs")
+    reader = PdfReader(str(outputs[0]))
+    assert len(reader.pages) == 18
+
+    for page in reader.pages:
+        page_width = float(page.mediabox.width)
+        brand_positions = []
+
+        def collect_brand(text, _cm, tm, _font_dict, _font_size):
+            if "BrightSprout Publishing" in text:
+                brand_positions.append((float(tm[4]), float(tm[5])))
+
+        page.extract_text(visitor_text=collect_brand)
+        assert brand_positions, "Every interior page must carry the BrightSprout brand"
+        x, y = brand_positions[0]
+        assert x > page_width * 0.55, "Brand must sit in the lower-right area"
+        assert y < 80, "Brand must sit in the footer area"
