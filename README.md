@@ -60,6 +60,14 @@ These are planning targets for standard books, not confirmed printer quotations:
 - Premium storybooks must be priced above standard editions according to their actual production scope.
 - Printing-cost targets must be validated with local bulk-printer quotations before being treated as production limits.
 
+## Weekly production cadence
+
+BrightSprout targets **three complete books per week**, produced **one book at a time**. The next book does not enter production until the current book has completed its required writing, illustration, companion-edition, editorial, technical and print-preflight stages.
+
+A book is the weekly production unit. If its category requires a solution or answer edition, that companion is produced alongside the main book and is **not counted as a second book**. Both editions must pass their relevant checks together before the book is counted as complete.
+
+The three-book target is a planning goal, never permission to rush, lower standards, skip artwork or content review, or mark a failed/incomplete title as finished. Any unfinished book carries forward; the system does not start a second book merely to keep a calendar moving. The machine-readable policy is `production/production-cadence.json`.
+
 ## Quality comes before volume
 
 A title is complete only when every output required by its category passes content, artwork, answer-key (where applicable), and PDF preflight checks. Companion editions are optional and category-specific; the system must not count incomplete or failed titles as finished. Storybooks must cover the complete tale, not just reach a page-count threshold. The system should avoid duplicate concepts and illustrations, respect copyright and licensing, and keep a record of source/provenance for generated assets.
