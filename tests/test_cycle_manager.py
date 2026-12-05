@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from brightsprout.cycle_manager import (
-    CycleError, complete_book, fail_book, new_state, reserve_next_book, cycle_status
+    CycleError, complete_book, fail_book, new_state, reserve_next_book, cycle_status, FIELDS
 )
 from brightsprout.idea_engine import IDEA_TEMPLATES
 
@@ -70,3 +70,56 @@ def test_next_cycle_only_after_every_field_is_completed(tmp_path):
     assert reservation["cycle"] == 2
     assert reservation["field_id"] == "picture_books"
     assert cycle_status(path)["cycle"] == 2
+
+
+
+def test_every_registered_field_has_a_real_matching_idea():
+    for field in FIELDS:
+        matches = [
+            idea for idea in IDEA_TEMPLATES
+            if idea["category"] in field["categories"]
+            and idea["generator"] in field["generators"]
+        ]
+        assert matches, f"No eligible idea/generator for {field['id']}"
+
+
+def test_math_has_fresh_ideas_for_a_later_cycle():
+    math_ideas = [
+        idea for idea in IDEA_TEMPLATES
+        if idea["category"] == "educational" and idea["generator"] == "math_workbook"
+    ]
+    assert len({idea["idea_id"] for idea in math_ideas}) >= 2
+
+
+def test_colouring_field_reserves_a_36_page_colouring_plan(tmp_path, monkeypatch):
+    import brightsprout.cycle_manager as manager
+
+    state_path = tmp_path / "cycle.json"
+    state = new_state()
+    for field_id, record in state["cycles"][0]["fields"].items():
+        record["status"] = "completed" if field_id != "colouring" else "pending"
+    save(state_path, state)
+
+    idea = next(item for item in IDEA_TEMPLATES if item["generator"] == "colouring_book")
+    archive = tmp_path / "colouring-review.zip"
+
+    def fake_build(plan_path, package_dir):
+        package_dir.mkdir(parents=True, exist_ok=True)
+        (package_dir / "production-summary.json").write_text(
+            json.dumps({"commercially_ready": False, "release_blockers": ["art review pending"]}),
+            encoding="utf-8",
+        )
+        archive.write_bytes(b"review")
+        return archive
+
+    monkeypatch.setattr(manager, "build_colouring_book", fake_build)
+    monkeypatch.setattr(manager, "validate_colouring_package",
+                        lambda package_dir: {"passed": True, "commercially_ready": False})
+    result = manager.produce_reserved_book(
+        state_path, [idea], tmp_path / "output", "2026-W49"
+    )
+    plan = json.loads(Path(result["plan_path"]).read_text(encoding="utf-8"))
+    assert result["field_id"] == "colouring"
+    assert len(plan["pages"]) >= 36
+    assert result["commercially_ready"] is False
+    assert cycle_status(state_path)["active_reservation"]["field_id"] == "colouring"
