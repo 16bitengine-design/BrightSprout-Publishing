@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageOps
 
 MODEL = "fal-ai/flux-2/flash"
 EDIT_MODEL = "fal-ai/flux-2/flash/edit"
