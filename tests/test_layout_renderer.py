@@ -18,7 +18,7 @@ def assert_no_internal_development_labels(pdf_paths):
         extracted = " ".join((page.extract_text() or "") for page in reader.pages)
         assert "Continuous Integration" not in extracted
         assert "continuous integration" not in extracted.lower()
-        assert not __import__("re").search(r"\\bCI\\b", extracted)
+        assert not __import__("re").search(r"\bCI\b", extracted)
 
 
 def test_math_workbook_renders_interior_and_matching_answer_pdf(tmp_path: Path):
