@@ -17,6 +17,7 @@ from brightsprout.generators.puzzle_books import create_puzzle_book_plan
 from brightsprout.generators.specialty_books import (create_early_learning_plan, create_reference_book_plan, create_stem_plan, create_comic_plan)
 from brightsprout.generators.additional_books import (create_fairy_tale_plan, create_picture_book_plan, create_beginner_reader_plan, create_chapter_book_plan, create_poetry_book_plan, create_life_skills_plan, create_activity_book_plan, create_reading_comprehension_plan)
 from brightsprout.generators.story_illustrations import create_story_illustration_plan
+from brightsprout.image_generation import ImageGenerationError, generate_storybook_artwork
 from brightsprout.quality import write_quality_report
 from brightsprout.book_types import BookPlanError, load_and_validate_book_plan
 from brightsprout.layout_renderer import LayoutError, render_book_pdfs
@@ -211,6 +212,13 @@ def main() -> None:
     story_art = sub.add_parser("create-story-illustration-plan", help="Create page prompts and character reference sheets for a storybook plan")
     story_art.add_argument("plan", type=Path)
     story_art.add_argument("--output", type=Path, default=Path("build/story-illustration-plan.json"))
+    generate_art = sub.add_parser("generate-storybook-artwork", help="Generate premium Gemini storybook art with a cost cap")
+    generate_art.add_argument("brief", type=Path)
+    generate_art.add_argument("--output-dir", type=Path, default=Path("build/generated-storybook-art"))
+    generate_art.add_argument("--image-size", choices=["1K", "2K", "4K"], default="4K")
+    generate_art.add_argument("--max-images", type=int, default=40)
+    generate_art.add_argument("--max-estimated-cost-usd", type=float, default=10.0)
+    generate_art.add_argument("--style-reference", type=Path, default=None)
     render = sub.add_parser("render-book-plan", help="Generate paired artwork locally from a page plan")
     render.add_argument("plan", type=Path)
     render.add_argument("--output", type=Path, default=Path("generated"))
@@ -339,6 +347,16 @@ def main() -> None:
             target = create_story_illustration_plan(args.plan, args.output)
             print(f"Created story illustration prompt package (not rendered artwork): {target}")
             return
+        if args.command == "generate-storybook-artwork":
+            target = generate_storybook_artwork(
+                args.brief, args.output_dir, image_size=args.image_size,
+                max_images=args.max_images,
+                max_estimated_cost_usd=args.max_estimated_cost_usd,
+                style_reference=args.style_reference,
+            )
+            print(f"Generated storybook artwork assets and manifest: {target}")
+            print("Artwork still requires visual, story-continuity and print review.")
+            return
         if args.command == "create-puzzle-book-plan":
             target = create_puzzle_book_plan(args.output, args.title, args.age_band, args.pages, args.puzzle_types)
             print(f"Created puzzle-book plan with matching answer key: {target}")
@@ -373,7 +391,7 @@ def main() -> None:
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
-    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ColouringPipelineError, CatalogueBatchError, CoverSpecError, ArtworkAssetError, ValueError) as exc:
+    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ColouringPipelineError, CatalogueBatchError, CoverSpecError, ArtworkAssetError, ImageGenerationError, ValueError) as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
 
 
