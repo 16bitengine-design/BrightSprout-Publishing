@@ -36,6 +36,7 @@ def create_story_plan(
     setting: str = "African woodland",
     age_band: str = "5-7",
     page_count: int = 36,
+    variation_seed: int = 0,
 ) -> Path:
     """Create an original 36+ page story plan with all required story beats."""
     if hero not in ANIMAL_PROFILES:
@@ -44,7 +45,21 @@ def create_story_plan(
         raise ValueError("BrightSprout books require at least 36 interior pages")
     if age_band not in {"2-3", "3-5", "5-7", "7-9", "9-12"}:
         raise ValueError("Unsupported age_band")
+    if not isinstance(variation_seed, int) or isinstance(variation_seed, bool):
+        raise ValueError("variation_seed must be an integer")
     name, species, trait, skill = ANIMAL_PROFILES[hero]
+    companion_sets = [
+        (("Tuli", "tortoise", "moved slowly but noticed everything"),
+         ("Kena", "weaver bird", "fluttered down with news from the hill"),
+         ("Biko", "young monkey", "wanted to help, though he was not sure how")),
+        (("Pili", "rabbit", "noticed tiny details along the path"),
+         ("Ayo", "sunbird", "brought news from the distant meadow"),
+         ("Zuri", "monkey", "had a clever idea for helping the group")),
+        (("Mosi", "tortoise", "remembered every turn along the path"),
+         ("Tamu", "giraffe", "spotted signs from high above the trees"),
+         ("Safi", "fox", "thought carefully before suggesting a plan")),
+    ]
+    companions = companion_sets[variation_seed % len(companion_sets)]
     story_sections = [
         ("beginning_and_setting", [
             ("Morning light warmed the {setting}. {name} woke to the sound of birds.", "A peaceful sunrise over the {setting}; {name} wakes beside a cosy tree."),
@@ -124,6 +139,18 @@ def create_story_plan(
         pages.insert(insert_at + 1, clone)
         for index, page in enumerate(pages, 1):
             page["page_id"] = f"page-{index:03d}"
+    substitutions = {
+        "Tuli": companions[0][0], "tortoise": companions[0][1],
+        "moved slowly but noticed everything": companions[0][2],
+        "Kena": companions[1][0], "weaver bird": companions[1][1],
+        "fluttered down with news from the hill": companions[1][2],
+        "Biko": companions[2][0], "young monkey": companions[2][1],
+        "wanted to help, though he was not sure how": companions[2][2],
+    }
+    for page in pages:
+        for field in ("story_text", "scene_description", "illustration_notes"):
+            for old, new in substitutions.items():
+                page[field] = page[field].replace(old, new)
     plan = {
         "schema_version": 1,
         "book_id": _slug(title),
@@ -134,9 +161,9 @@ def create_story_plan(
         "characters": [
             {"name": name, "species": species, "role": "protagonist", "personality": trait,
              "visual_identity": f"Original friendly {species}; warm expressive eyes; rounded proportions."},
-            {"name": "Tuli", "species": "tortoise", "role": "supporting friend"},
-            {"name": "Kena", "species": "weaver bird", "role": "supporting friend"},
-            {"name": "Biko", "species": "monkey", "role": "supporting friend"},
+            {"name": companions[0][0], "species": companions[0][1], "role": "supporting friend"},
+            {"name": companions[1][0], "species": companions[1][1], "role": "supporting friend"},
+            {"name": companions[2][0], "species": companions[2][1], "role": "supporting friend"},
         ],
         "story_beats": BEATS,
         "pages": pages,
