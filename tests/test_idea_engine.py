@@ -191,3 +191,26 @@ def test_discovery_replenishes_beyond_original_static_templates(tmp_path: Path):
     assert len(result["ideas"]) == 8
     assert all(idea.get("catalogue_parent_id") for idea in result["ideas"])
     assert len({idea["idea_id"] for idea in result["ideas"]}) == 8
+
+
+@pytest.mark.parametrize("generator", ["fairy_tale", "chapter_book"])
+def test_three_long_form_story_archetypes_have_distinct_complete_content(tmp_path: Path, generator: str):
+    plans = []
+    for seed in range(3):
+        idea = dict(next(item for item in IDEA_TEMPLATES if item["generator"] == generator))
+        path = _create_plan({**idea, "variation_seed": seed}, tmp_path / f"{generator}-{seed}.json")
+        plans.append(json.loads(path.read_text(encoding="utf-8")))
+    page_texts = [
+        " ".join(page.get("text") or page.get("story_text", "") for page in plan["pages"])
+        for plan in plans
+    ]
+    assert len(set(page_texts)) == 3
+    assert all(len(plan["pages"]) >= (36 if generator == "fairy_tale" else 24) for plan in plans)
+    if generator == "fairy_tale":
+        assert all(set(plan["story_beats"]) == {
+            "beginning_and_setting",
+            "introduction_of_main_characters",
+            "important_events_and_decisions",
+            "climax_or_turning_point",
+            "resolution_and_ending",
+        } for plan in plans)
