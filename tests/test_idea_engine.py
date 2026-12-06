@@ -128,3 +128,18 @@ def test_idea_discovery_assigns_reproducible_variation_seeds(tmp_path: Path):
     second = json.loads(second_path.read_text(encoding="utf-8"))["ideas"]
     assert [item["variation_seed"] for item in first] == [item["variation_seed"] for item in second]
     assert all(isinstance(item["variation_seed"], int) for item in first)
+
+
+@pytest.mark.parametrize("generator", ["storybook", "picture_book"])
+def test_narrative_variation_seed_changes_coherent_story_content(tmp_path: Path, generator: str):
+    base = dict(next(idea for idea in IDEA_TEMPLATES if idea["generator"] == generator))
+    first = _create_plan({**base, "variation_seed": 0}, tmp_path / f"{generator}-a.json")
+    second = _create_plan({**base, "variation_seed": 1}, tmp_path / f"{generator}-b.json")
+    a = json.loads(first.read_text(encoding="utf-8"))
+    b = json.loads(second.read_text(encoding="utf-8"))
+    assert len(a["pages"]) == len(b["pages"])
+    text_a = " ".join(page["text"] for page in a["pages"])
+    text_b = " ".join(page["text"] for page in b["pages"])
+    assert text_a != text_b
+    assert all(page.get("story_beat") for page in a["pages"])
+    assert all(page.get("story_beat") for page in b["pages"])
