@@ -422,7 +422,7 @@ def _create_plan_unannotated(idea: dict[str, Any], path: Path) -> Path:
     if generator == "reference":
         return create_reference_book_plan(path, title, age_band, pages, idea.get("variation_seed", 0), idea.get("catalogue_lens"))
     if generator == "stem":
-        return create_stem_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
+        return create_stem_plan(path, title, age_band, pages, idea.get("variation_seed", 0), idea.get("catalogue_lens"))
     if generator == "comic":
         return create_comic_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     raise IdeaEngineError(f"Unsupported generator: {generator}")
