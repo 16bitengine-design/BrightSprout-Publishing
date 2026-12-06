@@ -365,23 +365,29 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                                         content_width - 4 * mm, small_style, cursor - bottom)
         elif panels:
             gap = 3 * mm
-            panel_height = min(58 * mm, max(30 * mm, (cursor - bottom - gap) / len(panels)))
-            for panel in panels:
-                if cursor - panel_height < bottom:
-                    raise LayoutError(f"{page.get('page_id')}: comic panels do not fit")
+            available_height = cursor - bottom
+            panel_height = min(
+                58 * mm,
+                max(24 * mm, (available_height - gap * (len(panels) - 1)) / len(panels)),
+            )
+            required_height = len(panels) * panel_height + (len(panels) - 1) * gap
+            if required_height > available_height + 0.1:
+                raise LayoutError(f"{page.get('page_id')}: comic panels do not fit")
+            for panel_index, panel in enumerate(panels):
+                panel_bottom = cursor - panel_height
                 pdf.setFillColor(colors.HexColor("#F1F5F8"))
-                pdf.roundRect(margin, cursor - panel_height, content_width, panel_height, 4, fill=1, stroke=0)
-                inner = cursor - 6 * mm
+                pdf.roundRect(margin, panel_bottom, content_width, panel_height, 4, fill=1, stroke=0)
+                inner = cursor - 5 * mm
                 inner = _paragraph(pdf, f"PANEL {panel.get('panel_number', '')} — ART PLACEHOLDER",
                                    margin + 5 * mm, inner, content_width - 10 * mm,
-                                   small_style, panel_height - 10 * mm)
+                                   small_style, panel_height - 8 * mm)
                 inner = _paragraph(pdf, panel.get("visual", ""), margin + 5 * mm, inner,
-                                   content_width - 10 * mm, small_style, inner - (cursor - panel_height) - 3 * mm)
+                                   content_width - 10 * mm, small_style, inner - panel_bottom - 2 * mm)
                 if panel.get("dialogue"):
                     _paragraph(pdf, f"{panel.get('character', 'Character')}: {panel['dialogue']}",
                                margin + 5 * mm, inner, content_width - 10 * mm,
-                               body_style, inner - (cursor - panel_height) - 3 * mm)
-                cursor -= panel_height + gap
+                               body_style, inner - panel_bottom - 2 * mm)
+                cursor = panel_bottom - (gap if panel_index < len(panels) - 1 else 0)
     else:
         for key in ("heading", "text", "page_text", "content", "activity"):
             value = page.get(key)
