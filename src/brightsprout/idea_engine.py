@@ -250,11 +250,13 @@ def _create_plan(idea: dict[str, Any], path: Path) -> Path:
         return create_picture_book_plan(
             path, title, idea.get("hero", "Mina"), idea.get("friend", "Toto"),
             idea.get("setting", "a sunny garden"), age_band, pages,
+            idea.get("variation_seed", 0),
         )
     if generator == "storybook":
         return create_storybook_plan(
             path, title, idea.get("hero", "Mina"), idea.get("friend", "Toto"),
             idea.get("setting", "a village"), age_band, pages,
+            variation_seed=idea.get("variation_seed", 0),
         )
     if generator == "fairy_tale":
         return create_fairy_tale_plan(
