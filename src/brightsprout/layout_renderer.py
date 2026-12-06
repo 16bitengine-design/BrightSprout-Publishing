@@ -366,12 +366,15 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         elif panels:
             gap = 3 * mm
             available_height = cursor - bottom
+            # Keep physical clearance above the footer; exact-fit arithmetic can
+            # otherwise round a panel edge fractionally into the footer area.
+            usable_height = available_height - 1 * mm
             panel_height = min(
                 58 * mm,
-                max(24 * mm, (available_height - gap * (len(panels) - 1)) / len(panels)),
+                max(24 * mm, (usable_height - gap * (len(panels) - 1)) / len(panels)),
             )
             required_height = len(panels) * panel_height + (len(panels) - 1) * gap
-            if required_height > available_height + 0.1:
+            if required_height > usable_height + 0.01:
                 raise LayoutError(f"{page.get('page_id')}: comic panels do not fit")
             for panel_index, panel in enumerate(panels):
                 panel_bottom = cursor - panel_height
