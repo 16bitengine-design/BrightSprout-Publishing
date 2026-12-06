@@ -415,7 +415,7 @@ def test_reading_catalogue_lenses_generate_distinct_passages_and_grounded_answer
         if idea.get("catalogue_parent_id") and idea["generator"] == "reading_comprehension"
     }
     expected = {
-        "wildlife_reading": {"The Elephant Family", "The Weaver Bird's Nest", "Bees and Flowers"},
+        "wildlife_reading": {"The Elephant Family", "A Weaver Bird's Nest", "Bees and Flowers"},
         "community_reading": {"A Helpful Market", "The New Pupil", "A Fair Team"},
         "science_reading": {"Why Shadows Change", "A Paper Bridge", "Filtering Demonstration"},
     }
