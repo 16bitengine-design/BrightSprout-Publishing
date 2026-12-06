@@ -374,3 +374,31 @@ def test_stem_catalogue_lenses_select_distinct_safe_activity_content(tmp_path: P
         assert required_topics <= actual[lens]
     assert actual["safe_observations"].isdisjoint(actual["simple_machines"])
     assert actual["simple_machines"].isdisjoint(actual["water_engineering"])
+
+
+
+def test_life_skills_catalogue_lenses_generate_distinct_scenario_content(tmp_path: Path):
+    from brightsprout.idea_engine import replenish_idea_catalogue
+
+    catalogue = replenish_idea_catalogue(2042)
+    variants = {
+        idea["catalogue_lens"]: idea
+        for idea in catalogue
+        if idea.get("catalogue_parent_id") and idea["generator"] == "life_skills"
+    }
+    expected = {
+        "safe_choices": {"Crossing Safely", "Online Privacy", "Fire Safety"},
+        "money_habits": {"Needs and Wants", "Saving a Goal", "Recognising Scams"},
+        "caring_community": {"Welcoming Someone", "Listening Well", "Resolving Disagreement"},
+    }
+    actual = {}
+    for lens, idea in variants.items():
+        path = _create_plan(idea, tmp_path / f"life-skills-{lens}.json")
+        plan = json.loads(path.read_text(encoding="utf-8"))
+        actual[lens] = {page["heading"] for page in plan["pages"]}
+        assert len(actual[lens]) == 8
+        assert plan["learning_design"]["answer_key_complete"] is True
+    for lens, required_topics in expected.items():
+        assert required_topics <= actual[lens]
+    assert actual["safe_choices"].isdisjoint(actual["money_habits"])
+    assert actual["money_habits"].isdisjoint(actual["caring_community"])
