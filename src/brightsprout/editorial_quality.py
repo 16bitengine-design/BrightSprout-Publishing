@@ -39,7 +39,6 @@ def _page_text(page: dict[str, Any]) -> str:
     return " ".join(values).strip()
 
 
-
 def _companion_answers(plan: dict[str, Any]) -> dict[str, dict[str, Any]]:
     companion = plan.get("companion_edition") or {}
     pages = companion.get("pages", []) if isinstance(companion, dict) else []
@@ -140,18 +139,27 @@ def _assessment_integrity_issues(plan: dict[str, Any]) -> list[str]:
     return issues
 
 
+def _comic_name_key(value: str) -> str:
+    """Normalize harmless team-name variants without weakening individual hero checks."""
+    normalized = " ".join(value.casefold().split())
+    return normalized[4:] if normalized.startswith("the ") else normalized
+
+
 def _comic_integrity_issues(plan: dict[str, Any]) -> list[str]:
     """Validate panel structure and references against the comic's own character bible."""
     issues: list[str] = []
     pages = plan.get("pages", [])
     known = {
-        str(hero.get("name", "")).casefold()
+        _comic_name_key(str(hero.get("name", "")))
         for hero in plan.get("hero_profiles", [])
         if isinstance(hero, dict) and str(hero.get("name", "")).strip()
     }
     team_name = str((plan.get("series") or {}).get("team_name", "")).strip()
     if team_name:
-        known.add(team_name.casefold())
+        known.add(_comic_name_key(team_name))
+        known.add(_comic_name_key(team_name.removeprefix("The ")))
+    # These labels refer to the established team as a group, not new characters.
+    known.update({"all four", "the team"})
     for page_number, page in enumerate(pages, start=1):
         panels = page.get("panels") if isinstance(page, dict) else None
         if not isinstance(panels, list) or len(panels) < 3:
@@ -168,7 +176,7 @@ def _comic_integrity_issues(plan: dict[str, Any]) -> list[str]:
                 if not str(panel.get(field, "")).strip():
                     issues.append(f"Comic page {page_number}, panel {panel_number}: missing {field}")
             character = str(panel.get("character", "")).strip()
-            if character and known and character.casefold() not in known:
+            if character and known and _comic_name_key(character) not in known:
                 issues.append(f"Comic page {page_number}, panel {panel_number}: unknown character reference '{character}'")
         if not str(page.get("learning_takeaway", "")).strip():
             issues.append(f"Comic page {page_number}: learning takeaway is missing")
