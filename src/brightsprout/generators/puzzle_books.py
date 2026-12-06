@@ -26,7 +26,7 @@ def _make_puzzle(kind: str, page: int, index: int, age_band: str, variation_seed
     seed = page * 5 + index + variation_seed * 37
     if kind == "shape_pattern":
         patterns = [
-            ("● ▲ ● ▲ ● ?", "●", "The pattern alternates a circle and a triangle."),
+            ("● ▲ ● ▲ ● ?", "▲", "The pattern alternates a circle and a triangle."),
             ("★ ★ ○ ★ ★ ?", "○", "Each group has two stars followed by a circle."),
             ("■ ○ ○ ■ ○ ?", "○", "The pattern repeats one square and two circles."),
         ]
