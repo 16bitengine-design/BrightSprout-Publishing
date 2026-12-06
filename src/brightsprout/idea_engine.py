@@ -258,7 +258,7 @@ def _create_plan(idea: dict[str, Any], path: Path) -> Path:
             age_band, pages,
         )
     if generator == "early_learning":
-        return create_early_learning_plan(path, title, age_band, pages)
+        return create_early_learning_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "math_workbook":
         return create_math_workbook_plan(path, title, age_band, pages, idea.get("operations"), idea.get("variation_seed", 0))
     if generator == "reading_comprehension":
@@ -276,11 +276,11 @@ def _create_plan(idea: dict[str, Any], path: Path) -> Path:
     if generator == "life_skills":
         return create_life_skills_plan(path, title, age_band, pages)
     if generator == "reference":
-        return create_reference_book_plan(path, title, age_band, pages)
+        return create_reference_book_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "stem":
-        return create_stem_plan(path, title, age_band, pages)
+        return create_stem_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "comic":
-        return create_comic_plan(path, title, age_band, pages)
+        return create_comic_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     raise IdeaEngineError(f"Unsupported generator: {generator}")
 
 
