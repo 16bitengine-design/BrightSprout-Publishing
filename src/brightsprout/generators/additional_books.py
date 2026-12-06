@@ -168,7 +168,7 @@ BEGINNER_READER_STORY = [
 
 def create_beginner_reader_plan(
     output: str | Path, title: str = "Mina and the Red Kite",
-    age_band: str = "6-8", pages: int = 8,
+    age_band: str = "6-8", pages: int = 8, variation_seed: int = 0,
 ) -> Path:
     """Create a short, sequential reader with controlled vocabulary and picture cues."""
     if age_band not in {"3-5", "6-8"}:
@@ -177,9 +177,21 @@ def create_beginner_reader_plan(
         raise ValueError("beginner readers require at least 8 pages")
     if pages > len(BEGINNER_READER_STORY):
         raise ValueError(f"beginner-reader draft currently supports at most {len(BEGINNER_READER_STORY)} distinct pages")
+    if not isinstance(variation_seed, int) or isinstance(variation_seed, bool):
+        raise ValueError("variation_seed must be an integer")
+    reader_variants = [
+        {"kite": "paper boat", "Kite": "Paper boat", "tree": "pond", "Tree": "Pond", "flies": "floats"},
+        {"kite": "yellow ball", "Kite": "Yellow ball", "tree": "playground", "Tree": "Playground", "flies": "rolls"},
+        {"kite": "red kite", "Kite": "Red kite", "tree": "big tree", "Tree": "Big tree", "flies": "flies"},
+    ]
+    replacements = reader_variants[variation_seed % len(reader_variants)]
     result = []
     for index in range(pages):
         heading, text, scene = BEGINNER_READER_STORY[index % len(BEGINNER_READER_STORY)]
+        for old, new in replacements.items():
+            heading = heading.replace(old, new)
+            text = text.replace(old, new)
+            scene = scene.replace(old, new)
         result.append({
             "page_id": f"page-{index + 1:03d}",
             "heading": heading,
