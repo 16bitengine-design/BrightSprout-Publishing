@@ -23,7 +23,7 @@ brightsprout build-commercial-release \
   --output build/commercial-release
 ```
 
-The command refuses release if approvals are missing, page counts or trim dimensions do not match, the cover dimensions do not match the printer profile, or the cover still identifies itself as a proof. The resulting ZIP contains the plan, final PDFs, printer specification, approval record, checksums and a release manifest.
+The command refuses release if approvals are missing, page counts or trim dimensions do not match, the cover dimensions do not match the printer profile, or the cover still identifies itself as a proof. It also requires a printer-tool PDF preflight report whose checksums match the supplied PDFs. The resulting ZIP contains the plan, final PDFs, printer specification, human approval record, PDF preflight evidence, checksums and a release manifest.
 
 ## Important boundaries
 
