@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import random
 import re
@@ -222,6 +223,9 @@ def discover_book_ideas(
             f"Requested {count} ideas, but only {len(available)} unused curated ideas remain"
         )
     selected = available[:count]
+    for item in selected:
+        digest = hashlib.sha256((str(seed) + ":" + item["idea_id"]).encode("utf-8")).hexdigest()
+        item["variation_seed"] = int(digest[:8], 16)
     ledger["issued_idea_ids"].extend(item["idea_id"] for item in selected)
     ledger["issued_idea_ids"] = list(dict.fromkeys(ledger["issued_idea_ids"]))
     ledger_file.parent.mkdir(parents=True, exist_ok=True)
