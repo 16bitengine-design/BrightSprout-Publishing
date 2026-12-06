@@ -27,7 +27,9 @@ def test_build_review_package_contains_paired_pdfs_and_explicit_release_gates(tm
     report = validate_review_package(package_dir)
     assert report["passed"] is True
     assert report["commercially_ready"] is False
-    assert report["files_checked"] == 4
+    assert report["files_checked"] >= 6
+    assert (package_dir / "editorial-quality-report.json").is_file()
+    assert (package_dir / "artwork-preflight-report.json").is_file()
 
     manifest = json.loads((package_dir / "package-manifest.json").read_text(encoding="utf-8"))
     assert manifest["package_status"] == "review_draft_not_print_ready"
