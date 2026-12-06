@@ -167,3 +167,27 @@ def test_toddler_picture_book_variation_changes_discovery(tmp_path: Path):
     a = json.loads(first.read_text(encoding="utf-8"))
     b = json.loads(second.read_text(encoding="utf-8"))
     assert [page["text"] for page in a["pages"]] != [page["text"] for page in b["pages"]]
+
+
+def test_catalogue_replenishment_generates_supported_unique_concepts():
+    from brightsprout.idea_engine import replenish_idea_catalogue
+
+    catalogue = replenish_idea_catalogue(2027)
+    base_ids = {idea["idea_id"] for idea in IDEA_TEMPLATES}
+    generated = [idea for idea in catalogue if idea["idea_id"] not in base_ids]
+    assert len(generated) >= len(IDEA_TEMPLATES) * 12
+    assert len({idea["idea_id"] for idea in catalogue}) == len(catalogue)
+    assert all(idea["catalogue_parent_id"] in base_ids for idea in generated)
+    assert all(idea["concept"] != next(base["concept"] for base in IDEA_TEMPLATES if base["idea_id"] == idea["catalogue_parent_id"]) for idea in generated)
+
+
+def test_discovery_replenishes_beyond_original_static_templates(tmp_path: Path):
+    ledger = tmp_path / "idea-ledger.json"
+    output = tmp_path / "ideas.json"
+    payload = {"schema_version": 1, "issued_idea_ids": [idea["idea_id"] for idea in IDEA_TEMPLATES]}
+    ledger.write_text(json.dumps(payload), encoding="utf-8")
+    path = discover_book_ideas(8, seed=2028, ledger_path=ledger, output_path=output)
+    result = json.loads(path.read_text(encoding="utf-8"))
+    assert len(result["ideas"]) == 8
+    assert all(idea.get("catalogue_parent_id") for idea in result["ideas"])
+    assert len({idea["idea_id"] for idea in result["ideas"]}) == 8
