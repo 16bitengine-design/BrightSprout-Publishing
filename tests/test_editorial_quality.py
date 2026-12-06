@@ -92,3 +92,64 @@ def test_puzzle_editorial_preflight_detects_wrong_pattern_answer():
     assert report["assessment_integrity"]["checked"] is True
     assert report["assessment_integrity"]["passed"] is False
     assert any("incorrect answer" in item for item in report["assessment_integrity"]["issues"])
+
+def _comic_plan_for_editorial_test():
+    return {
+        "title": "The Brightpath Crew",
+        "category": "comic",
+        "age_range": {"min_age": 9, "max_age": 10},
+        "series": {"team_name": "The Brightpath Crew"},
+        "hero_profiles": [{"name": "Amani"}, {"name": "Nia"}],
+        "pages": [
+            {
+                "heading": f"Scene {number}",
+                "learning_takeaway": f"Lesson {number}: gather evidence before acting.",
+                "panels": [
+                    {"panel_number": 1, "visual": "Amani studies the map.", "character": "Amani",
+                     "dialogue": "Let's check the route.", "acting": "She points to the map."},
+                    {"panel_number": 2, "visual": "Nia checks the garden.", "character": "Nia",
+                     "dialogue": "The soil is still wet.", "acting": "She kneels and observes."},
+                    {"panel_number": 3, "visual": "The team compares notes.", "character": "Brightpath Crew",
+                     "dialogue": "Clues first, teamwork always.", "acting": "They exchange notes while moving."},
+                ],
+            }
+            for number in range(1, 9)
+        ],
+    }
+
+
+def test_comic_editorial_preflight_reads_panel_content_and_accepts_valid_panels():
+    from brightsprout.editorial_quality import _page_text
+
+    plan = _comic_plan_for_editorial_test()
+    assert "Let's check the route." in _page_text(plan["pages"][0])
+    report = inspect_editorial_quality(plan)
+    assert not any("Comic page" in item for item in report["blockers"])
+
+
+def test_comic_editorial_preflight_blocks_missing_panel_dialogue_and_static_acting():
+    plan = _comic_plan_for_editorial_test()
+    plan["pages"][0]["panels"][1]["dialogue"] = ""
+    plan["pages"][0]["panels"][2]["acting"] = ""
+    report = inspect_editorial_quality(plan)
+    assert any("missing dialogue" in item for item in report["blockers"])
+    assert any("missing acting" in item for item in report["blockers"])
+
+
+def test_comic_editorial_preflight_blocks_bad_panel_order_and_unknown_hero():
+    plan = _comic_plan_for_editorial_test()
+    plan["pages"][0]["panels"][1]["panel_number"] = 3
+    plan["pages"][0]["panels"][0]["character"] = "Unlisted Hero"
+    report = inspect_editorial_quality(plan)
+    assert any("sequential" in item for item in report["blockers"])
+    assert any("unknown character reference" in item for item in report["blockers"])
+
+
+def test_comic_editorial_preflight_blocks_missing_takeaway_and_short_panel_sequences():
+    plan = _comic_plan_for_editorial_test()
+    plan["pages"][0]["learning_takeaway"] = ""
+    plan["pages"][1]["panels"] = plan["pages"][1]["panels"][:2]
+    report = inspect_editorial_quality(plan)
+    assert any("learning takeaway is missing" in item for item in report["blockers"])
+    assert any("at least three structured panels" in item for item in report["blockers"])
+
