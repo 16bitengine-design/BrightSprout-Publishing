@@ -36,8 +36,7 @@ def _save(output: str | Path, plan: dict[str, Any]) -> Path:
     validate_book_plan(plan)
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "
-", encoding="utf-8")
+    target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return target
 
 
