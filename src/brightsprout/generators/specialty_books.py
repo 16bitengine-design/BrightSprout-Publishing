@@ -337,6 +337,42 @@ BRIGHTPATH_STORY_ARCS = {
 }
 
 
+# The final panel on each page advances the plot instead of repeating a generic
+# team slogan. Each beat records a visible consequence or a new decision.
+BRIGHTPATH_THIRD_PANELS = {
+    "garden_mystery": [
+        ("Kito", "I'll record which row changes first.", "Kito writes the first observation and date in his pocket notebook.", "He crouches beside the path, then carefully marks the notebook."),
+        ("Nia", "The sound is strongest near the tank.", "Nia compares her rain-gauge notes with Kito's sound reading.", "She holds the notebook beside the gauge and compares both records."),
+        ("Zuri", "The model route matches the wet patch.", "Zuri rotates the tabletop model so everyone can see the matching bend.", "She turns the model and invites the others to inspect the route."),
+        ("Amani", "Our map narrows the search to the tank.", "Amani circles the tank marker and shows Ms Asha the team's evidence.", "She traces the route on the map while the others lean in."),
+        ("Nia", "I'll note the repair before we check the plants.", "Nia records Ms Asha's confirmed finding while the children remain behind the safe line.", "She writes carefully, glancing back to keep the group at a safe distance."),
+        ("Kito", "Let's compare the next soil check with today's notes.", "Kito places the dated observation sheet beside the garden board.", "He clips the record to the board and points to the next check date."),
+        ("Amani", "The follow-up notes show the beds are recovering.", "Amani compares the new readings with the first map and shares the result with the club.", "She turns the two records side by side as the club listens."),
+        ("Zuri", "Our labels and checks will help the next garden team.", "Zuri hands the finished watering guide to the garden club coordinator.", "She passes over the guide while the others point out its simple steps."),
+    ],
+    "market_adventure": [
+        ("Kito", "I'll list every sign that needs replacing.", "Kito starts a numbered checklist with the market organiser.", "He checks each lane on the map and writes the missing numbers."),
+        ("Amani", "The safe route keeps us away from traffic.", "Amani marks the public walkway on the shared market map.", "She holds the map open as Nia confirms the crossing point."),
+        ("Zuri", "The checklist gives us the exact gaps.", "Zuri lays the measured sign cards beside the organiser's numbered list.", "She lines up the cards and checks each number against the list."),
+        ("Amani", "We'll wait until the organiser says the area is safe.", "Amani moves the team's work plan to the dry table away from the wet walkway.", "She gathers the checklist and guides the others back under shelter."),
+        ("Nia", "Let's make sure the comparison uses the same units.", "Nia checks that the basket quantities are recorded consistently before anyone compares prices.", "She points from the price labels to the matching quantity notes."),
+        ("Kito", "A clear sign should work from the other side of the lane too.", "Kito checks the sample lettering from a normal viewing distance with the organiser.", "He walks to the marked viewing point and gives a thumbs-up to the larger lettering."),
+        ("Zuri", "The organiser has checked each sign against the list.", "Zuri places the completed checklist in the market office folder.", "She ticks the final item and hands the folder to the organiser."),
+        ("Amani", "Next market day, the map and list will be ready.", "Amani pins the updated map beside the organiser's approved information board.", "She smooths the map flat while families begin using the signs."),
+    ],
+    "clean_neighbourhood": [
+        ("Kito", "I'll tell the leader exactly where we saw it.", "Kito marks the hazard location on the notice map without approaching it.", "He points from the safe path while the leader records the location."),
+        ("Nia", "Everyone knows where to wait and where not to go.", "Nia places a clear waiting marker beside the adult-supervised sorting area.", "She checks the marker is visible without narrowing the walkway."),
+        ("Zuri", "The labels will stop clean items being mixed up.", "Zuri tests the large sorting labels with the community organiser.", "She places each label at eye level and checks it can be read clearly."),
+        ("Amani", "The leader has assigned the safe jobs.", "Amani reads the agreed task list aloud before the supervised clean-up begins.", "She points to each task as neighbours gather with the organiser."),
+        ("Kito", "The maintenance team has the location and the warning.", "Kito gives the marked map to the maintenance lead from the public path.", "He holds the map steady while the adult confirms the location."),
+        ("Nia", "We'll keep the notice up after the clean-up.", "Nia checks that the prevention message is posted where neighbours can read it.", "She steps back with the organiser to check the notice is visible."),
+        ("Zuri", "The final check confirms the route is clear.", "Zuri compares the approved route map with the community leader's safety confirmation.", "She follows the map with one finger as the leader confirms each point."),
+        ("Kito", "I'll add the next check date to the community board.", "Kito writes the follow-up date beneath the neighbourhood clean-up plan.", "He pins the dated plan to the board as neighbours gather around."),
+    ],
+}
+
+
 COMIC_BEATS = [
     ("A strange sound", "Maya", "Did you hear that?", "A soft tapping comes from behind the garden wall."),
     ("A curious clue", "Kito", "Look! A little trail of bright blue feathers.", "The friends notice three feathers near a gate."),
@@ -373,12 +409,14 @@ def create_comic_plan(
 
     character_bible = build_character_bible(BRIGHTPATH_HEROES)
     pages_data = []
+    third_panel_beats = BRIGHTPATH_THIRD_PANELS[topic_lens]
     for index, scene in enumerate(scenes[:pages]):
         heading, first_name, first_line, first_visual, second_name, second_line, second_visual, takeaway = scene
+        third_name, third_line, third_visual, third_acting = third_panel_beats[index]
         panels = [
-            {"panel_number": 1, "visual": first_visual, "character": first_name, "dialogue": first_line, "acting": "purposeful movement and readable facial expression"},
-            {"panel_number": 2, "visual": second_visual, "character": second_name, "dialogue": second_line, "acting": "distinct pose and responsive expression"},
-            {"panel_number": 3, "visual": "Show the team taking the next safe, practical step; maintain the setting and locked character designs.", "character": "Brightpath Crew", "dialogue": "One step at a time. Together.", "acting": "active teamwork, never a static group pose"},
+            {"panel_number": 1, "visual": first_visual, "character": first_name, "dialogue": first_line, "acting": "Show the named hero performing the described action with a readable, purposeful expression."},
+            {"panel_number": 2, "visual": second_visual, "character": second_name, "dialogue": second_line, "acting": "Show a distinct response or practical action that follows panel one."},
+            {"panel_number": 3, "visual": third_visual, "character": third_name, "dialogue": third_line, "acting": third_acting},
         ]
         pages_data.append({
             "page_id": f"page-{index + 1:03d}",
