@@ -321,6 +321,12 @@ def validate_book_ideas(payload: dict[str, Any]) -> list[dict[str, Any]]:
             raise IdeaEngineError(f"Category or generator mismatch for idea: {idea['idea_id']}")
         if not str(idea.get("concept", "")).strip() or not str(idea.get("learning_objective", "")).strip():
             raise IdeaEngineError(f"Idea lacks a substantive concept or learning objective: {idea['idea_id']}")
+        if idea.get("catalogue_parent_id"):
+            supported_lenses = {lens[0] for lens in GENERATOR_LENSES.get(parent["generator"], ())}
+            if idea.get("catalogue_lens") not in supported_lenses:
+                raise IdeaEngineError(f"Topic lens is not supported by generator for idea: {idea['idea_id']}")
+            if not isinstance(idea.get("variation_seed"), int) or isinstance(idea.get("variation_seed"), bool):
+                raise IdeaEngineError(f"Catalogue variant lacks a reproducible variation seed: {idea['idea_id']}")
     return ideas
 
 
