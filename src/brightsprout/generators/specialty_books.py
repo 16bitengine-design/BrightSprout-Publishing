@@ -296,6 +296,47 @@ def create_stem_plan(
     return _save(output, plan)
 
 
+BRIGHTPATH_HEROES = [
+    {"name":"Amani","species":"human","hero_name":"Wayfinder","role":"team navigator","age":11,"personality":"thoughtful and brave; sometimes plans for too long","visual_identity":"deep brown skin, short coiled hair, teal-and-coral field jacket, cream map-sash and round compass badge on left shoulder","hero_skill":"map reading, route planning and noticing landmarks","signature_tool":"fold-out community map and child-safe compass","limitation":"maps cannot replace checking current conditions or asking local adults"},
+    {"name":"Nia","species":"human","hero_name":"Rainwhistle","role":"water and nature problem-solver","age":10,"personality":"patient, observant and caring; sometimes worries about every possibility","visual_identity":"dark skin, two puff buns with yellow clips, blue-and-sunflower waterproof vest, raindrop emblem and bright yellow gumboots","hero_skill":"observing water flow, plants and weather clues","signature_tool":"small rain gauge and labelled observation notebook","limitation":"never enters drains, floodwater or unsafe riverbanks; calls an adult"},
+    {"name":"Kito","species":"human","hero_name":"Soundtrail","role":"pattern spotter and careful listener","age":9,"personality":"curious, funny and considerate; sometimes hesitates to speak up","visual_identity":"warm brown skin, close-cropped hair, orange hoodie under navy utility vest, turquoise ear-shaped badge and striped trainers","hero_skill":"listening for patterns and asking clear questions","signature_tool":"simple pocket sound meter used only in safe places","limitation":"sound clues can mislead; checks evidence rather than guessing"},
+    {"name":"Zuri","species":"human","hero_name":"Gearleaf","role":"inventor and practical builder","age":11,"personality":"inventive, energetic and generous; sometimes rushes before testing","visual_identity":"deep umber skin, shoulder-length twists, leaf-green jacket with copper fasteners, violet tool belt and gear-and-leaf badge","hero_skill":"designing, testing and improving simple solutions","signature_tool":"compact kit of large safe connectors, measuring tape and reusable parts","limitation":"adults handle sharp tools, electricity, heights and hazardous repairs"},
+]
+
+BRIGHTPATH_STORY_ARCS = {
+"garden_mystery": [
+("The Wilted Row","Nia","The bean leaves are drooping, but the soil is wet.","Nia compares two garden rows without pulling any plants.","Amani","Let's gather clues before we choose a fix.","Amani marks the two rows on the community garden map.","Observe before acting"),
+("A Sound Beneath the Leaves","Kito","I hear a faint trickle near the far path.","Kito listens from the clear path and notes the sound.","Zuri","I'll model the water route instead of digging.","Zuri lays out a tabletop pipe model with large connectors.","Evidence before guesses"),
+("The Map Clue","Amani","The water line should pass beside the second bed.","Amani checks the garden plan against visible markers.","Nia","The wet soil is only on one side.","Nia points to the boundary between wet and dry soil.","Compare evidence"),
+("A Safe Check","Zuri","The model shows where a connector might have slipped.","Zuri tests the model with adult garden coordinator Ms Asha.","Kito","The trickle gets louder near the storage tank.","Kito records the sound from the safe path as Ms Asha checks the tank.","Ask adults to check hazards"),
+("The Hidden Leak","Nia","There is a small leak at the tank outlet.","Ms Asha points out a loose fitting while the children stand back.","Amani","Now we know why one row got too much water.","Amani updates the map with the confirmed cause.","Use confirmed facts"),
+("A Better Plan","Zuri","We can label the watering zones after the repair.","Zuri makes waterproof labels while the adult repairs the fitting.","Nia","And check the soil before watering again.","Nia adds a soil-check reminder to the garden board.","Design a practical solution"),
+("The Garden Recovers","Kito","The trickle has stopped. The rows are getting the right amount.","The team observes the repaired system over the next few days.","Zuri","Testing the fix matters as much as finding it.","Zuri ticks off the repair check with Ms Asha.","Test and monitor"),
+("The Brightpath Promise","Amani","A good hero does not guess. A good hero helps the team find out.","The four friends stand beside the healthy garden with distinct badges visible.","All four","Brightpath Crew: clues first, teamwork always!","The team celebrates with the garden club, leaving plants undisturbed.","Reflect and share learning"),
+],
+"market_adventure": [
+("The Missing Stall Signs","Amani","Several market signs have blown away.","Amani checks the market lanes with the organiser, keeping walkways clear.","Zuri","We can make replacements with the organiser.","Zuri measures sign cards at a safe table.","Help the community"),
+("A Strange Trail","Kito","I hear paper flapping near the covered walkway.","Kito spots a loose paper sign from the public walkway.","Nia","Let's not chase anything into the road.","Nia points out the safe pedestrian route.","Choose safe routes"),
+("Count the Stalls","Amani","The organiser's list has twelve stalls in this section.","Amani compares the stall list with the numbered map.","Kito","Two stall numbers are missing from the board.","Kito checks the list aloud with the organiser.","Use lists and numbers"),
+("A Rainy Complication","Nia","Rain is blowing under the shelter edge.","Nia notices water gathering near a walkway and alerts the organiser.","Zuri","I'll keep the sign materials dry while adults check the roof.","Zuri moves supplies to the approved dry table.","Keep people safe"),
+("A Fair Price Puzzle","Kito","These baskets have different prices and different sizes.","Kito reads the labels with a seller and compares quantities.","Amani","Let's compare the cost fairly.","Amani writes the figures on a reusable slate.","Everyday numeracy"),
+("Signs That Last","Zuri","These larger letters are easier to read.","Zuri prepares bold, high-contrast sign prototypes for approval.","Nia","Place them where everyone can see without blocking access.","Nia checks the proposed sign positions.","Accessible communication"),
+("The Market Reopens","Amani","Every stall has its correct sign again.","The organiser installs approved signs while the team checks the map.","Kito","The list helped us catch the missing numbers.","Kito hands the completed checklist to the organiser.","Check completed work"),
+("A Team Thank-you","Nia","The market is easier to navigate for everyone.","Families follow the new signs through the clear walkway.","All four","Brightpath Crew: useful ideas make stronger communities!","The four heroes thank the sellers and organiser.","Community contribution"),
+],
+"clean_neighbourhood": [
+("The Blocked Footpath","Amani","The usual footpath is blocked by scattered litter.","Amani checks the notice map and identifies a safe alternate route.","Nia","Tell the community leader before we start.","Nia spots a sharp object and keeps everyone back.","Never handle hazardous waste"),
+("A Message on the Wind","Kito","The community notice is flapping loose.","Kito reads the clean-up announcement aloud.","Zuri","We can prepare a sorting station with adults.","Zuri arranges large labelled sorting cards on a table.","Communicate clearly"),
+("The Sorting Plan","Nia","Clean paper and plastic need different collection points.","Nia checks the organiser's local sorting instructions.","Amani","I'll mark the stations on the map.","Amani draws a route that keeps the path open.","Follow local guidance"),
+("A Safe Clean-up","Zuri","We can collect only safe items with adult supervision.","Adults provide gloves and tools; children handle only approved safe litter.","Kito","That sharp piece stays for the adult team.","Kito alerts the leader and keeps others away.","Safeguarding first"),
+("A Drain Warning","Nia","The drain is covered. We must not climb in or lift it.","Nia warns the group and calls the maintenance team.","Amani","The map can show where the blockage was seen.","Amani marks the location from the footpath.","Call experts when needed"),
+("A Clearer Path","Zuri","The adults have cleared the hazard.","The maintenance team confirms the path is safe before use.","Kito","Let's make a reminder sign about keeping drains clear.","Kito helps write a friendly noticeboard message.","Prevent future problems"),
+("The Neighbourhood Check","Amani","The path is open and collection points are labelled.","The heroes walk the approved route with the community leader.","Nia","The drain team has finished its inspection too.","Nia checks the public update with the leader.","Verify the result"),
+("The Brightpath Pledge","All four","A clean neighbourhood takes everyone's care.","The four heroes stand with neighbours beside the clear footpath.","Zuri","Small safe actions can make a big difference.","The community shares its next month's clean-up plan.","Sustained community action"),
+],
+}
+
+
 COMIC_BEATS = [
     ("A strange sound", "Maya", "Did you hear that?", "A soft tapping comes from behind the garden wall."),
     ("A curious clue", "Kito", "Look! A little trail of bright blue feathers.", "The friends notice three feathers near a gate."),
