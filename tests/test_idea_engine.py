@@ -96,3 +96,15 @@ def test_puzzle_variation_seed_changes_real_puzzle_content(tmp_path: Path):
     puzzles_a = [p for page in a["pages"] for p in page["puzzles"]]
     puzzles_b = [p for page in b["pages"] for p in page["puzzles"]]
     assert puzzles_a != puzzles_b
+
+
+@pytest.mark.parametrize("generator", ["early_learning", "reference", "stem", "comic"])
+def test_specialist_variation_seed_changes_real_page_content(tmp_path: Path, generator: str):
+    base = dict(next(idea for idea in IDEA_TEMPLATES if idea["generator"] == generator))
+    first = _create_plan({**base, "variation_seed": 0}, tmp_path / f"{generator}-a.json")
+    second = _create_plan({**base, "variation_seed": 19}, tmp_path / f"{generator}-b.json")
+    a = json.loads(first.read_text(encoding="utf-8"))
+    b = json.loads(second.read_text(encoding="utf-8"))
+    content_a = [{k: v for k, v in page.items() if k not in {"page_id", "page_number"}} for page in a["pages"]]
+    content_b = [{k: v for k, v in page.items() if k not in {"page_id", "page_number"}} for page in b["pages"]]
+    assert content_a != content_b
