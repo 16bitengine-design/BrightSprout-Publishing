@@ -402,3 +402,35 @@ def test_life_skills_catalogue_lenses_generate_distinct_scenario_content(tmp_pat
         assert required_topics <= actual[lens]
     assert actual["safe_choices"].isdisjoint(actual["money_habits"])
     assert actual["money_habits"].isdisjoint(actual["caring_community"])
+
+
+
+def test_reading_catalogue_lenses_generate_distinct_passages_and_grounded_answers(tmp_path: Path):
+    from brightsprout.idea_engine import replenish_idea_catalogue
+
+    catalogue = replenish_idea_catalogue(2043)
+    variants = {
+        idea["catalogue_lens"]: idea
+        for idea in catalogue
+        if idea.get("catalogue_parent_id") and idea["generator"] == "reading_comprehension"
+    }
+    expected = {
+        "wildlife_reading": {"The Elephant Family", "The Weaver Bird's Nest", "Bees and Flowers"},
+        "community_reading": {"A Helpful Market", "The New Pupil", "A Fair Team"},
+        "science_reading": {"Why Shadows Change", "A Paper Bridge", "Filtering Demonstration"},
+    }
+    actual = {}
+    for lens, idea in variants.items():
+        path = _create_plan(idea, tmp_path / f"reading-{lens}.json")
+        plan = json.loads(path.read_text(encoding="utf-8"))
+        actual[lens] = {page["heading"] for page in plan["pages"]}
+        assert len(actual[lens]) == 8
+        assert all(len(page["questions"]) == 3 for page in plan["pages"])
+        assert all(
+            len(answer_page["answers"]) == 3
+            for answer_page in plan["companion_edition"]["pages"]
+        )
+    for lens, required_topics in expected.items():
+        assert required_topics <= actual[lens]
+    assert actual["wildlife_reading"].isdisjoint(actual["community_reading"])
+    assert actual["community_reading"].isdisjoint(actual["science_reading"])
