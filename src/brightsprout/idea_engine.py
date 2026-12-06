@@ -418,7 +418,7 @@ def _create_plan_unannotated(idea: dict[str, Any], path: Path) -> Path:
     if generator == "poetry":
         return create_poetry_book_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "life_skills":
-        return create_life_skills_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
+        return create_life_skills_plan(path, title, age_band, pages, idea.get("variation_seed", 0), idea.get("catalogue_lens"))
     if generator == "reference":
         return create_reference_book_plan(path, title, age_band, pages, idea.get("variation_seed", 0), idea.get("catalogue_lens"))
     if generator == "stem":
