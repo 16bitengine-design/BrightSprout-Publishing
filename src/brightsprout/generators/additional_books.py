@@ -238,6 +238,63 @@ CHAPTER_BEATS = [
 ]
 
 
+CHAPTER_BEAT_VARIANTS = [
+    CHAPTER_BEATS,
+    [
+        ("The Seed Journal", "A worn journal falls from a shelf in the school library, filled with drawings of a garden that no longer exists."),
+        ("A Pressed Leaf", "Nia finds a pressed leaf between the pages and notices a date written beside it."),
+        ("The Garden Team", "Nia asks Sam and Jo to help discover why the old school garden disappeared."),
+        ("A Seed Packet", "A small packet tucked into the journal carries the name of a nearby farming group."),
+        ("The Locked Shed", "The friends reach an old shed but do not enter; they ask the caretaker for permission."),
+        ("A Soil Sketch", "A sketch shows how rainwater once travelled from the roof to the garden beds."),
+        ("The Caretaker's Memory", "The caretaker remembers pupils growing vegetables there many years ago."),
+        ("The Missing Instructions", "A torn page hides the notes about preparing the soil."),
+        ("A Library Record", "The friends find an old school newsletter describing the garden project."),
+        ("A Dry Week", "A hot week makes the new seedlings in another class garden begin to wilt."),
+        ("A Better Water Plan", "The group asks their teacher about safely collecting rainwater."),
+        ("The Garden Beds", "With adult help, they mark out small beds in a sunny part of the school grounds."),
+        ("A Careful Decision", "They reject a plan to use an unknown chemical and ask the agriculture teacher for safe advice."),
+        ("The Seed Box", "A labelled box of locally suitable seeds is found in the school store with the caretaker's permission."),
+        ("The Old Note", "A note explains which seeds grow well in the local season."),
+        ("Choosing Together", "The team compares the seed notes and chooses crops that suit the available space."),
+        ("A Visit to the Farmers", "A local grower explains how to space seeds and protect young plants."),
+        ("The First Planting", "The children plant a small test row and record each step in a new journal."),
+        ("Waiting and Watching", "They observe germination, measure growth and record what changes each week."),
+        ("A Small Setback", "Heavy rain washes soil from one bed, so the team improves its simple drainage channel."),
+        ("The Garden Open Day", "Families visit the garden and learn how the pupils planned and tested their ideas."),
+        ("Sharing the Harvest", "The class shares the vegetables fairly and saves suitable seeds for another planting."),
+        ("A Living Classroom", "The school agrees to care for the garden as a shared learning space."),
+        ("The Next Journal", "Nia starts a new journal so the next class can build on what they learned."),
+    ],
+    [
+        ("The Missing Market Bell", "The familiar bell that opens the community market is missing on the morning of the traders' fair."),
+        ("A Quiet Market", "Without the bell, traders are unsure when the fair activities should begin."),
+        ("The Investigation Team", "Amina, Kato and Musa offer to help the market committee look for it."),
+        ("A Strange Sound", "Musa remembers hearing a soft metallic sound near the community hall the previous afternoon."),
+        ("The First Search", "The friends search public areas with an adult and find a small piece of blue cloth."),
+        ("A Responsible Choice", "They decide not to enter closed stalls or private stores without permission."),
+        ("The Tailor's Clue", "A tailor recognises the cloth as part of a banner used during the last market celebration."),
+        ("The Old Photograph", "A photograph shows the bell beside a noticeboard before the hall was repainted."),
+        ("A Missing Record", "The committee's notebook has no entry explaining who last moved the bell."),
+        ("The Rainy Afternoon", "Rain interrupts the search, so the friends help protect the committee's paper records."),
+        ("A Useful Conversation", "An older trader recalls that the bell was removed during repairs to the hall."),
+        ("The Safe Route", "The group asks the caretaker to guide them through the hall's public entrance."),
+        ("A Difficult Choice", "A shortcut through a work area is closed, so everyone follows the safe route."),
+        ("The Storage Room", "The caretaker opens the approved storage room and shows the group several labelled boxes."),
+        ("A Familiar Shape", "A drawing on an inventory sheet matches the missing bell."),
+        ("The Real Explanation", "The bell was stored safely while the entrance was repaired, but the record was not updated."),
+        ("A Careful Check", "The committee checks the bell and confirms that it is the correct one."),
+        ("A Better Record", "Musa suggests adding dates and names whenever shared equipment is moved."),
+        ("The Market Plan", "The traders agree on a simple storage and sign-out system for important items."),
+        ("Preparing the Fair", "The friends help arrange the public space while adults handle the heavy equipment."),
+        ("The Bell Returns", "The market chairperson rings the bell to begin the fair."),
+        ("A Thank-You", "Traders thank the team for being patient, respectful and careful."),
+        ("A New Noticeboard", "The committee posts a clear equipment record where everyone can see it."),
+        ("The Next Fair", "The friends look forward to the next fair, knowing that good records help a community work together."),
+    ],
+];
+
+
 def create_chapter_book_plan(
     output: str | Path, title: str = "The Map of Whispering Hill",
     age_band: str = "9-10", pages: int = 24, variation_seed: int = 0,
@@ -251,21 +308,8 @@ def create_chapter_book_plan(
         raise ValueError(f"chapter-book draft currently supports at most {len(CHAPTER_BEATS)} distinct chapters")
     if not isinstance(variation_seed, int) or isinstance(variation_seed, bool):
         raise ValueError("variation_seed must be an integer")
-    chapter_motifs = [
-        {"map": "journal", "Map": "Journal", "Whispering Hill": "Murmuring Forest",
-         "hill": "forest", "Hill": "Forest", "blue stone": "brass key", "stone": "key"},
-        {"map": "map", "Map": "Map", "Whispering Hill": "Echoing Valley",
-         "hill": "valley", "Hill": "Valley", "blue stone": "woven token", "stone": "token"},
-        {"map": "sketchbook", "Map": "Sketchbook", "Whispering Hill": "Old Quarry",
-         "hill": "quarry", "Hill": "Quarry", "blue stone": "carved wooden marker", "stone": "marker"},
-    ]
-    motif = chapter_motifs[variation_seed % len(chapter_motifs)]
-    varied_beats = []
-    for heading, paragraph in CHAPTER_BEATS:
-        for old, new in motif.items():
-            heading = heading.replace(old, new)
-            paragraph = paragraph.replace(old, new)
-        varied_beats.append((heading, paragraph))
+    variant_index = variation_seed % len(CHAPTER_BEAT_VARIANTS)
+    varied_beats = CHAPTER_BEAT_VARIANTS[variant_index]
     chapters = []
     for index in range(pages):
         heading, paragraph = varied_beats[index % len(varied_beats)]
@@ -281,6 +325,7 @@ def create_chapter_book_plan(
     return _save(
         output, title, "chapter_book", age_band, chapters,
         story_design={"arc": ["setup", "investigation", "setbacks", "discovery", "resolution"],
+                      "narrative_variant": ["whispering_hill_map", "school_seed_journal", "missing_market_bell"][variant_index],
                       "draft_notice": "Outline-level chapter prose; expand and edit before publication."},
     )
 
