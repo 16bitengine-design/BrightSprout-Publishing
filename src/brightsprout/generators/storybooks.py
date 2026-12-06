@@ -130,6 +130,11 @@ def create_storybook_plan(
             "scene_description": scene,
             "illustration_required": True,
         })
+    companion = (
+        [("little bird", "bird"), ("little turtle", "turtle"), ("garden leaf", "leaf")][variation_seed % 3]
+        if age_band == "0-2" else
+        [("little bird", "bird"), ("little turtle", "turtle"), ("little rabbit", "rabbit")][variation_seed % 3]
+    )
     plan = {
         "schema_version": 1,
         "book_id": _slug(title),
@@ -141,8 +146,8 @@ def create_storybook_plan(
             {"name": hero.strip(), "species": "child_a", "role": "lead child character"},
             {"name": friend.strip(), "species": "child_b", "role": "supporting child character"},
             {
-                "name": ["little bird", "little turtle", "red leaf"][variation_seed % 3],
-                "species": ["bird", "turtle", "leaf"][variation_seed % 3],
+                "name": companion[0],
+                "species": companion[1],
                 "role": "story character",
             },
         ],
