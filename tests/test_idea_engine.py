@@ -317,3 +317,31 @@ def test_idea_validation_rejects_catalogue_variant_without_variation_seed():
     variant.pop("variation_seed")
     with pytest.raises(IdeaEngineError, match="variation seed"):
         validate_book_ideas({"schema_version": 1, "ideas": [variant]})
+
+
+
+def test_reference_catalogue_lenses_select_distinct_subject_matter(tmp_path: Path):
+    from brightsprout.idea_engine import replenish_idea_catalogue
+
+    catalogue = replenish_idea_catalogue(2040)
+    variants = {
+        idea["catalogue_lens"]: idea
+        for idea in catalogue
+        if idea.get("catalogue_parent_id") and idea["generator"] == "reference"
+    }
+    expected = {
+        "east_african_wildlife": {"Elephants", "Giraffes", "Zebras", "Lions"},
+        "everyday_science": {"Pushes and Pulls", "Light and Shadows", "Magnets", "Food Chains"},
+        "farming_reference": {"Preparing Soil", "Choosing Seeds", "Watering Crops", "Crop Rotation"},
+    }
+    actual = {}
+    for lens, idea in variants.items():
+        path = _create_plan(idea, tmp_path / f"reference-{lens}.json")
+        plan = json.loads(path.read_text(encoding="utf-8"))
+        actual[lens] = {page["heading"] for page in plan["pages"]}
+        assert len(actual[lens]) == 12
+        assert plan["catalogue_provenance"]["lens"] == lens
+    for lens, required_topics in expected.items():
+        assert required_topics <= actual[lens]
+    assert actual["east_african_wildlife"].isdisjoint(actual["everyday_science"])
+    assert actual["everyday_science"].isdisjoint(actual["farming_reference"])
