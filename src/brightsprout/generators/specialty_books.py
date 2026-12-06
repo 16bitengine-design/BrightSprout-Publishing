@@ -218,19 +218,60 @@ STEM_ACTIVITIES = [
 ]
 
 
+STEM_TOPIC_BANKS = {
+    "safe_observations": [
+        ("Leaf comparison", "fallen leaves of different sizes", "a clean tray and adult supervision", "Compare the shapes, textures and sizes of fallen leaves without picking from protected plants.", "Do not taste plants. Avoid unknown or irritating species and wash hands afterwards.", "Which features are shared and which are different?"),
+        ("Cloud watching", "a safe outdoor viewing place", "an adult and a short observation period", "Observe cloud shapes and whether they move or change during a short period.", "Never look at the Sun. Go indoors if thunder or lightning occurs.", "What changed? What stayed similar?"),
+        ("Puddle evaporation", "a small shallow puddle in a safe area", "time and adult guidance", "Observe how a small puddle changes as the weather changes; do not touch or drink the water.", "Keep away from roads, drains and stagnant water.", "What conditions might affect how quickly water disappears?"),
+        ("Seed sorting", "large, familiar seeds supplied by an adult", "separate labelled containers", "Sort seeds by visible features such as size, shape or colour without tasting them.", "Use only large safe seeds; keep away from mouths and wash hands.", "Which sorting rule did you use?"),
+        ("Bird observation", "birds visible from a distance", "a quiet observation point", "Watch birds from a distance and note how they move or where they perch.", "Do not approach nests, feed wild birds or handle animals.", "What behaviours did you observe?"),
+        ("Shadow tracking", "a stationary object in an open safe area", "chalk-free observation card and adult", "Compare the object's shadow at two different times without looking at the Sun.", "Never look directly at the Sun; avoid hot surfaces.", "How did the shadow's direction or length change?"),
+        ("Sound map", "everyday sounds in a calm room", "a listening checklist", "Listen quietly and classify sounds as near or far, loud or soft.", "Keep volume comfortable and never place objects in ears.", "Which sounds were easiest to locate?"),
+        ("Water absorption", "small pieces of clean paper and cloth", "a few drops of clean water", "With adult help, compare how equal drops spread or soak into clean materials.", "Wipe spills and keep water away from electrical devices.", "Which material absorbed water most quickly?"),
+    ],
+    "simple_machines": [
+        ("Lever model", "a sturdy ruler and a large soft block", "a stable low table", "With an adult, place the ruler over the block and gently compare lifting a light object at different positions.", "Use only light objects; keep fingers clear of pinch points.", "How does moving the support change the effort?"),
+        ("Wheel and axle", "a toy with wheels", "a smooth clear floor", "Observe how wheels help a toy move across a clear surface.", "Keep the path clear and do not use toys near stairs.", "How does rolling differ from sliding?"),
+        ("Pulley observation", "a safe, pre-assembled classroom pulley model", "adult supervision and a very light load", "Watch an adult use a classroom pulley to raise a light object slowly.", "Children do not climb, suspend themselves or build overhead rigs.", "What changes when the rope is pulled?"),
+        ("Inclined plane", "a sturdy board and a soft toy", "a low stable support", "With an adult, compare moving a soft toy up a gentle slope and lifting it straight up.", "Use a low slope; secure supports and keep the floor clear.", "Which route needs a gentler push?"),
+        ("Screw threads", "a large plastic screw-top container", "adult supervision", "Open and close a clean plastic screw-top container and observe the spiral thread.", "Use large containers only; no sharp metal tools.", "How does turning move the lid?"),
+        ("Wedge examples", "safe pictures of a doorstop and a blunt splitting wedge", "picture cards", "Compare pictures of wedges and discuss how their sloping surfaces help separate or hold objects.", "Use pictures only; do not handle sharp tools.", "What do the examples have in common?"),
+        ("Gears", "a large enclosed gear toy", "a flat stable surface", "Turn one exposed safe toy control and observe how connected gears move.", "Use enclosed child-safe toys; keep fingers away from moving parts.", "Which way does the connected gear turn?"),
+        ("Design improvement", "a pre-made paper bridge model", "paper and large counters with adult supervision", "Test a pre-made paper bridge, then compare it with a safely folded version prepared by an adult.", "Use a low stable setup and large counters; no climbing or heavy loads.", "What changed in the bridge's performance?"),
+    ],
+    "water_engineering": [
+        ("Rainwater route", "a shallow tray and a small amount of clean water", "a tilted tray prepared by an adult", "Observe how water moves down a gently tilted tray and compare two safe routes.", "Use very little water, wipe spills and keep away from electrical items.", "Which route carried water most directly?"),
+        ("Soil and water", "two small trays of clean soil", "a small watering cup", "With an adult, gently pour equal small amounts of water onto bare soil and soil covered with clean mulch.", "Do not use unknown soil; wash hands and avoid runoff near drains.", "Which tray showed more surface movement?"),
+        ("Drip irrigation model", "a pre-made large-hole drip bottle prepared by an adult", "a plant pot and tray", "Observe how a pre-made drip model releases small amounts of water near a plant pot.", "Adult prepares all materials; no cutting tools; use clean water.", "How could slow delivery reduce waste?"),
+        ("Water storage", "clean covered containers of different shapes", "measuring cup and adult", "Compare how much clean water different safe containers can hold using a measuring cup.", "Use clean containers only; never drink demonstration water.", "Which container held the greatest measured amount?"),
+        ("Filter layers", "clean gravel, sand and cloth", "a wide funnel and collection cup", "With an adult, observe how a model filter changes the appearance of muddy demonstration water.", "Never drink filtered water; adult handles setup and cleanup.", "Why is clear-looking water not automatically safe?"),
+        ("Catchment model", "a sloped tray and a small cup", "a little clean water", "Pour a small amount of water onto a model roof and observe where it collects.", "Use a low stable surface and wipe spills promptly.", "How could a gutter guide water into storage?"),
+        ("Leak detection", "a clean container with a pre-made small leak", "a tray and adult supervision", "Observe a prepared container and identify where drops escape; an adult repairs it.", "Adult prepares the model; do not use glass or sharp tools.", "Why should leaks be repaired quickly?"),
+        ("Water use audit", "picture cards showing everyday water uses", "sorting cards", "Sort picture cards into essential uses and ways to avoid wasting water.", "Discuss safe water only; do not handle unknown water sources.", "Which small action could save water each day?"),
+    ],
+}
+
+
 def create_stem_plan(
     output: str | Path, title: str = "Curious Minds: Safe STEM Explorations",
     age_band: str = "6-8", pages: int = 8,
     variation_seed: int = 0,
+    topic_lens: str | None = None,
 ) -> Path:
-    """Create adult-supervised, low-risk STEM exploration plans with safety notes."""
+    """Create topic-focused adult-supervised STEM plans with explicit safety notes."""
     if age_band not in {"6-8", "9-10", "11-13"}:
         raise ValueError("STEM exploration supports age bands 6-8, 9-10 and 11-13")
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("STEM books require at least 8 pages")
-    if pages > len(STEM_ACTIVITIES):
-        raise ValueError(f"STEM draft currently supports at most {len(STEM_ACTIVITIES)} distinct activities")
-    activities = _varied(STEM_ACTIVITIES, variation_seed)
+    if topic_lens is not None:
+        if topic_lens not in STEM_TOPIC_BANKS:
+            raise ValueError(f"Unsupported STEM topic lens: {topic_lens}")
+        source_activities = STEM_TOPIC_BANKS[topic_lens]
+    else:
+        source_activities = STEM_ACTIVITIES
+    if pages > len(source_activities):
+        raise ValueError(f"STEM draft currently supports at most {len(source_activities)} distinct activities for this lens")
+    activities = _varied(source_activities, variation_seed)
     pages_data = []
     for index in range(pages):
         name, materials, equipment, method, safety, reflect = activities[index % len(activities)]
