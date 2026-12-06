@@ -89,3 +89,22 @@ def test_default_comic_route_uses_brightpath_heroes_and_complete_panels(
     assert "Kito" in serialized
     assert "Brightpath Crew" in serialized
 
+@pytest.mark.parametrize("arc", ["garden_mystery", "market_adventure", "clean_neighbourhood"])
+def test_each_comic_third_panel_advances_the_story_with_distinct_action(tmp_path, arc):
+    path = create_comic_plan(
+        tmp_path / f"story-beats-{arc}.json",
+        topic_lens=arc,
+        pages=8,
+    )
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    third_panels = [page["panels"][2] for page in plan["pages"]]
+    dialogue = [panel["dialogue"] for panel in third_panels]
+    visuals = [panel["visual"] for panel in third_panels]
+    hero_names = {hero["name"] for hero in BRIGHTPATH_HEROES}
+
+    assert len(set(dialogue)) == 8
+    assert len(set(visuals)) == 8
+    assert all(panel["character"] in hero_names for panel in third_panels)
+    assert all("One step at a time. Together." not in line for line in dialogue)
+    assert all(len(panel["acting"].split()) >= 8 for panel in third_panels)
+
