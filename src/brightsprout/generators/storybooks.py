@@ -60,12 +60,18 @@ def _sentences(hero: str, friend: str, setting: str, variation_seed: int = 0) ->
         varied.append((beat, story_text, scene))
     return varied
 
-def _toddler_sentences(hero: str, friend: str, setting: str) -> list[tuple[str, str, str]]:
+def _toddler_sentences(hero: str, friend: str, setting: str, variation_seed: int = 0) -> list[tuple[str, str, str]]:
     """Very short shared-reading phrases and single-focus scenes for ages 0-2."""
+    discoveries = [
+        ("feather", "A little bird.", "A single small bird sits clearly on a low branch."),
+        ("shell", "A little turtle.", "A small turtle rests on a soft garden path."),
+        ("red leaf", "A bright red leaf.", "One red leaf rests on a patch of green grass."),
+    ]
+    discovery = discoveries[variation_seed % len(discoveries)]
     return [
         ("hello", f"Hello, {hero}!", f"Large friendly portrait of {hero} waving in {setting}."),
-        ("notice", "Look! A feather.", "A single bright feather rests on soft grass."),
-        ("animal", "A little bird.", "One small bird sits clearly on a low branch."),
+        ("notice", f"Look! A {discovery[0]}.", f"A clear close-up of {discovery[0]} in {setting}."),
+        ("animal", discovery[1], discovery[2]),
         ("friendship", f"{friend} is here.", f"{friend} arrives beside {hero}; both look welcoming."),
         ("nature", "Green leaves.", "Large simple leaves sway gently in the garden."),
         ("touch", "Soft, soft grass.", "A clear patch of soft grass with a few flowers."),
@@ -103,7 +109,9 @@ def create_storybook_plan(
             page_count = 12
         if page_count > 12:
             raise ValueError("age 0-2 picture books support 8 to 12 short pages")
-        beats = _toddler_sentences(hero.strip(), friend.strip(), setting.strip())
+        if not isinstance(variation_seed, int) or isinstance(variation_seed, bool):
+            raise ValueError("variation_seed must be an integer")
+        beats = _toddler_sentences(hero.strip(), friend.strip(), setting.strip(), variation_seed)
     else:
         if not isinstance(variation_seed, int) or isinstance(variation_seed, bool):
             raise ValueError("variation_seed must be an integer")
@@ -133,8 +141,8 @@ def create_storybook_plan(
             {"name": hero.strip(), "species": "child_a", "role": "lead child character"},
             {"name": friend.strip(), "species": "child_b", "role": "supporting child character"},
             {
-                "name": ["little bird", "little turtle", "little rabbit"][variation_seed % 3],
-                "species": ["bird", "turtle", "rabbit"][variation_seed % 3],
+                "name": ["little bird", "little turtle", "red leaf"][variation_seed % 3],
+                "species": ["bird", "turtle", "leaf"][variation_seed % 3],
                 "role": "story character",
             },
         ],
