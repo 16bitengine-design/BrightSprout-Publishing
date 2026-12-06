@@ -21,12 +21,21 @@ def _page_text(page: dict[str, Any]) -> str:
     values = []
     for key in ("heading", "text", "story_text", "page_text", "content", "instruction",
                 "question", "scenario", "prompt", "task", "challenge", "poem",
-                "options", "choices", "activity", "answers"):
+                "options", "choices", "activity", "answers", "fact", "why_it_matters",
+                "explore", "learning_takeaway"):
         value = page.get(key)
         if isinstance(value, str):
             values.append(value)
         elif isinstance(value, list):
             values.extend(str(item) for item in value)
+    panels = page.get("panels", [])
+    if isinstance(panels, list):
+        for panel in panels:
+            if isinstance(panel, dict):
+                for key in ("visual", "character", "dialogue", "acting"):
+                    value = panel.get(key)
+                    if isinstance(value, str):
+                        values.append(value)
     return " ".join(values).strip()
 
 
@@ -131,6 +140,41 @@ def _assessment_integrity_issues(plan: dict[str, Any]) -> list[str]:
     return issues
 
 
+def _comic_integrity_issues(plan: dict[str, Any]) -> list[str]:
+    """Validate panel structure and references against the comic's own character bible."""
+    issues: list[str] = []
+    pages = plan.get("pages", [])
+    known = {
+        str(hero.get("name", "")).casefold()
+        for hero in plan.get("hero_profiles", [])
+        if isinstance(hero, dict) and str(hero.get("name", "")).strip()
+    }
+    team_name = str((plan.get("series") or {}).get("team_name", "")).strip()
+    if team_name:
+        known.add(team_name.casefold())
+    for page_number, page in enumerate(pages, start=1):
+        panels = page.get("panels") if isinstance(page, dict) else None
+        if not isinstance(panels, list) or len(panels) < 3:
+            issues.append(f"Comic page {page_number}: at least three structured panels are required")
+            continue
+        numbers = [panel.get("panel_number") for panel in panels if isinstance(panel, dict)]
+        if len(numbers) != len(panels) or numbers != list(range(1, len(panels) + 1)):
+            issues.append(f"Comic page {page_number}: panel numbers must be sequential from 1")
+        for panel_number, panel in enumerate(panels, start=1):
+            if not isinstance(panel, dict):
+                issues.append(f"Comic page {page_number}, panel {panel_number}: panel must be an object")
+                continue
+            for field in ("visual", "dialogue", "character", "acting"):
+                if not str(panel.get(field, "")).strip():
+                    issues.append(f"Comic page {page_number}, panel {panel_number}: missing {field}")
+            character = str(panel.get("character", "")).strip()
+            if character and known and character.casefold() not in known:
+                issues.append(f"Comic page {page_number}, panel {panel_number}: unknown character reference '{character}'")
+        if not str(page.get("learning_takeaway", "")).strip():
+            issues.append(f"Comic page {page_number}: learning takeaway is missing")
+    return issues
+
+
 def inspect_editorial_quality(plan: dict[str, Any]) -> dict[str, Any]:
     """Check content completeness, repetition, age metadata and basic safety red flags."""
     pages = plan.get("pages")
@@ -181,6 +225,9 @@ def inspect_editorial_quality(plan: dict[str, Any]) -> dict[str, Any]:
     objective = plan.get("learning_objective") or plan.get("educational_objective")
     if plan.get("category") in {"educational", "early_learning", "puzzle", "activity", "life_skills", "stem_exploration"} and not objective:
         warnings.append("No explicit learning objective is recorded in the generated plan")
+
+    comic_issues = _comic_integrity_issues(plan) if plan.get("category") == "comic" else []
+    blockers.extend(comic_issues)
 
     assessment_issues = _assessment_integrity_issues(plan)
     blockers.extend(assessment_issues)
