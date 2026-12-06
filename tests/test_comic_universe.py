@@ -108,3 +108,29 @@ def test_each_comic_third_panel_advances_the_story_with_distinct_action(tmp_path
     assert all("One step at a time. Together." not in line for line in dialogue)
     assert all(len(panel["acting"].split()) >= 8 for panel in third_panels)
 
+
+
+@pytest.mark.parametrize("arc", ["garden_mystery", "market_adventure", "clean_neighbourhood"])
+def test_every_panel_has_scene_specific_acting_and_a_clear_three_step_beat(tmp_path, arc):
+    path = create_comic_plan(
+        tmp_path / f"panel-sequence-{arc}.json",
+        topic_lens=arc,
+        pages=8,
+    )
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    expected_roles = [
+        "scene_setup_or_discovery",
+        "evidence_or_decision",
+        "consequence_or_next_step",
+    ]
+    all_dialogue = []
+    for page in plan["pages"]:
+        panels = page["panels"]
+        assert [panel["narrative_role"] for panel in panels] == expected_roles
+        assert len({panel["dialogue"].strip() for panel in panels}) == 3
+        for panel in panels[:2]:
+            assert panel["character"] in {"Amani", "Nia", "Kito", "Zuri"}
+            assert panel["visual"] in panel["acting"]
+            assert len(panel["acting"].split()) >= 12
+        all_dialogue.extend(panel["dialogue"].strip() for panel in panels)
+    assert len(all_dialogue) == len(set(all_dialogue)), "A story should not recycle speech across panels"
