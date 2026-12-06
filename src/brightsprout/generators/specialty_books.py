@@ -21,9 +21,9 @@ AGE_BANDS = {
 
 
 def _varied(items: list[Any], variation_seed: int) -> list[Any]:
-    \"\"\"Return a deterministic permutation so each seed changes real page content.\"\"\"
+    """Return a deterministic permutation so each seed changes real page content."""
     if not isinstance(variation_seed, int) or isinstance(variation_seed, bool):
-        raise ValueError(\"variation_seed must be an integer\")
+        raise ValueError("variation_seed must be an integer")
     return random.Random(variation_seed).sample(items, k=len(items))
 
 
@@ -36,7 +36,8 @@ def _save(output: str | Path, plan: dict[str, Any]) -> Path:
     validate_book_plan(plan)
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "
+", encoding="utf-8")
     return target
 
 
@@ -61,7 +62,8 @@ def _base(title: str, category: str, age_band: str, pages: list[dict[str, Any]])
 
 def create_early_learning_plan(
     output: str | Path, title: str = "Little Learners: Letters and Numbers",
-    age_band: str = "3-5", pages: int = 8,\n    variation_seed: int = 0,
+    age_band: str = "3-5", pages: int = 8,
+    variation_seed: int = 0,
 ) -> Path:
     """Create age-banded early-learning pages using selection and matching, never free drawing."""
     if age_band not in {"3-5", "6-8"}:
@@ -125,7 +127,8 @@ REFERENCE_ENTRIES = [
 
 def create_reference_book_plan(
     output: str | Path, title: str = "Discover Our World",
-    age_band: str = "6-8", pages: int = 12,\n    variation_seed: int = 0,
+    age_band: str = "6-8", pages: int = 12,
+    variation_seed: int = 0,
 ) -> Path:
     """Create a topic-card reference book from a small, review-required fact bank."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 12:
@@ -165,7 +168,8 @@ STEM_ACTIVITIES = [
 
 def create_stem_plan(
     output: str | Path, title: str = "Curious Minds: Safe STEM Explorations",
-    age_band: str = "6-8", pages: int = 8,\n    variation_seed: int = 0,
+    age_band: str = "6-8", pages: int = 8,
+    variation_seed: int = 0,
 ) -> Path:
     """Create adult-supervised, low-risk STEM exploration plans with safety notes."""
     if age_band not in {"6-8", "9-10", "11-13"}:
@@ -213,7 +217,8 @@ COMIC_BEATS = [
 
 def create_comic_plan(
     output: str | Path, title: str = "Maya and Kito: The Garden Mystery",
-    age_band: str = "6-8", pages: int = 8,\n    variation_seed: int = 0,
+    age_band: str = "6-8", pages: int = 8,
+    variation_seed: int = 0,
 ) -> Path:
     """Create a panel-by-panel comic script; art remains an explicit placeholder."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
