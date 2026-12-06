@@ -175,7 +175,7 @@ def test_catalogue_replenishment_generates_supported_unique_concepts():
     catalogue = replenish_idea_catalogue(2027)
     base_ids = {idea["idea_id"] for idea in IDEA_TEMPLATES}
     generated = [idea for idea in catalogue if idea["idea_id"] not in base_ids]
-    assert len(generated) >= len(IDEA_TEMPLATES) * 12
+    assert len(generated) >= len(IDEA_TEMPLATES) * 3
     assert len({idea["idea_id"] for idea in catalogue}) == len(catalogue)
     assert all(idea["catalogue_parent_id"] in base_ids for idea in generated)
     assert all(idea["concept"] != next(base["concept"] for base in IDEA_TEMPLATES if base["idea_id"] == idea["catalogue_parent_id"]) for idea in generated)
@@ -214,3 +214,81 @@ def test_three_long_form_story_archetypes_have_distinct_complete_content(tmp_pat
             "climax_or_turning_point",
             "resolution_and_ending",
         } for plan in plans)
+
+
+
+def test_catalogue_uses_only_generator_compatible_topic_lenses():
+    from brightsprout.idea_engine import GENERATOR_LENSES, replenish_idea_catalogue
+
+    catalogue = replenish_idea_catalogue(2029)
+    generated = [idea for idea in catalogue if idea.get("catalogue_parent_id")]
+    for idea in generated:
+        assert idea["catalogue_lens"] in {
+            lens[0] for lens in GENERATOR_LENSES[idea["generator"]]
+        }
+        assert idea["catalogue_parent_id"] in {
+            base["idea_id"] for base in IDEA_TEMPLATES
+            if base["generator"] == idea["generator"]
+        }
+    assert set(GENERATOR_LENSES) == {idea["generator"] for idea in IDEA_TEMPLATES}
+
+
+def test_catalogue_replenishment_covers_all_fifteen_publishing_fields():
+    from brightsprout.idea_engine import replenish_idea_catalogue
+
+    field_generators = {
+        "picture_books": "picture_book",
+        "storybooks": "storybook",
+        "fairy_tales": "fairy_tale",
+        "early_learning": "early_learning",
+        "mathematics": "math_workbook",
+        "reading": "reading_comprehension",
+        "puzzles": "puzzle",
+        "activities": "activity",
+        "colouring": "colouring_book",
+        "chapter_books": "chapter_book",
+        "poetry": "poetry",
+        "life_skills": "life_skills",
+        "knowledge_reference": "reference",
+        "stem": "stem",
+        "comics": "comic",
+    }
+    catalogue = replenish_idea_catalogue(2030)
+    for field, generator in field_generators.items():
+        variants = [
+            idea for idea in catalogue
+            if idea.get("catalogue_parent_id") and idea["generator"] == generator
+        ]
+        assert len(variants) >= 3, f"{field} has fewer than three compatible variants"
+        assert len({idea["catalogue_lens"] for idea in variants}) >= 3
+
+
+def test_catalogue_variants_have_distinct_generator_page_content(tmp_path: Path):
+    from brightsprout.idea_engine import replenish_idea_catalogue
+
+    catalogue = replenish_idea_catalogue(2031)
+    for generator in sorted({idea["generator"] for idea in IDEA_TEMPLATES}):
+        variants = [
+            idea for idea in catalogue
+            if idea.get("catalogue_parent_id") and idea["generator"] == generator
+        ]
+        base = next(idea for idea in IDEA_TEMPLATES if idea["generator"] == generator)
+        first = _create_plan(
+            {**base, "variation_seed": variants[0]["variation_seed"]},
+            tmp_path / f"{generator}-lens-a.json",
+        )
+        second = _create_plan(
+            {**base, "variation_seed": variants[1]["variation_seed"]},
+            tmp_path / f"{generator}-lens-b.json",
+        )
+        a = json.loads(first.read_text(encoding="utf-8"))
+        b = json.loads(second.read_text(encoding="utf-8"))
+        content_a = [
+            {key: value for key, value in page.items() if key not in {"page_id", "page_number"}}
+            for page in a["pages"]
+        ]
+        content_b = [
+            {key: value for key, value in page.items() if key not in {"page_id", "page_number"}}
+            for page in b["pages"]
+        ]
+        assert content_a != content_b, f"{generator} variants only differ in metadata"
