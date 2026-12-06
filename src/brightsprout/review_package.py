@@ -19,6 +19,7 @@ from pypdf import PdfReader
 from brightsprout.book_types import BOOK_PROFILES, load_and_validate_book_plan
 from brightsprout.design_system import render_cover_pdf
 from brightsprout.layout_renderer import render_book_pdfs
+from brightsprout.editorial_quality import inspect_editorial_quality
 
 
 class ReviewPackageError(ValueError):
@@ -39,6 +40,17 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
     plan = load_and_validate_book_plan(source)
     destination = Path(output_dir).resolve()
     destination.mkdir(parents=True, exist_ok=True)
+    editorial_report = inspect_editorial_quality(plan)
+    editorial_report_path = destination / "editorial-quality-report.json"
+    editorial_report_path.write_text(
+        json.dumps(editorial_report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+    )
+    if not editorial_report["passed"]:
+        # Preserve a diagnostic package, but never let automated content defects
+        # disappear behind a successful PDF render.
+        editorial_blocked = True
+    else:
+        editorial_blocked = False
 
     source_copy = destination / "source-plan.json"
     asset_files: list[Path] = []
@@ -84,7 +96,7 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
     render_cover_pdf(source_copy, cover_path)
 
     files: list[dict[str, Any]] = []
-    for path in [source_copy, cover_path, *interior_pdfs, *asset_files]:
+    for path in [source_copy, cover_path, *interior_pdfs, *asset_files, editorial_report_path]:
         relative = path.relative_to(destination).as_posix()
         record: dict[str, Any] = {
             "path": relative,
@@ -162,11 +174,13 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
             "plan_structure": "passed",
             "answer_key_integrity": ("passed_by_plan_validator" if (plan.get("companion_edition") or {}).get("pages") else "declared_not_generated" if plan.get("companion_edition") else "not_applicable"),
             "illustration_quality": illustration_gate,
+            "automated_editorial_preflight": "blocked" if editorial_blocked else "passed_human_review_still_required",
             "editorial_review": "not_completed",
-            "educational_or_safety_review": "not_completed",
+            "educational_or_safety_review": "automated_preflight_blocked" if editorial_blocked else "not_completed_human_review_required",
             "printer_specific_preflight": "not_completed",
             "full_wrap_cover": "not_created_cover_is_front_design_proof_only",
         },
+        "editorial_report_path": "editorial-quality-report.json",
         "files": files,
     }
     manifest_path = destination / "package-manifest.json"
@@ -210,6 +224,15 @@ def validate_review_package(package_dir: str | Path) -> dict[str, Any]:
         checked += 1
     if checked == 0:
         raise ReviewPackageError("Review package contains no files")
+    editorial_path = manifest.get("editorial_report_path")
+    if not editorial_path:
+        raise ReviewPackageError("Review package is missing its editorial quality report")
+    editorial_file = (root / editorial_path).resolve()
+    if root not in editorial_file.parents or not editorial_file.is_file():
+        raise ReviewPackageError("Editorial quality report is missing or unsafe")
+    editorial = json.loads(editorial_file.read_text(encoding="utf-8"))
+    if editorial.get("passed") is not True and manifest.get("release_gates", {}).get("automated_editorial_preflight") != "blocked":
+        raise ReviewPackageError("Editorial blockers must remain visible as a blocked release gate")
     embedded = manifest.get("illustration_pages_with_embedded_images")
     attached = manifest.get("illustration_pages_with_assets")
     if embedded is None or embedded != attached:
