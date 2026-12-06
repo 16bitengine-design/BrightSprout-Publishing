@@ -16,6 +16,7 @@ from pypdf import PdfReader
 
 from brightsprout.book_types import load_and_validate_book_plan
 from brightsprout.full_wrap_cover import validate_printer_cover_spec
+from brightsprout.artwork_preflight import inspect_plan_artwork
 
 
 class CommercialReleaseError(ValueError):
@@ -53,6 +54,7 @@ def build_commercial_release_package(
     full_wrap_pdf: str | Path,
     printer_spec_path: str | Path,
     signoff_path: str | Path,
+    pdf_preflight_report_path: str | Path,
     output_dir: str | Path,
 ) -> Path:
     """Assemble a traceable release ZIP only after all independent gates pass."""
@@ -61,6 +63,7 @@ def build_commercial_release_package(
     cover_file = _safe_file(full_wrap_pdf, "Printer-profile full-wrap PDF")
     printer_file = _safe_file(printer_spec_path, "Printer specification")
     signoff_file = _safe_file(signoff_path, "Human approval record")
+    preflight_file = _safe_file(pdf_preflight_report_path, "Printer PDF preflight report")
     plan = load_and_validate_book_plan(plan_file)
     spec = json.loads(printer_file.read_text(encoding="utf-8"))
     dimensions = validate_printer_cover_spec(plan, spec)
@@ -76,6 +79,17 @@ def build_commercial_release_package(
             "Commercial release is blocked until these human approvals are explicitly true: "
             + ", ".join(missing)
         )
+    preflight = json.loads(preflight_file.read_text(encoding="utf-8"))
+    if not isinstance(preflight, dict) or preflight.get("preflight_passed") is not True:
+        raise CommercialReleaseError("Printer PDF preflight report must explicitly record preflight_passed: true")
+    if not all(str(preflight.get(key, "")).strip() for key in ("tool", "profile", "reviewer", "checked_at")):
+        raise CommercialReleaseError("PDF preflight report must identify its tool, profile, reviewer and check date")
+    checked_files = preflight.get("checked_files", {})
+    if checked_files.get(interior_file.name) != _digest(interior_file) or checked_files.get(cover_file.name) != _digest(cover_file):
+        raise CommercialReleaseError("PDF preflight report checksums do not match the supplied final PDFs")
+    artwork_report = inspect_plan_artwork(plan, plan_file.parent)
+    if not artwork_report["passed"]:
+        raise CommercialReleaseError("Technical artwork preflight failed: " + "; ".join(artwork_report["blockers"][:5]))
 
     interior_reader = PdfReader(str(interior_file))
     if len(interior_reader.pages) != len(plan["pages"]):
@@ -88,6 +102,9 @@ def build_commercial_release_package(
         box = page.mediabox
         if abs(float(box.width) - trim_width) > 1 or abs(float(box.height) - trim_height) > 1:
             raise CommercialReleaseError(f"Interior page {number} does not match printer trim dimensions")
+        profile = __import__("brightsprout.book_types", fromlist=["BOOK_PROFILES"]).BOOK_PROFILES[plan["category"]]
+        if profile["illustration"] in {"essential", "recommended"} and not page.images:
+            raise CommercialReleaseError(f"Required illustration is not embedded in interior page {number}")
     cover_reader = PdfReader(str(cover_file))
     if len(cover_reader.pages) != 1:
         raise CommercialReleaseError("Full-wrap cover PDF must contain exactly one page")
@@ -96,6 +113,8 @@ def build_commercial_release_package(
     expected_height = dimensions["wrap_height_mm"] * 72 / 25.4
     if abs(float(cover_box.width) - expected_width) > 1 or abs(float(cover_box.height) - expected_height) > 1:
         raise CommercialReleaseError("Full-wrap PDF dimensions do not match the supplied printer profile")
+    if not cover_reader.pages[0].images:
+        raise CommercialReleaseError("Final full-wrap cover PDF must embed the approved cover artwork")
     if "NOT PRINT READY" in (cover_reader.pages[0].extract_text() or "").upper():
         raise CommercialReleaseError("Cover still contains a proof-only warning; obtain printer-approved final artwork")
 
@@ -108,6 +127,7 @@ def build_commercial_release_package(
         ("full_wrap_cover_pdf", cover_file),
         ("printer_specification", printer_file),
         ("human_signoffs", signoff_file),
+        ("printer_pdf_preflight_report", preflight_file),
     ):
         target = destination / path.name
         if path != target:
@@ -133,6 +153,14 @@ def build_commercial_release_package(
         "spine_width_mm": dimensions["spine_width_mm"],
         "interior_pages": len(plan["pages"]),
         "human_approvals": decisions,
+        "pdf_preflight": {
+            "tool": preflight["tool"],
+            "profile": preflight["profile"],
+            "reviewer": preflight["reviewer"],
+            "checked_at": preflight["checked_at"],
+            "passed": True,
+        },
+        "technical_artwork_preflight": artwork_report,
         "approved_by": approvals["reviewer"],
         "approval_date": approvals["approval_date"],
         "files": files,
