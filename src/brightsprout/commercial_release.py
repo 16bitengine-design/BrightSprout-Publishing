@@ -14,7 +14,7 @@ from typing import Any
 
 from pypdf import PdfReader
 
-from brightsprout.book_types import load_and_validate_book_plan
+from brightsprout.book_types import BOOK_PROFILES, load_and_validate_book_plan
 from brightsprout.full_wrap_cover import validate_printer_cover_spec
 from brightsprout.artwork_preflight import inspect_plan_artwork
 
@@ -102,7 +102,7 @@ def build_commercial_release_package(
         box = page.mediabox
         if abs(float(box.width) - trim_width) > 1 or abs(float(box.height) - trim_height) > 1:
             raise CommercialReleaseError(f"Interior page {number} does not match printer trim dimensions")
-        profile = __import__("brightsprout.book_types", fromlist=["BOOK_PROFILES"]).BOOK_PROFILES[plan["category"]]
+        profile = BOOK_PROFILES[plan["category"]]
         if profile["illustration"] in {"essential", "recommended"} and not page.images:
             raise CommercialReleaseError(f"Required illustration is not embedded in interior page {number}")
     cover_reader = PdfReader(str(cover_file))
