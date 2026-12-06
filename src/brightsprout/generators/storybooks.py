@@ -132,7 +132,11 @@ def create_storybook_plan(
         "characters": characters or [
             {"name": hero.strip(), "species": "child_a", "role": "lead child character"},
             {"name": friend.strip(), "species": "child_b", "role": "supporting child character"},
-            {"name": "little bird", "species": "bird", "role": "story character"},
+            {
+                "name": ["little bird", "little turtle", "little rabbit"][variation_seed % 3],
+                "species": ["bird", "turtle", "rabbit"][variation_seed % 3],
+                "role": "story character",
+            },
         ],
         "pages": pages,
         "companion_edition": None,
