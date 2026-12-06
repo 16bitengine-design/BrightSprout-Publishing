@@ -116,10 +116,15 @@ def _assessment_integrity_issues(plan: dict[str, Any]) -> list[str]:
             for puzzle in page.get("puzzles", []):
                 identifier = str(puzzle.get("puzzle_id", ""))
                 answer = answers.get(identifier)
-                expected = _expected_puzzle_answer(puzzle)
                 if answer is None or not str(answer.get("explanation", "")).strip():
                     issues.append(f"Puzzle page {page_number}: missing answer or explanation for {identifier}")
-                elif expected is None:
+                    continue
+                if puzzle.get("type") == "odd_one_out":
+                    if answer.get("answer") not in puzzle.get("options", []):
+                        issues.append(f"Puzzle page {page_number}: odd-one-out answer is not one of the options for {identifier}")
+                    continue
+                expected = _expected_puzzle_answer(puzzle)
+                if expected is None:
                     issues.append(f"Puzzle page {page_number}: cannot automatically verify {identifier} ({puzzle.get('type')})")
                 elif str(answer.get("answer")) != str(expected):
                     issues.append(f"Puzzle page {page_number}: incorrect answer for {identifier}")
@@ -179,6 +184,11 @@ def inspect_editorial_quality(plan: dict[str, Any]) -> dict[str, Any]:
 
     assessment_issues = _assessment_integrity_issues(plan)
     blockers.extend(assessment_issues)
+    if plan.get("category") == "puzzle" and any(
+        puzzle.get("type") == "odd_one_out"
+        for page in pages for puzzle in page.get("puzzles", [])
+    ):
+        warnings.append("Odd-one-out classifications require human semantic review; automated checks only confirm answer-option matching")
 
     return {
         "schema_version": 1,
