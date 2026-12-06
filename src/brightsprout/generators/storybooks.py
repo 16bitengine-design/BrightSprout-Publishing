@@ -22,8 +22,8 @@ AGE_LABELS = {
 def _slug(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "untitled-story"
 
-def _sentences(hero: str, friend: str, setting: str) -> list[tuple[str, str, str]]:
-    return [
+def _sentences(hero: str, friend: str, setting: str, variation_seed: int = 0) -> list[tuple[str, str, str]]:
+    beats = [
         ("opening", f"At sunrise in {setting}, {hero} noticed something unusual near the path.", f"Establish {setting} at sunrise; {hero} notices a mysterious clue."),
         ("opening", f"The clue was a tiny blue feather, resting beside a trail of shining drops.", "Close view of a blue feather and shining drops on the ground."),
         ("character", f"{hero} invited {friend} to help discover where the feather had come from.", f"{hero} asks {friend} for help; show warm expressions."),
@@ -43,6 +43,22 @@ def _sentences(hero: str, friend: str, setting: str) -> list[tuple[str, str, str
         ("ending", f"{hero} and {friend} returned home, proud that they had listened and worked together.", "The two friends walk home together in warm evening light."),
         ("ending", "From that day on, they remembered that careful thinking and kindness make a strong team.", "A peaceful closing scene with friends beneath the evening sky."),
     ]
+    # Keep the complete plot arc intact while varying its central mystery.
+    motifs = [
+        ("feather", "bird", "shining drops", "reeds"),
+        ("shell", "turtle", "tiny footprints", "broad leaves"),
+        ("red ribbon", "rabbit", "small pawprints", "flower beds"),
+    ]
+    motif = motifs[variation_seed % len(motifs)]
+    replacements = {"feather": motif[0], "bird": motif[1],
+                     "shining drops": motif[2], "reeds": motif[3]}
+    varied = []
+    for beat, story_text, scene in beats:
+        for old, new in replacements.items():
+            story_text = story_text.replace(old, new)
+            scene = scene.replace(old, new)
+        varied.append((beat, story_text, scene))
+    return varied
 
 def _toddler_sentences(hero: str, friend: str, setting: str) -> list[tuple[str, str, str]]:
     """Very short shared-reading phrases and single-focus scenes for ages 0-2."""
@@ -71,6 +87,7 @@ def create_storybook_plan(
     age_band: str = "6-8",
     page_count: int = 18,
     characters: list[dict[str, Any]] | None = None,
+    variation_seed: int = 0,
 ) -> Path:
     """Create a general-purpose storybook plan with age metadata and a complete arc."""
     for field, value in (("title", title), ("hero", hero), ("friend", friend), ("setting", setting)):
@@ -88,7 +105,9 @@ def create_storybook_plan(
             raise ValueError("age 0-2 picture books support 8 to 12 short pages")
         beats = _toddler_sentences(hero.strip(), friend.strip(), setting.strip())
     else:
-        beats = _sentences(hero.strip(), friend.strip(), setting.strip())
+        if not isinstance(variation_seed, int) or isinstance(variation_seed, bool):
+            raise ValueError("variation_seed must be an integer")
+        beats = _sentences(hero.strip(), friend.strip(), setting.strip(), variation_seed)
     pages: list[dict[str, Any]] = []
     for index in range(page_count):
         beat, story_text, scene = beats[index % len(beats)]
