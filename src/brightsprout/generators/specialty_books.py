@@ -363,7 +363,10 @@ def create_comic_plan(
             raise ValueError(f"Unsupported comic story lens: {topic_lens}")
         scenes = BRIGHTPATH_STORY_ARCS[topic_lens]
     else:
-        scenes = _varied(COMIC_BEATS, variation_seed)
+        # Default comics use the original, continuity-locked Brightpath cast.
+        available_arcs = tuple(BRIGHTPATH_STORY_ARCS)
+        topic_lens = available_arcs[variation_seed % len(available_arcs)]
+        scenes = BRIGHTPATH_STORY_ARCS[topic_lens]
     if pages > len(scenes):
         raise ValueError(f"comic scripts currently support at most {len(scenes)} distinct scenes")
     from brightsprout.character_bible import build_character_bible
@@ -371,20 +374,12 @@ def create_comic_plan(
     character_bible = build_character_bible(BRIGHTPATH_HEROES)
     pages_data = []
     for index, scene in enumerate(scenes[:pages]):
-        if topic_lens is None:
-            heading, character, dialogue, visual = scene
-            panels = [
-                {"panel_number": 1, "visual": visual, "character": character, "dialogue": dialogue},
-                {"panel_number": 2, "visual": "Show the other friend reacting with a distinct expression and purposeful action.", "character": "Maya and Kito", "dialogue": "Let's work together."},
-            ]
-            takeaway = "teamwork and careful problem-solving"
-        else:
-            heading, first_name, first_line, first_visual, second_name, second_line, second_visual, takeaway = scene
-            panels = [
-                {"panel_number": 1, "visual": first_visual, "character": first_name, "dialogue": first_line, "acting": "purposeful movement and readable facial expression"},
-                {"panel_number": 2, "visual": second_visual, "character": second_name, "dialogue": second_line, "acting": "distinct pose and responsive expression"},
-                {"panel_number": 3, "visual": "Show the team taking the next safe, practical step; maintain the setting and locked character designs.", "character": "Brightpath Crew", "dialogue": "One step at a time. Together.", "acting": "active teamwork, never a static group pose"},
-            ]
+        heading, first_name, first_line, first_visual, second_name, second_line, second_visual, takeaway = scene
+        panels = [
+            {"panel_number": 1, "visual": first_visual, "character": first_name, "dialogue": first_line, "acting": "purposeful movement and readable facial expression"},
+            {"panel_number": 2, "visual": second_visual, "character": second_name, "dialogue": second_line, "acting": "distinct pose and responsive expression"},
+            {"panel_number": 3, "visual": "Show the team taking the next safe, practical step; maintain the setting and locked character designs.", "character": "Brightpath Crew", "dialogue": "One step at a time. Together.", "acting": "active teamwork, never a static group pose"},
+        ]
         pages_data.append({
             "page_id": f"page-{index + 1:03d}",
             "heading": heading,
@@ -402,7 +397,7 @@ def create_comic_plan(
     }
     plan["characters"] = character_bible
     plan["hero_profiles"] = BRIGHTPATH_HEROES
-    plan["story_arc"] = topic_lens or "unassigned_original_adventure"
+    plan["story_arc"] = topic_lens
     plan["visual_requirements"] = [
         "preserve each hero's locked face, proportions, costume, badge, palette and signature tools across every panel",
         "show purposeful movement, expressive acting and varied camera angles",
