@@ -119,3 +119,12 @@ def test_colouring_variation_seed_changes_real_scene_content(tmp_path: Path):
     scenes_a = [page["scene_description"] for page in a["pages"]]
     scenes_b = [page["scene_description"] for page in b["pages"]]
     assert scenes_a != scenes_b
+
+
+def test_idea_discovery_assigns_reproducible_variation_seeds(tmp_path: Path):
+    first_path = discover_book_ideas(8, 451, tmp_path / "ledger-a.json", tmp_path / "ideas-a.json")
+    second_path = discover_book_ideas(8, 451, tmp_path / "ledger-b.json", tmp_path / "ideas-b.json")
+    first = json.loads(first_path.read_text(encoding="utf-8"))["ideas"]
+    second = json.loads(second_path.read_text(encoding="utf-8"))["ideas"]
+    assert [item["variation_seed"] for item in first] == [item["variation_seed"] for item in second]
+    assert all(isinstance(item["variation_seed"], int) for item in first)
