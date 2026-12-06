@@ -345,3 +345,32 @@ def test_reference_catalogue_lenses_select_distinct_subject_matter(tmp_path: Pat
         assert required_topics <= actual[lens]
     assert actual["east_african_wildlife"].isdisjoint(actual["everyday_science"])
     assert actual["everyday_science"].isdisjoint(actual["farming_reference"])
+
+
+
+def test_stem_catalogue_lenses_select_distinct_safe_activity_content(tmp_path: Path):
+    from brightsprout.idea_engine import replenish_idea_catalogue
+
+    catalogue = replenish_idea_catalogue(2041)
+    variants = {
+        idea["catalogue_lens"]: idea
+        for idea in catalogue
+        if idea.get("catalogue_parent_id") and idea["generator"] == "stem"
+    }
+    expected = {
+        "safe_observations": {"Leaf comparison", "Cloud watching", "Bird observation"},
+        "simple_machines": {"Lever model", "Wheel and axle", "Pulley observation"},
+        "water_engineering": {"Rainwater route", "Drip irrigation model", "Catchment model"},
+    }
+    actual = {}
+    for lens, idea in variants.items():
+        path = _create_plan(idea, tmp_path / f"stem-{lens}.json")
+        plan = json.loads(path.read_text(encoding="utf-8"))
+        actual[lens] = {page["heading"] for page in plan["pages"]}
+        assert len(actual[lens]) == 8
+        assert all(page.get("safety") for page in plan["pages"])
+        assert plan["safety_policy"]["adult_supervision_required"] is True
+    for lens, required_topics in expected.items():
+        assert required_topics <= actual[lens]
+    assert actual["safe_observations"].isdisjoint(actual["simple_machines"])
+    assert actual["simple_machines"].isdisjoint(actual["water_engineering"])
