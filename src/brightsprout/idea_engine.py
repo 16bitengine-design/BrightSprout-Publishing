@@ -262,19 +262,19 @@ def _create_plan(idea: dict[str, Any], path: Path) -> Path:
     if generator == "math_workbook":
         return create_math_workbook_plan(path, title, age_band, pages, idea.get("operations"), idea.get("variation_seed", 0))
     if generator == "reading_comprehension":
-        return create_reading_comprehension_plan(path, title, age_band, pages)
+        return create_reading_comprehension_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "puzzle":
         return create_puzzle_book_plan(path, title, age_band, pages, idea.get("puzzle_types"), idea.get("variation_seed", 0))
     if generator == "activity":
-        return create_activity_book_plan(path, title, age_band, pages)
+        return create_activity_book_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "beginner_reader":
         return create_beginner_reader_plan(path, title, age_band, pages)
     if generator == "chapter_book":
         return create_chapter_book_plan(path, title, age_band, pages)
     if generator == "poetry":
-        return create_poetry_book_plan(path, title, age_band, pages)
+        return create_poetry_book_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "life_skills":
-        return create_life_skills_plan(path, title, age_band, pages)
+        return create_life_skills_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "reference":
         return create_reference_book_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "stem":
