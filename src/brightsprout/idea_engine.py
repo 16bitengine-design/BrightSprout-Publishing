@@ -261,7 +261,7 @@ def _create_plan(idea: dict[str, Any], path: Path) -> Path:
     if generator == "fairy_tale":
         return create_fairy_tale_plan(
             path, title, idea.get("hero", "turtle"), idea.get("setting", "African woodland"),
-            age_band, pages,
+            age_band, pages, idea.get("variation_seed", 0),
         )
     if generator == "early_learning":
         return create_early_learning_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
@@ -276,7 +276,7 @@ def _create_plan(idea: dict[str, Any], path: Path) -> Path:
     if generator == "beginner_reader":
         return create_beginner_reader_plan(path, title, age_band, pages)
     if generator == "chapter_book":
-        return create_chapter_book_plan(path, title, age_band, pages)
+        return create_chapter_book_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "poetry":
         return create_poetry_book_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "life_skills":
