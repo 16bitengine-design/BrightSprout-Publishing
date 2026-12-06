@@ -1,0 +1,12 @@
+{
+  "tool": "",
+  "profile": "",
+  "preflight_passed": false,
+  "reviewer": "",
+  "checked_at": "",
+  "checked_files": {
+    "final-interior.pdf": "",
+    "final-full-wrap-cover.pdf": ""
+  },
+  "notes": "Populate from the selected printer's required preflight software/profile. Replace filenames with the exact supplied PDF filenames and SHA-256 checksums. Do not manually claim a pass."
+}
