@@ -19,10 +19,14 @@ _UNSAFE = (
 
 def _page_text(page: dict[str, Any]) -> str:
     values = []
-    for key in ("text", "story_text", "page_text", "content", "instruction", "question", "poem"):
+    for key in ("heading", "text", "story_text", "page_text", "content", "instruction",
+                "question", "scenario", "prompt", "task", "challenge", "poem",
+                "options", "choices", "activity", "answers"):
         value = page.get(key)
         if isinstance(value, str):
             values.append(value)
+        elif isinstance(value, list):
+            values.extend(str(item) for item in value)
     return " ".join(values).strip()
 
 
