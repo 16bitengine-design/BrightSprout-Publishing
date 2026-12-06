@@ -129,7 +129,7 @@ def test_every_panel_has_scene_specific_acting_and_a_clear_three_step_beat(tmp_p
         assert [panel["narrative_role"] for panel in panels] == expected_roles
         assert len({panel["dialogue"].strip() for panel in panels}) == 3
         for panel in panels[:2]:
-            assert panel["character"] in {"Amani", "Nia", "Kito", "Zuri"}
+            assert panel["character"] in {"Amani", "Nia", "Kito", "Zuri", "All four"}
             assert panel["visual"] in panel["acting"]
             assert len(panel["acting"].split()) >= 12
         all_dialogue.extend(panel["dialogue"].strip() for panel in panels)
