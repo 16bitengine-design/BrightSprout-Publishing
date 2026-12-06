@@ -401,19 +401,60 @@ READING_PASSAGES = [
 ]
 
 
+READING_TOPIC_BANKS = {
+    "wildlife_reading": [
+        ("The Elephant Family", "An elephant herd moves together through a woodland. The older elephants help guide the younger ones towards food and water. The herd pauses in a shady place during the hottest part of the day. The young elephants stay close to the adults.", [("What guides the younger elephants?", "The older elephants."), ("Where does the herd pause?", "In a shady place."), ("Why do the young elephants stay close?", "The adults help guide and protect them.")]),
+        ("A Weaver Bird's Nest", "A weaver bird carries strips of grass to a branch. It weaves the strips together to make a hanging nest. The entrance is shaped carefully. A child watches from far away and leaves the bird undisturbed.", [("What does the bird carry?", "Strips of grass."), ("Where does it build the nest?", "On a branch."), ("Why does the child watch from far away?", "To leave the bird undisturbed.")]),
+        ("The Frog's Life", "A frog lays eggs in water. The eggs hatch into tadpoles, which have tails and live in water. As they grow, they develop legs and change into young frogs. The life cycle shows how an animal can change as it grows.", [("Where are the eggs laid?", "In water."), ("What do tadpoles have?", "Tails."), ("What happens as tadpoles grow?", "They develop legs and change into young frogs.")]),
+        ("Watching Giraffes", "At a wildlife reserve, a guide asks visitors to remain inside the viewing area. A giraffe reaches leaves high in a tree. The group watches quietly and uses binoculars. No one tries to feed or touch the animal.", [("Where are the visitors?", "At a wildlife reserve."), ("What does the giraffe reach for?", "Leaves high in a tree."), ("Why do visitors stay in the viewing area?", "To watch safely without disturbing the giraffe.")]),
+        ("The Busy Termites", "Termites live in colonies and build mounds in some habitats. They feed on plant material. As they break down dead plants, they help return materials to the soil. Other animals may use old termite mounds for shelter.", [("Where do termites live?", "In colonies."), ("What do they feed on?", "Plant material."), ("How can termites help the habitat?", "They break down dead plants and return materials to the soil.")]),
+        ("A Bird at the Water's Edge", "A heron stands still beside shallow water. It watches carefully before catching a small fish. When people walk too close, the bird flies to a quieter part of the wetland. The visitors move back and continue watching from a distance.", [("Where does the heron stand?", "Beside shallow water."), ("What does it catch?", "A small fish."), ("Why do visitors move back?", "To give the bird space and avoid disturbing it.")]),
+        ("Bees and Flowers", "A bee visits a flower to collect nectar. Pollen sticks to its body and may be carried to another flower. This movement of pollen is called pollination. Many plants depend on pollination to make seeds or fruit.", [("What does the bee collect?", "Nectar."), ("What sticks to the bee's body?", "Pollen."), ("What is the movement of pollen called?", "Pollination.")]),
+        ("Protecting a Habitat", "A wetland provides food and shelter for many living things. People in a nearby community agree not to dump rubbish into the water. They explain that clean habitats help birds, fish, plants and people. The community plans regular safe clean-ups with adult leaders.", [("What does a wetland provide?", "Food and shelter."), ("What do people agree not to do?", "Dump rubbish into the water."), ("Who leads the clean-ups?", "Adults in the community.")]),
+    ],
+    "community_reading": [
+        ("A Helpful Market", "At the market, Asha helps her grandmother compare the prices of tomatoes. They check that the vegetables are fresh and buy only what they need. Asha carries the light basket while her grandmother pays the seller. They thank the seller before leaving.", [("Who visits the market with Asha?", "Her grandmother."), ("What do they compare?", "The prices of tomatoes."), ("Why do they buy only what they need?", "To plan their shopping carefully.")]),
+        ("The New Pupil", "A new pupil joins Daniel's class. During break, Daniel notices that the pupil is standing alone. He introduces himself and asks whether the pupil would like to join a ball game. The new pupil smiles and joins the group.", [("Who joins the class?", "A new pupil."), ("What does Daniel invite the pupil to do?", "Join a ball game."), ("How does the new pupil respond?", "The pupil smiles and joins the group.")]),
+        ("A Shared Garden", "Families in one neighbourhood care for a shared garden. Each family takes turns watering the vegetables and removing weeds. The children place fallen leaves in a compost container with adult help. Everyone shares the harvest fairly.", [("Who cares for the garden?", "Families in the neighbourhood."), ("What do children put in the compost container?", "Fallen leaves."), ("How is the harvest shared?", "Fairly among everyone.")]),
+        ("The Library Helpers", "Two pupils help arrange returned books in the school library. They read the labels and place each book on the correct shelf. When they find a torn page, they show the librarian instead of trying to repair it themselves.", [("Where do the pupils help?", "In the school library."), ("How do they know where books belong?", "They read the labels."), ("What do they do when they find a torn page?", "They show the librarian.")]),
+        ("Planning a Sports Day", "The class plans a sports day. One group checks the equipment, another prepares drinking water, and a third welcomes visitors. When rain begins, the teacher helps everyone move to a safe indoor activity.", [("What event is the class planning?", "A sports day."), ("Who prepares drinking water?", "One of the groups."), ("Who helps the class change plans when it rains?", "The teacher.")]),
+        ("A Thank-you Note", "Mariam's neighbour helps carry a heavy box to the community hall. Mariam writes a short thank-you note with her family. The neighbour feels appreciated and offers to help at the next community event.", [("Who helps carry the box?", "Mariam's neighbour."), ("Where is the box taken?", "To the community hall."), ("How does Mariam show gratitude?", "She writes a thank-you note.")]),
+        ("Keeping the Path Clear", "After a community meeting, residents notice that a footpath is blocked by fallen branches. They do not try to move the heavy branches alone. They inform the local adults, who arrange safe help to clear the path.", [("What blocks the footpath?", "Fallen branches."), ("Do residents move the heavy branches alone?", "No."), ("What do they do instead?", "They inform local adults who arrange safe help.")]),
+        ("A Fair Team", "Four friends are preparing a class display. They agree on the jobs before they begin. One gathers books, another sorts pictures, and the others arrange the display. They check the work together and make sure everyone has contributed.", [("How many friends are preparing the display?", "Four."), ("What do they agree on first?", "The jobs."), ("How do they make sure the work is fair?", "Everyone has a task and they check the work together.")]),
+    ],
+    "science_reading": [
+        ("Why Shadows Change", "A tree blocks some of the sunlight and makes a shadow on the ground. In the morning, the shadow may point in a different direction from the afternoon. The Sun appears to move across the sky because Earth rotates. We should never look directly at the Sun.", [("What makes the tree's shadow?", "The tree blocks some sunlight."), ("Why can the shadow point in a different direction later?", "The Sun appears in a different position as Earth rotates."), ("What safety rule is given?", "Never look directly at the Sun.")]),
+        ("A Paper Bridge", "A class places a flat strip of paper between two stable supports. The paper bends when large counters are added. The teacher folds another strip into a stronger shape. The class compares the two bridges using the same number of counters.", [("What supports the paper bridge?", "Two stable supports."), ("What happens to the flat paper?", "It bends when counters are added."), ("Why does the class use the same number of counters?", "To make a fair comparison.")]),
+        ("Water in Three States", "Water can be a solid, a liquid or a gas. Ice is solid water. Water in a cup is liquid. Water vapour is water in gas form and is usually invisible. Heating and cooling can change water from one state to another.", [("What state is ice?", "Solid."), ("What state is water in a cup?", "Liquid."), ("What can change water from one state to another?", "Heating and cooling.")]),
+        ("Testing Absorbency", "A learner places equal drops of clean water on a piece of cloth and a piece of plastic. The cloth absorbs the water, while the drops remain on the plastic surface. The learner records the result and repeats the test to check it.", [("What two materials are tested?", "Cloth and plastic."), ("Which material absorbs the water?", "The cloth."), ("Why is the test repeated?", "To check the result.")]),
+        ("The Moving Magnet", "A magnet attracts some objects made from iron or steel. It does not attract every material. The class tests large safe objects and records which ones move towards the magnet. They keep magnets away from mouths and electronic devices.", [("What materials can a magnet attract?", "Some objects made from iron or steel."), ("Does it attract every material?", "No."), ("Name one safety rule.", "Keep magnets away from mouths and electronic devices.")]),
+        ("Growing a Bean", "A bean seed placed on damp cotton begins to change after several days. A small root appears first, followed by a shoot. The learner keeps the cotton damp but not flooded and observes the seed each day with an adult.", [("Where is the bean seed placed?", "On damp cotton."), ("What appears first?", "A small root."), ("How should the cotton be kept?", "Damp but not flooded.")]),
+        ("Sound Vibrations", "When a ruler is gently plucked at the edge of a stable table, it vibrates and makes a sound. A shorter loose section may make a different pitch from a longer section. The learner listens carefully and keeps the ruler pointed away from others.", [("What happens when the ruler is plucked?", "It vibrates and makes a sound."), ("What may change the pitch?", "The length of the loose section."), ("How should the ruler be held?", "Pointed away from others.")]),
+        ("Filtering Demonstration", "An adult pours muddy demonstration water through layers of clean gravel and sand. The water looks clearer after passing through the layers. The class learns that this does not make the water safe to drink because harmful germs may remain.", [("Who pours the water?", "An adult."), ("What materials are in the filter?", "Clean gravel and sand."), ("Is the filtered water safe to drink?", "No; harmful germs may remain.")]),
+    ],
+}
+
+
 def create_reading_comprehension_plan(
     output: str | Path, title: str = "Read, Think and Understand",
     age_band: str = "6-8", pages: int = 8,
     variation_seed: int = 0,
+    topic_lens: str | None = None,
 ) -> Path:
-    """Create original reading passages with questions and a matched answer guide."""
+    """Create topic-focused original reading passages with a matched answer guide."""
     if age_band not in {"6-8", "9-10"}:
         raise ValueError("reading-comprehension drafts currently support age bands 6-8 and 9-10")
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("reading-comprehension books require at least 8 pages")
-    if pages > len(READING_PASSAGES):
-        raise ValueError(f"reading-comprehension draft currently supports at most {len(READING_PASSAGES)} distinct passages")
-    passages = _varied(READING_PASSAGES, variation_seed)
+    if topic_lens is not None:
+        if topic_lens not in READING_TOPIC_BANKS:
+            raise ValueError(f"Unsupported reading topic lens: {topic_lens}")
+        source_passages = READING_TOPIC_BANKS[topic_lens]
+    else:
+        source_passages = READING_PASSAGES
+    if pages > len(source_passages):
+        raise ValueError(f"reading-comprehension draft currently supports at most {len(source_passages)} distinct passages for this lens")
+    passages = _varied(source_passages, variation_seed)
     pages_data, answer_pages = [], []
     for index in range(pages):
         heading, passage, questions = passages[index]
