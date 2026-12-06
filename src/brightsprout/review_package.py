@@ -20,6 +20,7 @@ from brightsprout.book_types import BOOK_PROFILES, load_and_validate_book_plan
 from brightsprout.design_system import render_cover_pdf
 from brightsprout.layout_renderer import render_book_pdfs
 from brightsprout.editorial_quality import inspect_editorial_quality
+from brightsprout.artwork_preflight import inspect_plan_artwork
 
 
 class ReviewPackageError(ValueError):
@@ -96,7 +97,7 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
     render_cover_pdf(source_copy, cover_path)
 
     files: list[dict[str, Any]] = []
-    for path in [source_copy, cover_path, *interior_pdfs, *asset_files, editorial_report_path]:
+    for path in [source_copy, cover_path, *interior_pdfs, *asset_files, editorial_report_path, artwork_report_path]:
         relative = path.relative_to(destination).as_posix()
         record: dict[str, Any] = {
             "path": relative,
@@ -175,12 +176,14 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
             "answer_key_integrity": ("passed_by_plan_validator" if (plan.get("companion_edition") or {}).get("pages") else "declared_not_generated" if plan.get("companion_edition") else "not_applicable"),
             "illustration_quality": illustration_gate,
             "automated_editorial_preflight": "blocked" if editorial_blocked else "passed_human_review_still_required",
+            "technical_artwork_preflight": "blocked" if not artwork_report["passed"] else "passed_visual_review_still_required",
             "editorial_review": "not_completed",
             "educational_or_safety_review": "automated_preflight_blocked" if editorial_blocked else "not_completed_human_review_required",
             "printer_specific_preflight": "not_completed",
             "full_wrap_cover": "not_created_cover_is_front_design_proof_only",
         },
         "editorial_report_path": "editorial-quality-report.json",
+        "artwork_report_path": "artwork-preflight-report.json",
         "files": files,
     }
     manifest_path = destination / "package-manifest.json"
@@ -233,6 +236,15 @@ def validate_review_package(package_dir: str | Path) -> dict[str, Any]:
     editorial = json.loads(editorial_file.read_text(encoding="utf-8"))
     if editorial.get("passed") is not True and manifest.get("release_gates", {}).get("automated_editorial_preflight") != "blocked":
         raise ReviewPackageError("Editorial blockers must remain visible as a blocked release gate")
+    artwork_report_path = manifest.get("artwork_report_path")
+    if not artwork_report_path:
+        raise ReviewPackageError("Review package is missing its technical artwork preflight report")
+    artwork_report_file = (root / artwork_report_path).resolve()
+    if root not in artwork_report_file.parents or not artwork_report_file.is_file():
+        raise ReviewPackageError("Technical artwork preflight report is missing or unsafe")
+    artwork_report = json.loads(artwork_report_file.read_text(encoding="utf-8"))
+    if artwork_report.get("passed") is not True and manifest.get("release_gates", {}).get("technical_artwork_preflight") != "blocked":
+        raise ReviewPackageError("Technical artwork blockers must remain visible as a blocked release gate")
     embedded = manifest.get("illustration_pages_with_embedded_images")
     attached = manifest.get("illustration_pages_with_assets")
     if embedded is None or embedded != attached:
