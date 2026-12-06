@@ -7,6 +7,7 @@ to create freehand drawings.
 from __future__ import annotations
 
 import json
+import random
 import re
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,13 @@ AGE_BANDS = {
     "9-10": (9, 10),
     "11-13": (11, 13),
 }
+
+
+def _varied(items: list[Any], variation_seed: int) -> list[Any]:
+    \"\"\"Return a deterministic permutation so each seed changes real page content.\"\"\"
+    if not isinstance(variation_seed, int) or isinstance(variation_seed, bool):
+        raise ValueError(\"variation_seed must be an integer\")
+    return random.Random(variation_seed).sample(items, k=len(items))
 
 
 def _slug(value: str) -> str:
@@ -53,7 +61,7 @@ def _base(title: str, category: str, age_band: str, pages: list[dict[str, Any]])
 
 def create_early_learning_plan(
     output: str | Path, title: str = "Little Learners: Letters and Numbers",
-    age_band: str = "3-5", pages: int = 8,
+    age_band: str = "3-5", pages: int = 8,\n    variation_seed: int = 0,
 ) -> Path:
     """Create age-banded early-learning pages using selection and matching, never free drawing."""
     if age_band not in {"3-5", "6-8"}:
@@ -70,6 +78,7 @@ def create_early_learning_plan(
         ("Patterns", "What comes next: red, blue, red, blue, ...?", ["red", "green", "yellow"], "red"),
         ("Everyday words", "Which word names something used when it rains?", ["umbrella", "pillow", "plate"], "umbrella"),
     ]
+    activities = _varied(activities, variation_seed)
     if pages > len(activities):
         raise ValueError(f"early-learning draft currently supports at most {len(activities)} distinct activities")
     pages_data = []
@@ -116,16 +125,17 @@ REFERENCE_ENTRIES = [
 
 def create_reference_book_plan(
     output: str | Path, title: str = "Discover Our World",
-    age_band: str = "6-8", pages: int = 12,
+    age_band: str = "6-8", pages: int = 12,\n    variation_seed: int = 0,
 ) -> Path:
     """Create a topic-card reference book from a small, review-required fact bank."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 12:
         raise ValueError("knowledge/reference books require at least 12 pages")
     if pages > len(REFERENCE_ENTRIES):
         raise ValueError(f"reference draft currently supports at most {len(REFERENCE_ENTRIES)} distinct topics")
+    entries = _varied(REFERENCE_ENTRIES, variation_seed)
     pages_data = []
     for index in range(pages):
-        topic, fact, detail, prompt = REFERENCE_ENTRIES[index % len(REFERENCE_ENTRIES)]
+        topic, fact, detail, prompt = entries[index % len(entries)]
         pages_data.append({
             "page_id": f"page-{index + 1:03d}", "heading": topic,
             "fact": fact, "why_it_matters": detail, "explore": prompt,
@@ -155,7 +165,7 @@ STEM_ACTIVITIES = [
 
 def create_stem_plan(
     output: str | Path, title: str = "Curious Minds: Safe STEM Explorations",
-    age_band: str = "6-8", pages: int = 8,
+    age_band: str = "6-8", pages: int = 8,\n    variation_seed: int = 0,
 ) -> Path:
     """Create adult-supervised, low-risk STEM exploration plans with safety notes."""
     if age_band not in {"6-8", "9-10", "11-13"}:
@@ -164,9 +174,10 @@ def create_stem_plan(
         raise ValueError("STEM books require at least 8 pages")
     if pages > len(STEM_ACTIVITIES):
         raise ValueError(f"STEM draft currently supports at most {len(STEM_ACTIVITIES)} distinct activities")
+    activities = _varied(STEM_ACTIVITIES, variation_seed)
     pages_data = []
     for index in range(pages):
-        name, materials, equipment, method, safety, reflect = STEM_ACTIVITIES[index % len(STEM_ACTIVITIES)]
+        name, materials, equipment, method, safety, reflect = activities[index % len(activities)]
         pages_data.append({
             "page_id": f"page-{index + 1:03d}", "heading": name,
             "materials": materials, "equipment": equipment,
@@ -202,16 +213,17 @@ COMIC_BEATS = [
 
 def create_comic_plan(
     output: str | Path, title: str = "Maya and Kito: The Garden Mystery",
-    age_band: str = "6-8", pages: int = 8,
+    age_band: str = "6-8", pages: int = 8,\n    variation_seed: int = 0,
 ) -> Path:
     """Create a panel-by-panel comic script; art remains an explicit placeholder."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("comic books require at least 8 pages")
     if pages > len(COMIC_BEATS):
         raise ValueError(f"comic script draft currently supports at most {len(COMIC_BEATS)} distinct scenes")
+    beats = _varied(COMIC_BEATS, variation_seed)
     pages_data = []
     for index in range(pages):
-        beat = COMIC_BEATS[index % len(COMIC_BEATS)]
+        beat = beats[index % len(beats)]
         pages_data.append({
             "page_id": f"page-{index + 1:03d}",
             "heading": beat[0],
