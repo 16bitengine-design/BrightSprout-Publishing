@@ -454,17 +454,58 @@ LIFE_SKILLS = [
 ]
 
 
+LIFE_SKILLS_TOPIC_BANKS = {
+    "safe_choices": [
+        ("Crossing Safely", "You need to cross a busy road near school.", ["Run between parked cars", "Use a safe crossing with a trusted adult", "Follow another child without looking"], 1, "A trusted adult and a safe crossing help you cross carefully."),
+        ("Online Privacy", "A person you do not know asks for your password.", ["Share it to be friendly", "Keep it private and tell a trusted adult", "Post it publicly"], 1, "Passwords and private information must be protected."),
+        ("Uncomfortable Secret", "Someone asks you to keep a secret that makes you feel unsafe.", ["Keep quiet forever", "Tell a trusted adult you trust", "Agree to meet them alone"], 1, "Children can tell a trusted adult about anything that makes them feel unsafe."),
+        ("Getting Lost", "You cannot see your group in a busy public place.", ["Leave the place alone", "Stay in a safe public spot and ask an appropriate worker for help", "Go with a stranger who offers a ride"], 1, "Stay visible in a safe place and seek help from an appropriate trusted adult."),
+        ("Unknown Substances", "You find a bottle with an unknown liquid.", ["Taste it", "Smell it closely", "Do not touch it and tell an adult"], 2, "Unknown substances can be harmful; an adult should handle them."),
+        ("Fire Safety", "You notice smoke coming from a room.", ["Hide inside", "Move away and alert an adult immediately", "Try to investigate alone"], 1, "Move to safety and alert an adult; never investigate a fire alone."),
+        ("Safe Boundaries", "Someone asks you to go somewhere alone and you feel unsure.", ["Go without telling anyone", "Say no and tell a trusted adult", "Keep it secret"], 1, "You can say no and seek help when a situation feels unsafe."),
+        ("Asking for Help", "You do not understand an instruction from an adult.", ["Pretend you understand", "Ask politely for help", "Leave without telling anyone"], 1, "Asking a trusted adult for clarification is a safe choice."),
+    ],
+    "money_habits": [
+        ("Needs and Wants", "You have money for one item and need a school exercise book.", ["Buy a toy first", "Choose the needed exercise book", "Spend it all on sweets"], 1, "Needs should be considered before wants."),
+        ("Saving a Goal", "You want to save for a school bag.", ["Set a goal and save a little regularly", "Spend every coin immediately", "Borrow without a plan"], 0, "A clear goal and regular saving can help you plan."),
+        ("Comparing Prices", "Two shops sell the same size notebook at different prices.", ["Compare the prices and quality", "Choose without checking", "Buy both even if you need one"], 0, "Comparing price and quality helps make informed choices."),
+        ("Keeping Money Safe", "You receive money for a planned purchase.", ["Leave it where anyone can take it", "Keep it in a safe place", "Show it to strangers"], 1, "Keep money secure and involve a trusted adult."),
+        ("Planning Spending", "You have a small amount to use during the week.", ["Plan what is needed first", "Spend it all on the first day", "Buy things because friends do"], 0, "Planning helps money last for important needs."),
+        ("Giving and Sharing", "A classmate has forgotten a pencil.", ["Offer to share if you have an extra", "Demand payment before helping", "Make fun of them"], 0, "Kindness can include sharing when it is safe and practical."),
+        ("Recognising Scams", "A message promises a prize if you send money or private details.", ["Send the details quickly", "Ignore it and tell a trusted adult", "Forward it to everyone"], 1, "Unexpected prize requests can be scams; ask a trusted adult."),
+        ("Simple Records", "You want to know where your pocket money went.", ["Keep a simple list of spending", "Guess and forget", "Hide every purchase"], 0, "A simple record helps you understand spending."),
+    ],
+    "caring_community": [
+        ("Welcoming Someone", "A new child joins your class and sits alone.", ["Invite them to join an activity", "Laugh at them", "Tell others to avoid them"], 0, "A friendly welcome helps people feel included."),
+        ("Listening Well", "A friend is explaining why they feel upset.", ["Interrupt and change the topic", "Listen and let them finish", "Share their story publicly"], 1, "Listening respectfully shows care."),
+        ("Sharing Tasks", "Your group must tidy a shared space.", ["Agree on fair tasks together", "Leave everything to one person", "Hide the supplies"], 0, "Sharing tasks helps a group work fairly."),
+        ("Helping Safely", "You see a younger child struggling with a heavy object.", ["Lift it alone even if unsafe", "Ask an adult to help", "Ignore the child"], 1, "An adult can help make the situation safe."),
+        ("Respecting Differences", "A classmate communicates differently from you.", ["Be patient and include them", "Copy them to make others laugh", "Refuse to work together"], 0, "People communicate in different ways and deserve respect."),
+        ("Caring for Nature", "You see litter in a shared playground.", ["Tell an adult and use a bin safely", "Throw more litter", "Touch unknown sharp waste"], 0, "Keep shared places clean but avoid dangerous waste."),
+        ("Resolving Disagreement", "Your group has two different ideas.", ["Listen and compare both ideas", "Shout until one person gives in", "Stop cooperating"], 0, "Listening and fair discussion help solve disagreements."),
+        ("Community Gratitude", "Someone helps your group complete a task.", ["Say thank you", "Ignore their effort", "Claim all the credit"], 0, "Showing gratitude recognises other people's contributions."),
+    ],
+}
+
+
 def create_life_skills_plan(
     output: str | Path, title: str = "Everyday Choices: Life Skills for Kids",
     age_band: str = "6-8", pages: int = 8,
     variation_seed: int = 0,
+    topic_lens: str | None = None,
 ) -> Path:
-    """Create scenario-based life-skills lessons with answer guidance."""
+    """Create topic-focused scenario-based life-skills lessons with answer guidance."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("life-skills books require at least 8 pages")
-    if pages > len(LIFE_SKILLS):
-        raise ValueError(f"life-skills draft currently supports at most {len(LIFE_SKILLS)} distinct scenarios")
-    skills = _varied(LIFE_SKILLS, variation_seed)
+    if topic_lens is not None:
+        if topic_lens not in LIFE_SKILLS_TOPIC_BANKS:
+            raise ValueError(f"Unsupported life-skills topic lens: {topic_lens}")
+        source_skills = LIFE_SKILLS_TOPIC_BANKS[topic_lens]
+    else:
+        source_skills = LIFE_SKILLS
+    if pages > len(source_skills):
+        raise ValueError(f"life-skills draft currently supports at most {len(source_skills)} distinct scenarios for this lens")
+    skills = _varied(source_skills, variation_seed)
     pages_data, answer_pages = [], []
     for index in range(pages):
         skill, scenario, options, answer_index, explanation = skills[index % len(skills)]
