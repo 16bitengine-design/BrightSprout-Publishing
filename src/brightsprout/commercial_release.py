@@ -166,7 +166,7 @@ def build_commercial_release_package(
         "files": files,
     }
     manifest_path = destination / "commercial-release-manifest.json"
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     archive = destination / f"{plan['book_id']}-commercial-release.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
         bundle.write(manifest_path, manifest_path.name)
