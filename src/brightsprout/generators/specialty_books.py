@@ -414,9 +414,23 @@ def create_comic_plan(
         heading, first_name, first_line, first_visual, second_name, second_line, second_visual, takeaway = scene
         third_name, third_line, third_visual, third_acting = third_panel_beats[index]
         panels = [
-            {"panel_number": 1, "visual": first_visual, "character": first_name, "dialogue": first_line, "acting": "Show the named hero performing the described action with a readable, purposeful expression."},
-            {"panel_number": 2, "visual": second_visual, "character": second_name, "dialogue": second_line, "acting": "Show a distinct response or practical action that follows panel one."},
-            {"panel_number": 3, "visual": third_visual, "character": third_name, "dialogue": third_line, "acting": third_acting},
+            {
+                "panel_number": 1, "visual": first_visual, "character": first_name,
+                "dialogue": first_line,
+                "acting": f"Show {first_name} actively carrying out this scene's discovery: {first_visual} Use a clear gesture and focused expression.",
+                "narrative_role": "scene_setup_or_discovery",
+            },
+            {
+                "panel_number": 2, "visual": second_visual, "character": second_name,
+                "dialogue": second_line,
+                "acting": f"Show {second_name} responding to the new clue or problem: {second_visual} Make the response visibly different from panel one.",
+                "narrative_role": "evidence_or_decision",
+            },
+            {
+                "panel_number": 3, "visual": third_visual, "character": third_name,
+                "dialogue": third_line, "acting": third_acting,
+                "narrative_role": "consequence_or_next_step",
+            },
         ]
         pages_data.append({
             "page_id": f"page-{index + 1:03d}",
