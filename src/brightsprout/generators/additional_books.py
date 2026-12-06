@@ -128,12 +128,13 @@ def create_picture_book_plan(
     hero: str = "Mina", friend: str = "Toto",
     setting: str = "a quiet woodland garden",
     age_band: str = "3-5", pages: int = 12,
+    variation_seed: int = 0,
 ) -> Path:
     """Create an illustrated picture-book narrative plan for ages 0–13."""
     from brightsprout.generators.storybooks import create_storybook_plan
 
     temporary = Path(output).with_name(Path(output).stem + ".storybook-source.json")
-    create_storybook_plan(temporary, title, hero, friend, setting, age_band, pages)
+    create_storybook_plan(temporary, title, hero, friend, setting, age_band, pages, variation_seed=variation_seed)
     plan = json.loads(temporary.read_text(encoding="utf-8"))
     temporary.unlink(missing_ok=True)
     plan["category"] = "picture_book"
