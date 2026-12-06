@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import re
 from pathlib import Path
 from typing import Any
@@ -55,6 +56,12 @@ SCENES = [
 ]
 
 
+def _varied_scenes(variation_seed: int) -> list[tuple[str, str]]:
+    if not isinstance(variation_seed, int) or isinstance(variation_seed, bool):
+        raise ValueError("variation_seed must be an integer")
+    return random.Random(variation_seed).sample(SCENES, k=len(SCENES))
+
+
 def _slug(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "brightsprout-colouring-book"
 
@@ -66,6 +73,7 @@ def create_colouring_book_plan(
     setting: str = "East African woodland",
     age_band: str = "5-7",
     page_count: int = 36,
+    variation_seed: int = 0,
 ) -> Path:
     """Create a validated 36+ page colouring plan; artwork is generated separately."""
     if age_band not in AGE_BANDS:
@@ -78,9 +86,10 @@ def create_colouring_book_plan(
         raise ValueError("Hero and setting must be non-empty")
 
     minimum_age, maximum_age = AGE_BANDS[age_band]
+    scenes = _varied_scenes(variation_seed)
     pages: list[dict[str, Any]] = []
     for index in range(page_count):
-        name, scene = SCENES[index % len(SCENES)]
+        name, scene = scenes[index % len(scenes)]
         if index >= len(SCENES):
             scene = f"A fresh alternate composition of {scene.lower()}, with a new viewpoint and additional habitat details"
         scene_description = (
