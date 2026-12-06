@@ -30,6 +30,102 @@ def _page_text(page: dict[str, Any]) -> str:
     return " ".join(values).strip()
 
 
+
+def _companion_answers(plan: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    companion = plan.get("companion_edition") or {}
+    pages = companion.get("pages", []) if isinstance(companion, dict) else []
+    answers: dict[str, dict[str, Any]] = {}
+    for page in pages if isinstance(pages, list) else []:
+        for item in page.get("answers", []) if isinstance(page, dict) else []:
+            identifier = item.get("question_id") or item.get("puzzle_id")
+            if identifier:
+                answers[str(identifier)] = item
+    return answers
+
+
+def _expected_arithmetic(prompt: str) -> int | None:
+    match = re.fullmatch(r"\s*(\d+)\s*([+−×÷-])\s*(\d+)\s*=\s*_+\s*", prompt)
+    if not match:
+        return None
+    left, operator, right = int(match.group(1)), match.group(2), int(match.group(3))
+    if operator == "+":
+        return left + right
+    if operator in {"-", "−"}:
+        return left - right
+    if operator == "×":
+        return left * right
+    if operator == "÷" and right and left % right == 0:
+        return left // right
+    return None
+
+
+def _expected_puzzle_answer(puzzle: dict[str, Any]) -> Any:
+    kind = puzzle.get("type")
+    prompt = str(puzzle.get("prompt", ""))
+    if kind == "number_sequence":
+        values = [int(value) for value in re.findall(r"\d+", prompt)]
+        if len(values) >= 3:
+            steps = [b - a for a, b in zip(values, values[1:])]
+            if len(set(steps)) == 1:
+                return values[-1] + steps[0]
+    elif kind == "simple_math":
+        match = re.fullmatch(r"\s*(\d+)\s*\+\s*_+\s*=\s*(\d+)\s*", prompt)
+        if match:
+            return int(match.group(2)) - int(match.group(1))
+    elif kind == "logic_equation":
+        match = re.fullmatch(r"\s*(\d+)\s*[×x]\s*\?\s*=\s*(\d+)\s*", prompt)
+        if match and int(match.group(1)) and int(match.group(2)) % int(match.group(1)) == 0:
+            return int(match.group(2)) // int(match.group(1))
+    elif kind == "word_order":
+        items = puzzle.get("items")
+        if isinstance(items, list) and items:
+            if all(str(item).isdigit() for item in items):
+                ordered = sorted((str(item) for item in items), key=int)
+            else:
+                ordered = sorted((str(item) for item in items), key=str.casefold)
+            return ", ".join(ordered)
+    elif kind == "odd_one_out":
+        options = puzzle.get("options")
+        answer = puzzle.get("answer")
+        return answer if isinstance(options, list) and answer in options else None
+    elif kind == "shape_pattern":
+        symbols = prompt.replace("?", "").split()
+        for period in range(1, len(symbols) // 2 + 1):
+            if all(symbols[index] == symbols[index % period] for index in range(len(symbols))):
+                return symbols[len(symbols) % period]
+    return None
+
+
+def _assessment_integrity_issues(plan: dict[str, Any]) -> list[str]:
+    """Cross-check computed arithmetic and supported puzzle answers against answer keys."""
+    pages = plan.get("pages", [])
+    answers = _companion_answers(plan)
+    issues: list[str] = []
+    if plan.get("subject") == "mathematics":
+        for page_number, page in enumerate(pages, start=1):
+            for question in page.get("questions", []):
+                identifier = str(question.get("question_id", ""))
+                expected = _expected_arithmetic(str(question.get("prompt", "")))
+                answer = answers.get(identifier)
+                if expected is None:
+                    issues.append(f"Math page {page_number}: unsupported or malformed arithmetic prompt {identifier}")
+                elif answer is None or answer.get("answer") != expected:
+                    issues.append(f"Math page {page_number}: answer key mismatch for {identifier}")
+    if plan.get("category") == "puzzle":
+        for page_number, page in enumerate(pages, start=1):
+            for puzzle in page.get("puzzles", []):
+                identifier = str(puzzle.get("puzzle_id", ""))
+                answer = answers.get(identifier)
+                expected = _expected_puzzle_answer(puzzle)
+                if answer is None or not str(answer.get("explanation", "")).strip():
+                    issues.append(f"Puzzle page {page_number}: missing answer or explanation for {identifier}")
+                elif expected is None:
+                    issues.append(f"Puzzle page {page_number}: cannot automatically verify {identifier} ({puzzle.get('type')})")
+                elif str(answer.get("answer")) != str(expected):
+                    issues.append(f"Puzzle page {page_number}: incorrect answer for {identifier}")
+    return issues
+
+
 def inspect_editorial_quality(plan: dict[str, Any]) -> dict[str, Any]:
     """Check content completeness, repetition, age metadata and basic safety red flags."""
     pages = plan.get("pages")
@@ -81,6 +177,9 @@ def inspect_editorial_quality(plan: dict[str, Any]) -> dict[str, Any]:
     if plan.get("category") in {"educational", "early_learning", "puzzle", "activity", "life_skills", "stem_exploration"} and not objective:
         warnings.append("No explicit learning objective is recorded in the generated plan")
 
+    assessment_issues = _assessment_integrity_issues(plan)
+    blockers.extend(assessment_issues)
+
     return {
         "schema_version": 1,
         "check_type": "automated_editorial_educational_preflight",
@@ -88,6 +187,11 @@ def inspect_editorial_quality(plan: dict[str, Any]) -> dict[str, Any]:
         "human_review_required": True,
         "pages_checked": len(pages),
         "word_count": total_words,
+        "assessment_integrity": {
+            "checked": plan.get("subject") == "mathematics" or plan.get("category") == "puzzle",
+            "issues": assessment_issues,
+            "passed": not assessment_issues,
+        },
         "blockers": blockers,
         "warnings": warnings,
         "passed": not blockers,
