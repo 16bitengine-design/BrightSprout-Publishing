@@ -63,6 +63,7 @@ def create_fairy_tale_plan(
     output: str | Path, title: str = "The Little River's Big Journey",
     hero: str = "elephant", setting: str = "African woodland",
     age_band: str = "5-7", pages: int = 36,
+    variation_seed: int = 0,
 ) -> Path:
     """Create a complete 36+ page original fable with every story beat covered."""
     age_ranges = {
@@ -78,7 +79,7 @@ def create_fairy_tale_plan(
     from brightsprout.story_planner import create_story_plan
 
     temporary = Path(output).with_name(Path(output).stem + ".legacy-story-source.json")
-    create_story_plan(temporary, title, hero, setting, age_band, pages)
+    create_story_plan(temporary, title, hero, setting, age_band, pages, variation_seed=variation_seed)
     source = json.loads(temporary.read_text(encoding="utf-8"))
     temporary.unlink(missing_ok=True)
     low, high = age_ranges[age_band]
@@ -227,7 +228,7 @@ CHAPTER_BEATS = [
 
 def create_chapter_book_plan(
     output: str | Path, title: str = "The Map of Whispering Hill",
-    age_band: str = "9-10", pages: int = 24,
+    age_band: str = "9-10", pages: int = 24, variation_seed: int = 0,
 ) -> Path:
     """Create a chapter-by-chapter middle-grade adventure outline and draft prose."""
     if age_band not in {"9-10", "11-13"}:
@@ -236,9 +237,26 @@ def create_chapter_book_plan(
         raise ValueError("chapter books require at least 24 chapters/pages in this profile")
     if pages > len(CHAPTER_BEATS):
         raise ValueError(f"chapter-book draft currently supports at most {len(CHAPTER_BEATS)} distinct chapters")
+    if not isinstance(variation_seed, int) or isinstance(variation_seed, bool):
+        raise ValueError("variation_seed must be an integer")
+    chapter_motifs = [
+        {"map": "journal", "Map": "Journal", "Whispering Hill": "Murmuring Forest",
+         "hill": "forest", "Hill": "Forest", "blue stone": "brass key", "stone": "key"},
+        {"map": "map", "Map": "Map", "Whispering Hill": "Echoing Valley",
+         "hill": "valley", "Hill": "Valley", "blue stone": "woven token", "stone": "token"},
+        {"map": "sketchbook", "Map": "Sketchbook", "Whispering Hill": "Old Quarry",
+         "hill": "quarry", "Hill": "Quarry", "blue stone": "carved wooden marker", "stone": "marker"},
+    ]
+    motif = chapter_motifs[variation_seed % len(chapter_motifs)]
+    varied_beats = []
+    for heading, paragraph in CHAPTER_BEATS:
+        for old, new in motif.items():
+            heading = heading.replace(old, new)
+            paragraph = paragraph.replace(old, new)
+        varied_beats.append((heading, paragraph))
     chapters = []
     for index in range(pages):
-        heading, paragraph = CHAPTER_BEATS[index % len(CHAPTER_BEATS)]
+        heading, paragraph = varied_beats[index % len(varied_beats)]
         if index >= len(CHAPTER_BEATS):
             paragraph = f"The friends reflect on what they learned and find a new detail to investigate. {paragraph}"
         chapters.append({
