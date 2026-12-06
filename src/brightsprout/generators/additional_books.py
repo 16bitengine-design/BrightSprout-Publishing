@@ -272,7 +272,8 @@ POEMS = [
 
 def create_poetry_book_plan(
     output: str | Path, title: str = "Little Poems for Bright Days",
-    age_band: str = "6-8", pages: int = 12,\n    variation_seed: int = 0,
+    age_band: str = "6-8", pages: int = 12,
+    variation_seed: int = 0,
 ) -> Path:
     """Create original short poems with a theme and read-aloud notes."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
@@ -326,7 +327,8 @@ READING_PASSAGES = [
 
 def create_reading_comprehension_plan(
     output: str | Path, title: str = "Read, Think and Understand",
-    age_band: str = "6-8", pages: int = 8,\n    variation_seed: int = 0,
+    age_band: str = "6-8", pages: int = 8,
+    variation_seed: int = 0,
 ) -> Path:
     """Create original reading passages with questions and a matched answer guide."""
     if age_band not in {"6-8", "9-10"}:
@@ -378,7 +380,8 @@ LIFE_SKILLS = [
 
 def create_life_skills_plan(
     output: str | Path, title: str = "Everyday Choices: Life Skills for Kids",
-    age_band: str = "6-8", pages: int = 8,\n    variation_seed: int = 0,
+    age_band: str = "6-8", pages: int = 8,
+    variation_seed: int = 0,
 ) -> Path:
     """Create scenario-based life-skills lessons with answer guidance."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
@@ -431,7 +434,8 @@ ACTIVITY_SETS = [
 
 def create_activity_book_plan(
     output: str | Path, title: str = "Think, Choose and Explore",
-    age_band: str = "6-8", pages: int = 12,\n    variation_seed: int = 0,
+    age_band: str = "6-8", pages: int = 12,
+    variation_seed: int = 0,
 ) -> Path:
     """Create varied selection-based activities with a matched answer guide."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 12:
