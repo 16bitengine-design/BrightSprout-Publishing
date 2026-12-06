@@ -30,6 +30,7 @@ from brightsprout.full_wrap_cover import CoverSpecError, render_full_wrap_cover
 from brightsprout.artwork_assets import ArtworkAssetError, attach_page_artwork
 from brightsprout.procedural_art import render_storybook_artwork
 from brightsprout.idea_engine import IdeaEngineError, discover_book_ideas, produce_idea_batch
+from brightsprout.commercial_release import CommercialReleaseError, build_commercial_release_package
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "BOOK_SPECIFICATION.yaml"
@@ -188,6 +189,13 @@ def main() -> None:
     colouring_plan.add_argument("--age-band", default="5-7", choices=["3-5", "5-7", "7-9", "9-12", "11-13"])
     colouring_plan.add_argument("--pages", type=int, default=36)
     colouring_plan.add_argument("--output", type=Path, default=Path("catalogue/colouring-book-plan.json"))
+    release = sub.add_parser("build-commercial-release", help="Assemble a release ZIP only after all human and printer gates pass")
+    release.add_argument("--plan", type=Path, required=True)
+    release.add_argument("--interior-pdf", type=Path, required=True)
+    release.add_argument("--full-wrap-pdf", type=Path, required=True)
+    release.add_argument("--printer-spec", type=Path, required=True)
+    release.add_argument("--signoffs", type=Path, required=True)
+    release.add_argument("--output", type=Path, default=Path("build/commercial-release"))
     discover_ideas = sub.add_parser("discover-book-ideas", help="Discover fresh curated book concepts without repeating issued ideas")
     discover_ideas.add_argument("--count", type=int, default=16)
     discover_ideas.add_argument("--seed", type=int, default=2026)
@@ -352,6 +360,13 @@ def main() -> None:
             print(f"Created printer-profile cover layout proof: {target}")
             print("This is not a print-ready cover; final artwork and printer approval are still required.")
             return
+        if args.command == "build-commercial-release":
+            archive = build_commercial_release_package(
+                args.plan, args.interior_pdf, args.full_wrap_pdf,
+                args.printer_spec, args.signoffs, args.output,
+            )
+            print(f"Commercial release package assembled: {archive}")
+            return
         if args.command == "build-review-package":
             archive = build_review_package(args.plan, args.output)
             print(f"Created integrity-checked review package: {archive}")
@@ -432,7 +447,7 @@ def main() -> None:
             original, solution = build_pair(args.manifest, args.output)
             print(f"Created: {original}")
             print(f"Created: {solution}")
-    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ColouringPipelineError, CatalogueBatchError, CoverSpecError, ArtworkAssetError, ImageGenerationError, ValueError) as exc:
+    except (ProductionError, BookPlanError, LayoutError, ReviewPackageError, ColouringPipelineError, CatalogueBatchError, CoverSpecError, ArtworkAssetError, ImageGenerationError, CommercialReleaseError, ValueError) as exc:
         parser.exit(1, f"Production validation failed: {exc}\n")
 
 
