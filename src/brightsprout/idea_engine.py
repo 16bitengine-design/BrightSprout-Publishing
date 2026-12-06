@@ -181,66 +181,128 @@ IDEA_TEMPLATES: tuple[dict[str, Any], ...] = (
 
 
 
-CATALOGUE_LENSES = (
-    ("school_garden", "School Garden", "a school garden", "care for plants and shared spaces"),
-    ("community_market", "Community Market", "a lively community market", "responsible choices and everyday numeracy"),
-    ("clean_water", "Clean Water", "a village water point", "water conservation and public health"),
-    ("wildlife_care", "Wildlife Care", "an East African wildlife habitat", "respect for animals and habitats"),
-    ("weather_watch", "Weather Watch", "a changing local landscape", "observation, preparation and weather awareness"),
-    ("building_makers", "Young Makers", "a community workshop", "planning, testing and improving ideas"),
-    ("healthy_habits", "Healthy Habits", "a home and school setting", "age-appropriate health and self-care"),
-    ("local_heritage", "Local Heritage", "a place rich in community history", "curiosity, memory and respect for local heritage"),
-    ("recycling_team", "Reuse and Recycle", "a neighbourhood clean-up", "reduce, reuse and responsible waste handling"),
-    ("safe_journeys", "Safe Journeys", "familiar neighbourhood routes", "safe movement and road awareness"),
-    ("food_growing", "Food Growing", "a small family farm", "food systems and sustainable growing"),
-    ("teamwork", "Teamwork Challenge", "a shared community project", "communication, cooperation and problem-solving"),
-)
-CATALOGUE_WAVES = (
-    "A fresh set of practical challenges",
-    "A new community perspective",
-    "A different season and set of decisions",
-    "A deeper exploration for curious learners",
-    "A new set of real-world applications",
-    "A fresh creative challenge",
-)
+# A lens is offered only to generators whose page structure and learning goals can
+# support it. This prevents, for example, attaching a road-safety theme to a folktale
+# or a gardening setting to a maths workbook without changing the actual book.
+GENERATOR_LENSES: dict[str, tuple[tuple[str, str, str, str], ...]] = {
+    "picture_book": (
+        ("garden_discovery", "Garden Discoveries", "a child-friendly garden", "noticing living things and caring for plants"),
+        ("rainy_day", "Rainy Day Wonders", "a cosy home and rainy garden", "weather words, observation and sensory language"),
+        ("market_sounds", "Market Sounds", "a friendly neighbourhood market", "familiar sounds, objects and descriptive vocabulary"),
+    ),
+    "storybook": (
+        ("river_stewardship", "River Keepers", "a riverside community", "care for shared water and evidence-based problem-solving"),
+        ("neighbourhood_helpers", "Neighbourhood Helpers", "a busy neighbourhood", "cooperation and helping others"),
+        ("weather_mystery", "The Weather Mystery", "a changing valley", "observation, resilience and careful investigation"),
+    ),
+    "fairy_tale": (
+        ("woodland_wisdom", "Woodland Wisdom", "an East African woodland", "patience, shared resources and collective wisdom"),
+        ("river_community", "The River Community", "a village beside a river", "cooperation and caring for the natural world"),
+        ("savannah_promise", "Savannah Promises", "the African savannah", "honesty, responsibility and reconciliation"),
+    ),
+    "early_learning": (
+        ("market_letters", "Market Letters", "familiar market objects", "letter recognition and beginning sounds"),
+        ("garden_counting", "Garden Counting", "a school garden", "counting, sorting and simple patterns"),
+        ("home_shapes", "Shapes at Home", "a familiar home", "recognising shapes, colours and everyday objects"),
+    ),
+    "math_workbook": (
+        ("market_number", "Market Number Skills", "a community market", "addition, subtraction and everyday numeracy"),
+        ("garden_measure", "Garden Maths", "a school garden", "counting, grouping and simple measurement"),
+        ("sharing_fairly", "Sharing Fairly", "a family and community setting", "equal groups, division and fair sharing"),
+    ),
+    "reading_comprehension": (
+        ("wildlife_reading", "Wildlife Reading", "East African habitats", "finding evidence and learning wildlife vocabulary"),
+        ("community_reading", "Community Stories", "a local community", "inference, sequence and understanding others"),
+        ("science_reading", "Everyday Science Reading", "familiar science settings", "explaining ideas using evidence from a passage"),
+    ),
+    "puzzle": (
+        ("number_logic", "Number Logic", "number patterns and quantities", "number reasoning and step-by-step problem-solving"),
+        ("word_detectives", "Word Detectives", "letters, words and clues", "vocabulary, classification and careful reading"),
+        ("shape_sequences", "Shape Sequences", "shapes and visual patterns", "visual reasoning and pattern recognition"),
+    ),
+    "activity": (
+        ("nature_observation", "Nature Observers", "plants and animals nearby", "observation, matching and classification"),
+        ("journey_activities", "Journey Activities", "familiar neighbourhood routes", "sequencing, direction and safe movement"),
+        ("maker_activities", "Young Maker Activities", "a simple making project", "planning, ordering and problem-solving"),
+    ),
+    "beginner_reader": (
+        ("home_reading", "Home Reading", "a familiar home", "controlled vocabulary about everyday routines"),
+        ("friendship_reading", "Friendship Readers", "a school and neighbourhood", "simple dialogue and social vocabulary"),
+        ("nature_reading", "Nature Readers", "a garden and nearby natural spaces", "short sentences about familiar nature"),
+    ),
+    "chapter_book": (
+        ("community_mystery", "Community Mystery", "a lively community", "inference, teamwork and responsible curiosity"),
+        ("heritage_discovery", "Heritage Discovery", "a place rich in local history", "research, memory and respect for heritage"),
+        ("young_inventors", "Young Inventors", "a community workshop", "planning, testing and evidence-based decisions"),
+    ),
+    "poetry": (
+        ("rain_poems", "Rain Poems", "rainy days and changing skies", "rhythm, sound and descriptive language"),
+        ("river_poems", "River Poems", "rivers and the natural world", "imagery, observation and expressive reading"),
+        ("friendship_poems", "Friendship Poems", "friendship and community", "emotion words, rhythm and belonging"),
+    ),
+    "life_skills": (
+        ("safe_choices", "Safe Choices", "home, school and neighbourhood situations", "personal safety and respectful behaviour"),
+        ("money_habits", "Smart Money Habits", "everyday family and market choices", "needs, wants, saving and thoughtful spending"),
+        ("caring_community", "Caring Communities", "shared community spaces", "kindness, communication and responsibility"),
+    ),
+    "reference": (
+        ("east_african_wildlife", "East African Wildlife", "East African habitats", "factual knowledge about animals and habitats"),
+        ("everyday_science", "Everyday Science", "familiar everyday environments", "scientific vocabulary and evidence-based explanation"),
+        ("farming_reference", "Farming and Growing", "small farms and gardens", "food growing, plant care and sustainable practices"),
+    ),
+    "stem": (
+        ("safe_observations", "Safe Science Observations", "adult-supervised everyday settings", "observation, prediction and safe investigation"),
+        ("simple_machines", "Simple Machines", "a supervised maker space", "design, testing and improving simple models"),
+        ("water_engineering", "Water Wise Engineering", "a community water setting", "problem-solving around water conservation"),
+    ),
+    "comic": (
+        ("garden_mystery", "Garden Mystery", "a school garden", "observation, sequencing and collaborative problem-solving"),
+        ("market_adventure", "Market Adventure", "a lively community market", "inference, communication and everyday numeracy"),
+        ("clean_neighbourhood", "Clean Neighbourhood", "a shared neighbourhood", "teamwork and responsible waste handling"),
+    ),
+    "colouring_book": (
+        ("woodland_animals", "Woodland Animals", "an East African woodland", "animal recognition and habitat vocabulary"),
+        ("garden_life", "Garden Life", "a lively school garden", "plant parts, garden life and care for living things"),
+        ("farm_friends", "Farm Friends", "a small family farm", "familiar farm animals, crops and responsible care"),
+    ),
+}
 
 
 def replenish_idea_catalogue(seed: int = 2026) -> list[dict[str, Any]]:
-    """Expand curated seeds into a large, structured queue of distinct book concepts.
+    """Expand each curated seed only through generator-compatible topic lenses.
 
-    Every expansion retains a supported generator and changes the actual generation
-    seed, context, learning focus and concept fingerprint; it is not a title-only clone.
+    Variation seeds alter the generator's actual page content. Lens metadata and
+    titles are restricted to topics the relevant generator can represent honestly.
     """
     expanded: list[dict[str, Any]] = [dict(item) for item in IDEA_TEMPLATES]
     for base in IDEA_TEMPLATES:
-        for wave_index, wave in enumerate(CATALOGUE_WAVES):
-            for lens_index, (lens_id, label, setting, focus) in enumerate(CATALOGUE_LENSES):
-                variant = dict(base)
-                suffix = f"{label} {wave_index + 1}"
-                variant["title"] = f"{base['title']}: {suffix}"
-                variant["idea_id"] = re.sub(
-                    r"[^a-z0-9]+", "-", f"{base['idea_id']}-{lens_id}-wave-{wave_index + 1}"
-                ).strip("-")
-                variant["catalogue_parent_id"] = base["idea_id"]
-                variant["catalogue_lens"] = lens_id
-                variant["catalogue_wave"] = wave_index + 1
-                variant["concept"] = (
-                    f"{base['concept']} This edition explores {focus} through {setting}; {wave.lower()}."
-                )
-                variant["learning_objective"] = (
-                    f"{base['learning_objective']} Learners also practise {focus} in the context of {setting}."
-                )
-                if "setting" in variant:
-                    variant["setting"] = setting
-                if variant["generator"] == "fairy_tale":
-                    variant["setting"] = setting
-                    variant["hero"] = ("elephant", "lion", "giraffe", "rabbit", "turtle", "monkey", "bird", "fox", "bear")[(lens_index + wave_index) % 9]
-                digest = hashlib.sha256(
-                    f"{seed}:{base['idea_id']}:{lens_id}:{wave_index}".encode("utf-8")
-                ).hexdigest()
-                variant["variation_seed"] = int(digest[:8], 16)
-                expanded.append(variant)
+        lenses = GENERATOR_LENSES.get(base["generator"], ())
+        for wave_index, (lens_id, label, setting, focus) in enumerate(lenses):
+            variant = dict(base)
+            variant["title"] = f"{base['title']}: {label}"
+            variant["idea_id"] = re.sub(
+                r"[^a-z0-9]+", "-", f"{base['idea_id']}-{lens_id}"
+            ).strip("-")
+            variant["catalogue_parent_id"] = base["idea_id"]
+            variant["catalogue_lens"] = lens_id
+            variant["catalogue_wave"] = wave_index + 1
+            variant["concept"] = (
+                f"{base['concept']} This edition specifically explores {focus} through {setting}."
+            )
+            variant["learning_objective"] = (
+                f"{base['learning_objective']} Learners also practise {focus}."
+            )
+            # Only generators with a real setting input receive the new setting.
+            if base["generator"] in {"picture_book", "storybook", "fairy_tale", "colouring_book"}:
+                variant["setting"] = setting
+            # Variation is deterministic and changes generator-level page content.
+            digest = hashlib.sha256(
+                f"{seed}:{base['idea_id']}:{lens_id}".encode("utf-8")
+            ).hexdigest()
+            variant["variation_seed"] = int(digest[:8], 16)
+            expanded.append(variant)
     return expanded
+
 
 def validate_book_ideas(payload: dict[str, Any]) -> list[dict[str, Any]]:
     if payload.get("schema_version") != 1 or not isinstance(payload.get("ideas"), list):
