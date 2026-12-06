@@ -308,7 +308,7 @@ def discover_book_ideas(
     return target
 
 
-def _create_plan(idea: dict[str, Any], path: Path) -> Path:
+def _create_plan_unannotated(idea: dict[str, Any], path: Path) -> Path:
     generator = idea["generator"]
     title, age_band, pages = idea["title"], idea["age_band"], idea["pages"]
     if generator == "colouring_book":
@@ -358,6 +358,23 @@ def _create_plan(idea: dict[str, Any], path: Path) -> Path:
     if generator == "comic":
         return create_comic_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     raise IdeaEngineError(f"Unsupported generator: {generator}")
+
+
+
+def _create_plan(idea: dict[str, Any], path: Path) -> Path:
+    """Create a generator plan and persist the idea's educational provenance."""
+    target = _create_plan_unannotated(idea, path)
+    plan = json.loads(target.read_text(encoding="utf-8"))
+    plan["concept"] = idea.get("concept", "")
+    plan["learning_objective"] = idea.get("learning_objective", "")
+    if idea.get("catalogue_parent_id"):
+        plan["catalogue_provenance"] = {
+            "parent_idea_id": idea["catalogue_parent_id"],
+            "lens": idea.get("catalogue_lens"),
+            "wave": idea.get("catalogue_wave"),
+        }
+    target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return target
 
 
 def produce_idea_batch(ideas_path: str | Path, output_dir: str | Path) -> Path:
