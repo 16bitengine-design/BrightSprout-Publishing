@@ -108,3 +108,14 @@ def test_specialist_variation_seed_changes_real_page_content(tmp_path: Path, gen
     content_a = [{k: v for k, v in page.items() if k not in {"page_id", "page_number"}} for page in a["pages"]]
     content_b = [{k: v for k, v in page.items() if k not in {"page_id", "page_number"}} for page in b["pages"]]
     assert content_a != content_b
+
+
+def test_colouring_variation_seed_changes_real_scene_content(tmp_path: Path):
+    base = dict(next(idea for idea in IDEA_TEMPLATES if idea["generator"] == "colouring_book"))
+    first = _create_plan({**base, "variation_seed": 0}, tmp_path / "colour-a.json")
+    second = _create_plan({**base, "variation_seed": 11}, tmp_path / "colour-b.json")
+    a = json.loads(first.read_text(encoding="utf-8"))
+    b = json.loads(second.read_text(encoding="utf-8"))
+    scenes_a = [page["scene_description"] for page in a["pages"]]
+    scenes_b = [page["scene_description"] for page in b["pages"]]
+    assert scenes_a != scenes_b
