@@ -180,6 +180,68 @@ IDEA_TEMPLATES: tuple[dict[str, Any], ...] = (
 )
 
 
+
+CATALOGUE_LENSES = (
+    ("school_garden", "School Garden", "a school garden", "care for plants and shared spaces"),
+    ("community_market", "Community Market", "a lively community market", "responsible choices and everyday numeracy"),
+    ("clean_water", "Clean Water", "a village water point", "water conservation and public health"),
+    ("wildlife_care", "Wildlife Care", "an East African wildlife habitat", "respect for animals and habitats"),
+    ("weather_watch", "Weather Watch", "a changing local landscape", "observation, preparation and weather awareness"),
+    ("building_makers", "Young Makers", "a community workshop", "planning, testing and improving ideas"),
+    ("healthy_habits", "Healthy Habits", "a home and school setting", "age-appropriate health and self-care"),
+    ("local_heritage", "Local Heritage", "a place rich in community history", "curiosity, memory and respect for local heritage"),
+    ("recycling_team", "Reuse and Recycle", "a neighbourhood clean-up", "reduce, reuse and responsible waste handling"),
+    ("safe_journeys", "Safe Journeys", "familiar neighbourhood routes", "safe movement and road awareness"),
+    ("food_growing", "Food Growing", "a small family farm", "food systems and sustainable growing"),
+    ("teamwork", "Teamwork Challenge", "a shared community project", "communication, cooperation and problem-solving"),
+)
+CATALOGUE_WAVES = (
+    "A fresh set of practical challenges",
+    "A new community perspective",
+    "A different season and set of decisions",
+    "A deeper exploration for curious learners",
+    "A new set of real-world applications",
+    "A fresh creative challenge",
+)
+
+
+def replenish_idea_catalogue(seed: int = 2026) -> list[dict[str, Any]]:
+    """Expand curated seeds into a large, structured queue of distinct book concepts.
+
+    Every expansion retains a supported generator and changes the actual generation
+    seed, context, learning focus and concept fingerprint; it is not a title-only clone.
+    """
+    expanded: list[dict[str, Any]] = [dict(item) for item in IDEA_TEMPLATES]
+    for base in IDEA_TEMPLATES:
+        for wave_index, wave in enumerate(CATALOGUE_WAVES):
+            for lens_index, (lens_id, label, setting, focus) in enumerate(CATALOGUE_LENSES):
+                variant = dict(base)
+                suffix = f"{label} {wave_index + 1}"
+                variant["title"] = f"{base['title']}: {suffix}"
+                variant["idea_id"] = re.sub(
+                    r"[^a-z0-9]+", "-", f"{base['idea_id']}-{lens_id}-wave-{wave_index + 1}"
+                ).strip("-")
+                variant["catalogue_parent_id"] = base["idea_id"]
+                variant["catalogue_lens"] = lens_id
+                variant["catalogue_wave"] = wave_index + 1
+                variant["concept"] = (
+                    f"{base['concept']} This edition explores {focus} through {setting}; {wave.lower()}."
+                )
+                variant["learning_objective"] = (
+                    f"{base['learning_objective']} Learners also practise {focus} in the context of {setting}."
+                )
+                if "setting" in variant:
+                    variant["setting"] = setting
+                if variant["generator"] == "fairy_tale":
+                    variant["setting"] = setting
+                    variant["hero"] = ("elephant", "lion", "giraffe", "rabbit", "turtle", "monkey", "bird", "fox", "bear")[(lens_index + wave_index) % 9]
+                digest = hashlib.sha256(
+                    f"{seed}:{base['idea_id']}:{lens_id}:{wave_index}".encode("utf-8")
+                ).hexdigest()
+                variant["variation_seed"] = int(digest[:8], 16)
+                expanded.append(variant)
+    return expanded
+
 def validate_book_ideas(payload: dict[str, Any]) -> list[dict[str, Any]]:
     if payload.get("schema_version") != 1 or not isinstance(payload.get("ideas"), list):
         raise IdeaEngineError("Unsupported or incomplete book-ideas file")
@@ -187,12 +249,16 @@ def validate_book_ideas(payload: dict[str, Any]) -> list[dict[str, Any]]:
     ids = [idea.get("idea_id") for idea in ideas if isinstance(idea, dict)]
     if len(ids) != len(ideas) or len(ids) != len(set(ids)) or any(not value for value in ids):
         raise IdeaEngineError("Every idea must have a unique, non-empty idea_id")
-    known = {item["idea_id"] for item in IDEA_TEMPLATES}
+    parents = {item["idea_id"]: item for item in IDEA_TEMPLATES}
     for idea in ideas:
-        if idea["idea_id"] not in known:
-            raise IdeaEngineError(f"Unknown curated idea_id: {idea['idea_id']}")
-        if idea.get("category") != next(item["category"] for item in IDEA_TEMPLATES if item["idea_id"] == idea["idea_id"]):
-            raise IdeaEngineError(f"Category mismatch for idea: {idea['idea_id']}")
+        parent_id = idea.get("catalogue_parent_id", idea["idea_id"])
+        parent = parents.get(parent_id)
+        if parent is None:
+            raise IdeaEngineError(f"Unknown curated idea parent: {parent_id}")
+        if idea.get("category") != parent["category"] or idea.get("generator") != parent["generator"]:
+            raise IdeaEngineError(f"Category or generator mismatch for idea: {idea['idea_id']}")
+        if not str(idea.get("concept", "")).strip() or not str(idea.get("learning_objective", "")).strip():
+            raise IdeaEngineError(f"Idea lacks a substantive concept or learning objective: {idea['idea_id']}")
     return ideas
 
 
@@ -216,16 +282,20 @@ def discover_book_ideas(
     if ledger.get("schema_version") != 1 or not isinstance(ledger.get("issued_idea_ids"), list):
         raise IdeaEngineError("Unsupported idea ledger")
     issued = set(ledger["issued_idea_ids"])
-    available = [dict(item) for item in IDEA_TEMPLATES if item["idea_id"] not in issued]
+    available = [
+        item for item in replenish_idea_catalogue(seed)
+        if item["idea_id"] not in issued
+    ]
     random.Random(seed).shuffle(available)
     if count > len(available):
         raise IdeaEngineError(
-            f"Requested {count} ideas, but only {len(available)} unused curated ideas remain"
+            f"Requested {count} ideas, but only {len(available)} unused ideas remain in the replenished catalogue"
         )
     selected = available[:count]
     for item in selected:
-        digest = hashlib.sha256((str(seed) + ":" + item["idea_id"]).encode("utf-8")).hexdigest()
-        item["variation_seed"] = int(digest[:8], 16)
+        if "variation_seed" not in item:
+            digest = hashlib.sha256((str(seed) + ":" + item["idea_id"]).encode("utf-8")).hexdigest()
+            item["variation_seed"] = int(digest[:8], 16)
     ledger["issued_idea_ids"].extend(item["idea_id"] for item in selected)
     ledger["issued_idea_ids"] = list(dict.fromkeys(ledger["issued_idea_ids"]))
     ledger_file.parent.mkdir(parents=True, exist_ok=True)
