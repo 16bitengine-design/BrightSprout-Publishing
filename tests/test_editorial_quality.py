@@ -46,3 +46,49 @@ def test_editorial_preflight_never_claims_human_signoff():
     report = inspect_editorial_quality(plan)
     assert report["human_review_required"] is True
     assert set(report["human_signoffs"].values()) == {"pending"}
+
+
+
+def test_math_editorial_preflight_checks_computed_answers_against_companion():
+    plan = {
+        "title": "Mango Maths",
+        "age_range": {"min_age": 6, "max_age": 8},
+        "category": "educational",
+        "subject": "mathematics",
+        "pages": [
+            {"instruction": "Solve the sums.", "questions": [
+                {"question_id": "q1", "prompt": "7 + 5 = ____"},
+                {"question_id": "q2", "prompt": "14 − 6 = ____"},
+            ]}
+        ] + [{"text": f"Practice page {i}"} for i in range(7)],
+        "companion_edition": {"type": "solutions", "pages": [
+            {"answers": [
+                {"question_id": "q1", "answer": 12},
+                {"question_id": "q2", "answer": 9},
+            ]}
+        ]},
+    }
+    report = inspect_editorial_quality(plan)
+    assert report["assessment_integrity"]["checked"] is True
+    assert report["assessment_integrity"]["passed"] is False
+    assert any("answer key mismatch" in item for item in report["assessment_integrity"]["issues"])
+
+
+def test_puzzle_editorial_preflight_detects_wrong_pattern_answer():
+    plan = {
+        "title": "Pattern Puzzles",
+        "age_range": {"min_age": 3, "max_age": 5},
+        "category": "puzzle",
+        "pages": [
+            {"instruction": "Choose what comes next.", "puzzles": [
+                {"puzzle_id": "p1", "type": "shape_pattern", "prompt": "● ▲ ● ▲ ● ?", "answer": "●"}
+            ]}
+        ] + [{"instruction": f"Solve puzzle page {i}."} for i in range(11)],
+        "companion_edition": {"type": "answer_key", "pages": [
+            {"answers": [{"puzzle_id": "p1", "answer": "●", "explanation": "The pattern alternates."}]}
+        ]},
+    }
+    report = inspect_editorial_quality(plan)
+    assert report["assessment_integrity"]["checked"] is True
+    assert report["assessment_integrity"]["passed"] is False
+    assert any("incorrect answer" in item for item in report["assessment_integrity"]["issues"])
