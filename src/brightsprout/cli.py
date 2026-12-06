@@ -195,6 +195,7 @@ def main() -> None:
     release.add_argument("--full-wrap-pdf", type=Path, required=True)
     release.add_argument("--printer-spec", type=Path, required=True)
     release.add_argument("--signoffs", type=Path, required=True)
+    release.add_argument("--pdf-preflight-report", type=Path, required=True)
     release.add_argument("--output", type=Path, default=Path("build/commercial-release"))
     discover_ideas = sub.add_parser("discover-book-ideas", help="Discover fresh curated book concepts without repeating issued ideas")
     discover_ideas.add_argument("--count", type=int, default=16)
@@ -363,7 +364,7 @@ def main() -> None:
         if args.command == "build-commercial-release":
             archive = build_commercial_release_package(
                 args.plan, args.interior_pdf, args.full_wrap_pdf,
-                args.printer_spec, args.signoffs, args.output,
+                args.printer_spec, args.signoffs, args.pdf_preflight_report, args.output,
             )
             print(f"Commercial release package assembled: {archive}")
             return
