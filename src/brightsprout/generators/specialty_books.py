@@ -123,18 +123,71 @@ REFERENCE_ENTRIES = [
     ("Living things", "Living things grow, use energy and respond to their surroundings.", "Animals and plants have different needs and life processes.", "Treat living things gently."),
 ]
 
+REFERENCE_TOPIC_BANKS = {
+    "east_african_wildlife": [
+        ("Elephants", "Elephants are large mammals that live in parts of Africa and Asia.", "They use their trunks to smell, drink, grasp and communicate.", "Observe elephants only in safe, responsible wildlife settings."),
+        ("Giraffes", "Giraffes are tall mammals with long necks and patterned coats.", "Their height helps them reach leaves high in trees.", "Wild giraffes should be watched from a safe distance."),
+        ("Zebras", "Zebras are African equids with distinctive black-and-white stripes.", "Each zebra has a unique stripe pattern.", "Never approach or feed wild animals."),
+        ("Lions", "Lions are social cats that live in groups called prides.", "Lions are predators and play a role in food webs.", "Learn about lions through books or guided wildlife visits."),
+        ("Hippos", "Hippos are large mammals that spend much time in water.", "They come onto land to graze and can be dangerous.", "Stay far from riverbanks where hippos may be present."),
+        ("Flamingos", "Flamingos are long-legged birds that often feed in shallow water.", "Their food can contribute to the pink colour of their feathers.", "Watch water birds quietly without disturbing them."),
+        ("Chameleons", "Chameleons are reptiles with independently moving eyes.", "Many chameleons can change colour for communication and temperature control.", "Do not handle wild reptiles."),
+        ("Weaver Birds", "Many weaver birds build woven nests from plant fibres.", "Nest building can be part of courtship and breeding behaviour.", "Observe nests without touching or disturbing them."),
+        ("African Penguins", "African penguins are seabirds that live along the southern African coast.", "They are adapted for swimming and catching fish.", "Protect coastal habitats and never disturb nesting birds."),
+        ("Termites", "Termites are insects that live in organised colonies.", "Some termites help break down dead plant material and improve soil processes.", "Observe termite mounds without damaging them."),
+        ("Frogs", "Frogs are amphibians; many begin life as tadpoles in water.", "Their life cycle links aquatic and land environments.", "Look without collecting wild frogs or tadpoles."),
+        ("Pollinators", "Bees and other animals can move pollen between flowers.", "Pollination helps many plants produce seeds and fruit.", "Watch insects calmly and do not disturb nests."),
+    ],
+    "everyday_science": [
+        ("Pushes and Pulls", "A force is a push or a pull that can change an object's motion.", "Forces can make objects start moving, stop or change direction.", "Use safe, light objects and keep pathways clear."),
+        ("Light and Shadows", "Light travels from sources such as the Sun and lamps.", "An object can make a shadow when it blocks light.", "Never look directly at the Sun or into bright lamps."),
+        ("Sound", "Sound is produced by vibrations.", "Vibrations travel through materials and can reach our ears.", "Keep sounds at a comfortable volume."),
+        ("Magnets", "Magnets attract some materials, including iron.", "Not every metal is attracted to an ordinary magnet.", "Use large, child-safe magnets with adult guidance."),
+        ("States of Water", "Water can exist as ice, liquid water and water vapour.", "Heating and cooling can change water between these states.", "Never taste unknown liquids or handle hot water."),
+        ("Plant Needs", "Plants need light, water, air and suitable nutrients to grow.", "Different plants need different growing conditions.", "Wash hands after gardening."),
+        ("Day and Night", "Earth rotates, giving places alternating periods of daylight and darkness.", "The Sun appears to move across the sky because Earth rotates.", "Never look directly at the Sun."),
+        ("Materials", "Materials have properties such as flexibility, hardness and absorbency.", "These properties help people choose materials for different uses.", "Test only clean, familiar materials with adult guidance."),
+        ("The Water Cycle", "Water moves through evaporation, condensation and precipitation.", "The water cycle continually moves water through the environment.", "Never drink untreated water."),
+        ("Soil", "Soil contains mineral particles, organic matter, air and water.", "Healthy soil supports plant roots and many living organisms.", "Wash hands after touching soil."),
+        ("Simple Machines", "Levers, wheels and pulleys can make some tasks easier.", "Simple machines change how a force is applied.", "Use only stable, age-appropriate demonstration models."),
+        ("Food Chains", "A food chain shows how energy passes between living things.", "Plants often form the starting point of land food chains.", "Observe wildlife without disturbing it."),
+    ],
+    "farming_reference": [
+        ("Preparing Soil", "Soil provides support, water and nutrients for many crops.", "Adding suitable organic matter can improve some soils.", "Use clean tools and wash hands after handling soil."),
+        ("Choosing Seeds", "Different crops grow best under different conditions.", "Seed choice should match local climate, soil and available water.", "Ask a knowledgeable adult before planting unfamiliar seeds."),
+        ("Watering Crops", "Plants need water, but too much water can harm roots.", "Watering needs depend on the crop, soil and weather.", "Use clean water and avoid slippery work areas."),
+        ("Compost", "Compost is made as suitable organic materials break down.", "Finished compost can add organic matter to soil.", "Do not handle waste or compost without adult guidance."),
+        ("Mulching", "Mulch is a layer of material placed on the soil surface.", "Suitable mulch can help reduce water loss and limit some weeds.", "Use clean plant material and avoid sharp or mouldy waste."),
+        ("Crop Rotation", "Crop rotation means growing different crop groups in sequence.", "Rotation can help manage some pests and maintain soil health.", "Choose crops suited to the local growing season."),
+        ("Pollination on Farms", "Some crops depend on insects or other animals to move pollen.", "Pollination can support fruit and seed production.", "Do not disturb or handle pollinator nests."),
+        ("Weed Management", "Weeds are plants growing where they are not wanted.", "Managing weeds can reduce competition for water, light and nutrients.", "Never use chemicals without trained adult supervision."),
+        ("Harvesting Carefully", "Crops are harvested when they reach a suitable stage.", "Careful harvesting helps protect food quality and reduce waste.", "Use safe tools only with adult supervision."),
+        ("Storing Harvests", "Dry, clean and suitable storage helps protect many harvested foods.", "Different crops need different storage conditions.", "Never eat food that is mouldy or spoiled."),
+        ("Farm Records", "Farmers can keep records of planting, weather and harvests.", "Records help compare results and plan future work.", "Keep records with dates and clear units."),
+        ("Protecting Water", "Clean water is important for people, animals and crops.", "Careful water use helps farms and communities.", "Do not drink water unless it is known to be safe."),
+    ],
+}
+
+
 
 def create_reference_book_plan(
     output: str | Path, title: str = "Discover Our World",
     age_band: str = "6-8", pages: int = 12,
     variation_seed: int = 0,
+    topic_lens: str | None = None,
 ) -> Path:
-    """Create a topic-card reference book from a small, review-required fact bank."""
+    """Create a topic-card reference book from a curated, review-required fact bank."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 12:
         raise ValueError("knowledge/reference books require at least 12 pages")
-    if pages > len(REFERENCE_ENTRIES):
-        raise ValueError(f"reference draft currently supports at most {len(REFERENCE_ENTRIES)} distinct topics")
-    entries = _varied(REFERENCE_ENTRIES, variation_seed)
+    if topic_lens is not None:
+        if topic_lens not in REFERENCE_TOPIC_BANKS:
+            raise ValueError(f"Unsupported reference topic lens: {topic_lens}")
+        source_entries = REFERENCE_TOPIC_BANKS[topic_lens]
+    else:
+        source_entries = REFERENCE_ENTRIES
+    if pages > len(source_entries):
+        raise ValueError(f"reference draft currently supports at most {len(source_entries)} distinct topics for this lens")
+    entries = _varied(source_entries, variation_seed)
     pages_data = []
     for index in range(pages):
         topic, fact, detail, prompt = entries[index % len(entries)]
