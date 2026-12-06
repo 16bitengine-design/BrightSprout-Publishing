@@ -98,7 +98,7 @@ def test_puzzle_variation_seed_changes_real_puzzle_content(tmp_path: Path):
     assert puzzles_a != puzzles_b
 
 
-@pytest.mark.parametrize("generator", ["early_learning", "reference", "stem", "comic"])
+@pytest.mark.parametrize("generator", ["early_learning", "reference", "stem", "comic", "reading_comprehension", "activity", "poetry", "life_skills"])
 def test_specialist_variation_seed_changes_real_page_content(tmp_path: Path, generator: str):
     base = dict(next(idea for idea in IDEA_TEMPLATES if idea["generator"] == generator))
     first = _create_plan({**base, "variation_seed": 0}, tmp_path / f"{generator}-a.json")
