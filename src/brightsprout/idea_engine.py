@@ -240,7 +240,7 @@ def _create_plan(idea: dict[str, Any], path: Path) -> Path:
     if generator == "colouring_book":
         return create_colouring_book_plan(
             path, title, idea.get("hero", "elephant"),
-            idea.get("setting", "a friendly woodland"), age_band, pages,
+            idea.get("setting", "a friendly woodland"), age_band, pages, idea.get("variation_seed", 0), idea.get("variation_seed", 0), idea.get("variation_seed", 0),
         )
     if generator == "picture_book":
         return create_picture_book_plan(
