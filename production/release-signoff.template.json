@@ -1,0 +1,13 @@
+{
+  "reviewer": "",
+  "approval_date": "",
+  "approvals": {
+    "editorial": false,
+    "educational_accuracy": false,
+    "safeguarding": false,
+    "originality_and_rights": false,
+    "visual_artwork": false,
+    "printer_preflight": false
+  },
+  "notes": "Replace each false value only after the named review has actually been completed. Never use automated test results as a substitute for human sign-off."
+}
