@@ -62,3 +62,30 @@ def test_brightpath_story_arcs_are_distinct_and_not_randomly_reordered():
 def test_comic_generator_rejects_unknown_story_arcs(tmp_path):
     with pytest.raises(ValueError, match="Unsupported comic story lens"):
         create_comic_plan(tmp_path / "invalid.json", topic_lens="borrowed_superhero_world")
+
+@pytest.mark.parametrize("seed, expected_arc", [
+    (0, "garden_mystery"),
+    (1, "market_adventure"),
+    (2, "clean_neighbourhood"),
+])
+def test_default_comic_route_uses_brightpath_heroes_and_complete_panels(
+    tmp_path, seed, expected_arc
+):
+    path = create_comic_plan(
+        tmp_path / f"default-{seed}.json",
+        variation_seed=seed,
+        pages=8,
+    )
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    assert plan["story_arc"] == expected_arc
+    assert len(plan["pages"]) == 8
+    assert all(len(page["panels"]) == 3 for page in plan["pages"])
+    assert all(
+        panel.get("acting") and panel.get("dialogue") and panel.get("visual")
+        for page in plan["pages"] for panel in page["panels"]
+    )
+    serialized = json.dumps(plan)
+    assert "Maya" not in serialized
+    assert "Kito" in serialized
+    assert "Brightpath Crew" in serialized
+
