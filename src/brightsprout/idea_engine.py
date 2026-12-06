@@ -406,7 +406,7 @@ def _create_plan_unannotated(idea: dict[str, Any], path: Path) -> Path:
     if generator == "math_workbook":
         return create_math_workbook_plan(path, title, age_band, pages, idea.get("operations"), idea.get("variation_seed", 0))
     if generator == "reading_comprehension":
-        return create_reading_comprehension_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
+        return create_reading_comprehension_plan(path, title, age_band, pages, idea.get("variation_seed", 0), idea.get("catalogue_lens"))
     if generator == "puzzle":
         return create_puzzle_book_plan(path, title, age_band, pages, idea.get("puzzle_types"), idea.get("variation_seed", 0))
     if generator == "activity":
