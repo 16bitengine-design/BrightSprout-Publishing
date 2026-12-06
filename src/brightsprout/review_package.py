@@ -44,7 +44,7 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
     editorial_report = inspect_editorial_quality(plan)
     editorial_report_path = destination / "editorial-quality-report.json"
     editorial_report_path.write_text(
-        json.dumps(editorial_report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(editorial_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     if not editorial_report["passed"]:
         # Preserve a diagnostic package, but never let automated content defects
@@ -52,6 +52,12 @@ def build_review_package(plan_path: str | Path, output_dir: str | Path) -> Path:
         editorial_blocked = True
     else:
         editorial_blocked = False
+
+    artwork_report = inspect_plan_artwork(plan, source.parent)
+    artwork_report_path = destination / "artwork-preflight-report.json"
+    artwork_report_path.write_text(
+        json.dumps(artwork_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
     source_copy = destination / "source-plan.json"
     asset_files: list[Path] = []
