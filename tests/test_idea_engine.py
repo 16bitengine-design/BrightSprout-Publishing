@@ -143,3 +143,27 @@ def test_narrative_variation_seed_changes_coherent_story_content(tmp_path: Path,
     assert text_a != text_b
     assert all(page.get("story_beat") for page in a["pages"])
     assert all(page.get("story_beat") for page in b["pages"])
+
+
+@pytest.mark.parametrize("generator", ["fairy_tale", "chapter_book"])
+def test_long_form_narratives_change_with_variation_seed(tmp_path: Path, generator: str):
+    base = dict(next(idea for idea in IDEA_TEMPLATES if idea["generator"] == generator))
+    first = _create_plan({**base, "variation_seed": 0}, tmp_path / f"{generator}-a.json")
+    second = _create_plan({**base, "variation_seed": 1}, tmp_path / f"{generator}-b.json")
+    a = json.loads(first.read_text(encoding="utf-8"))
+    b = json.loads(second.read_text(encoding="utf-8"))
+    assert len(a["pages"]) == len(b["pages"])
+    text_a = " ".join(page.get("text") or page.get("story_text", "") for page in a["pages"])
+    text_b = " ".join(page.get("text") or page.get("story_text", "") for page in b["pages"])
+    assert text_a != text_b
+    if generator == "fairy_tale":
+        assert set(a["story_beats"]) == set(b["story_beats"])
+
+
+def test_toddler_picture_book_variation_changes_discovery(tmp_path: Path):
+    base = dict(next(idea for idea in IDEA_TEMPLATES if idea["generator"] == "picture_book" and idea["age_band"] == "0-2"))
+    first = _create_plan({**base, "variation_seed": 0}, tmp_path / "toddler-a.json")
+    second = _create_plan({**base, "variation_seed": 1}, tmp_path / "toddler-b.json")
+    a = json.loads(first.read_text(encoding="utf-8"))
+    b = json.loads(second.read_text(encoding="utf-8"))
+    assert [page["text"] for page in a["pages"]] != [page["text"] for page in b["pages"]]
