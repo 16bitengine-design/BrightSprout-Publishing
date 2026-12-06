@@ -48,7 +48,6 @@ def test_editorial_preflight_never_claims_human_signoff():
     assert set(report["human_signoffs"].values()) == {"pending"}
 
 
-
 def test_math_editorial_preflight_checks_computed_answers_against_companion():
     plan = {
         "title": "Mango Maths",
@@ -93,6 +92,7 @@ def test_puzzle_editorial_preflight_detects_wrong_pattern_answer():
     assert report["assessment_integrity"]["passed"] is False
     assert any("incorrect answer" in item for item in report["assessment_integrity"]["issues"])
 
+
 def _comic_plan_for_editorial_test():
     return {
         "title": "The Brightpath Crew",
@@ -127,6 +127,13 @@ def test_comic_editorial_preflight_reads_panel_content_and_accepts_valid_panels(
     assert not any("Comic page" in item for item in report["blockers"])
 
 
+def test_comic_editorial_preflight_accepts_the_generator_group_label():
+    plan = _comic_plan_for_editorial_test()
+    plan["pages"][0]["panels"][2]["character"] = "All four"
+    report = inspect_editorial_quality(plan)
+    assert not any("unknown character reference" in item for item in report["blockers"])
+
+
 def test_comic_editorial_preflight_blocks_missing_panel_dialogue_and_static_acting():
     plan = _comic_plan_for_editorial_test()
     plan["pages"][0]["panels"][1]["dialogue"] = ""
@@ -152,4 +159,3 @@ def test_comic_editorial_preflight_blocks_missing_takeaway_and_short_panel_seque
     report = inspect_editorial_quality(plan)
     assert any("learning takeaway is missing" in item for item in report["blockers"])
     assert any("at least three structured panels" in item for item in report["blockers"])
-
