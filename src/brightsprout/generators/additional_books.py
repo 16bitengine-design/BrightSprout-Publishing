@@ -8,6 +8,7 @@ labelled as a draft and remains subject to age, editorial and pedagogical review
 from __future__ import annotations
 
 import json
+import random
 import re
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,13 @@ AGE_BANDS = {
     "9-10": (9, 10),
     "11-13": (11, 13),
 }
+
+
+def _varied(items: list[Any], variation_seed: int) -> list[Any]:
+    """Deterministically reorder independent content cards using the supplied seed."""
+    if not isinstance(variation_seed, int) or isinstance(variation_seed, bool):
+        raise ValueError("variation_seed must be an integer")
+    return random.Random(variation_seed).sample(items, k=len(items))
 
 
 def _slug(value: str) -> str:
@@ -264,16 +272,17 @@ POEMS = [
 
 def create_poetry_book_plan(
     output: str | Path, title: str = "Little Poems for Bright Days",
-    age_band: str = "6-8", pages: int = 12,
+    age_band: str = "6-8", pages: int = 12,\n    variation_seed: int = 0,
 ) -> Path:
     """Create original short poems with a theme and read-aloud notes."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("poetry books require at least 8 pages")
     if pages > len(POEMS):
         raise ValueError(f"poetry draft currently supports at most {len(POEMS)} distinct poems")
+    poems = _varied(POEMS, variation_seed)
     result = []
     for index in range(pages):
-        heading, poem = POEMS[index % len(POEMS)]
+        heading, poem = poems[index % len(poems)]
         result.append({
             "page_id": f"poem-{index + 1:03d}",
             "heading": heading,
@@ -317,7 +326,7 @@ READING_PASSAGES = [
 
 def create_reading_comprehension_plan(
     output: str | Path, title: str = "Read, Think and Understand",
-    age_band: str = "6-8", pages: int = 8,
+    age_band: str = "6-8", pages: int = 8,\n    variation_seed: int = 0,
 ) -> Path:
     """Create original reading passages with questions and a matched answer guide."""
     if age_band not in {"6-8", "9-10"}:
@@ -326,9 +335,10 @@ def create_reading_comprehension_plan(
         raise ValueError("reading-comprehension books require at least 8 pages")
     if pages > len(READING_PASSAGES):
         raise ValueError(f"reading-comprehension draft currently supports at most {len(READING_PASSAGES)} distinct passages")
+    passages = _varied(READING_PASSAGES, variation_seed)
     pages_data, answer_pages = [], []
     for index in range(pages):
-        heading, passage, questions = READING_PASSAGES[index]
+        heading, passage, questions = passages[index]
         page_questions, page_answers = [], []
         for question_index, (prompt, answer) in enumerate(questions, start=1):
             question_id = f"reading-{index + 1:03d}-{question_index:02d}"
@@ -368,16 +378,17 @@ LIFE_SKILLS = [
 
 def create_life_skills_plan(
     output: str | Path, title: str = "Everyday Choices: Life Skills for Kids",
-    age_band: str = "6-8", pages: int = 8,
+    age_band: str = "6-8", pages: int = 8,\n    variation_seed: int = 0,
 ) -> Path:
     """Create scenario-based life-skills lessons with answer guidance."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 8:
         raise ValueError("life-skills books require at least 8 pages")
     if pages > len(LIFE_SKILLS):
         raise ValueError(f"life-skills draft currently supports at most {len(LIFE_SKILLS)} distinct scenarios")
+    skills = _varied(LIFE_SKILLS, variation_seed)
     pages_data, answer_pages = [], []
     for index in range(pages):
-        skill, scenario, options, answer_index, explanation = LIFE_SKILLS[index % len(LIFE_SKILLS)]
+        skill, scenario, options, answer_index, explanation = skills[index % len(skills)]
         question_id = f"choice-{index + 1:03d}"
         pages_data.append({
             "page_id": f"page-{index + 1:03d}",
@@ -420,16 +431,17 @@ ACTIVITY_SETS = [
 
 def create_activity_book_plan(
     output: str | Path, title: str = "Think, Choose and Explore",
-    age_band: str = "6-8", pages: int = 12,
+    age_band: str = "6-8", pages: int = 12,\n    variation_seed: int = 0,
 ) -> Path:
     """Create varied selection-based activities with a matched answer guide."""
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 12:
         raise ValueError("activity books require at least 12 pages")
     if pages > len(ACTIVITY_SETS):
         raise ValueError(f"activity-book draft currently supports at most {len(ACTIVITY_SETS)} distinct activities")
+    activities = _varied(ACTIVITY_SETS, variation_seed)
     pages_data, answer_pages = [], []
     for index in range(pages):
-        heading, instruction, options, answers = ACTIVITY_SETS[index % len(ACTIVITY_SETS)]
+        heading, instruction, options, answers = activities[index % len(activities)]
         question_id = f"activity-{index + 1:03d}"
         pages_data.append({
             "page_id": f"page-{index + 1:03d}",
