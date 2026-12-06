@@ -1,0 +1,11 @@
+{
+  "printer_name": "",
+  "binding": "",
+  "trim_width_mm": 148,
+  "trim_height_mm": 210,
+  "bleed_mm": null,
+  "spine_width_mm": null,
+  "safe_margin_mm": null,
+  "back_cover_copy": "",
+  "notes": "Obtain all measurements and PDF/export requirements directly from the selected printer. Do not guess bleed, spine width, safe margins, colour profile or PDF/X requirements."
+}
