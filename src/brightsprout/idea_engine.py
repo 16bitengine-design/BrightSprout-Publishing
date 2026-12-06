@@ -274,7 +274,7 @@ def _create_plan(idea: dict[str, Any], path: Path) -> Path:
     if generator == "activity":
         return create_activity_book_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "beginner_reader":
-        return create_beginner_reader_plan(path, title, age_band, pages)
+        return create_beginner_reader_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "chapter_book":
         return create_chapter_book_plan(path, title, age_band, pages, idea.get("variation_seed", 0))
     if generator == "poetry":
