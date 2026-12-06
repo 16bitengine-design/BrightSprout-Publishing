@@ -292,3 +292,28 @@ def test_catalogue_variants_have_distinct_generator_page_content(tmp_path: Path)
             for page in b["pages"]
         ]
         assert content_a != content_b, f"{generator} variants only differ in metadata"
+
+
+
+def test_idea_validation_rejects_lens_from_an_unrelated_generator():
+    from brightsprout.idea_engine import replenish_idea_catalogue
+
+    variant = next(
+        idea for idea in replenish_idea_catalogue(2032)
+        if idea.get("catalogue_parent_id") and idea["generator"] == "math_workbook"
+    )
+    variant["catalogue_lens"] = "woodland_wisdom"
+    with pytest.raises(IdeaEngineError, match="not supported by generator"):
+        validate_book_ideas({"schema_version": 1, "ideas": [variant]})
+
+
+def test_idea_validation_rejects_catalogue_variant_without_variation_seed():
+    from brightsprout.idea_engine import replenish_idea_catalogue
+
+    variant = next(
+        idea for idea in replenish_idea_catalogue(2033)
+        if idea.get("catalogue_parent_id")
+    )
+    variant.pop("variation_seed")
+    with pytest.raises(IdeaEngineError, match="variation seed"):
+        validate_book_ideas({"schema_version": 1, "ideas": [variant]})
