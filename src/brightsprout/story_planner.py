@@ -110,6 +110,110 @@ def create_story_plan(
             ("And whenever the river sang, the friends remembered what they could do together.", "A joyful woodland gathering beside the healthy river at sunset."),
         ]),
     ]
+
+    if variation_seed % 3 == 1:
+        story_sections = [
+            ("beginning_and_setting", [
+                ("Morning light warmed the {setting}. {name} noticed that the rainwater jars were nearly empty.", "Sunrise over the {setting}; {name} checks nearly empty rainwater jars."),
+                ("The garden soil had become hard, and young plants were beginning to droop.", "Dry garden beds and drooping seedlings."),
+                ("A folded planting note had blown beneath a bench.", "A folded paper lies beneath a garden bench."),
+                ("The note showed an old rainwater route that no one used any more.", "A simple old water-channel sketch on a note."),
+            ]),
+            ("introduction_of_main_characters", [
+                ("{name} met Tuli, who remembered the garden before the dry seasons.", "{name} talks with Tuli beside the garden."),
+                ("Kena arrived with news that the hillside tank still held some water.", "Kena the bird arrives with a message from the hill."),
+                ("Biko offered to help, but the friends agreed to ask the village elder first.", "Biko joins the group as they prepare to ask an elder."),
+                ("The friends promised to make a careful plan and share the work.", "Friends make a teamwork plan beneath a tree."),
+            ]),
+            ("important_events_and_decisions", [
+                ("The elder showed them the old channel and explained where it began.", "An elder points to an old rainwater channel."),
+                ("The group found leaves and soil blocking the shallow channel.", "Leaves and soil block a shallow channel."),
+                ("They marked the blocked places without entering unsafe ground.", "Friends mark safe places along the channel."),
+                ("Tuli explained how water should flow gently towards the garden.", "Tuli shows the gentle slope towards the garden."),
+                ("Kena spotted a cracked jar near the storage shelter.", "Kena points out a cracked storage jar."),
+                ("The friends told the elder instead of trying to lift it themselves.", "Friends speak with the elder beside the cracked jar."),
+                ("The elder arranged safe tools and adult help for the work.", "Adults prepare suitable tools for clearing the channel."),
+                ("The friends collected only light leaves and loose twigs.", "Children gather light leaves and twigs safely."),
+                ("They placed the collected plant matter in a compost area.", "A tidy compost area beside the garden."),
+                ("A small test pour showed where the channel still leaked.", "A careful water test reveals a small leak."),
+                ("The elder showed them how to guide water around the damaged edge.", "An adult demonstrates a safe channel repair."),
+                ("The friends carried labels to mark the new water route.", "Children place clear labels beside the channel."),
+                ("They checked that the route did not cross the walking path.", "A clear walking path beside the water channel."),
+                ("The group made a simple watering timetable for the seedlings.", "A watering timetable on a garden noticeboard."),
+                ("Each friend chose a fair task and promised to save water.", "Friends agree on fair jobs and careful water use."),
+                ("Clouds gathered beyond the hill as the channel was made ready.", "Clouds gather above the restored channel."),
+            ]),
+            ("climax_or_turning_point", [
+                ("The first rain began, and water entered the channel.", "First rain flows into the channel."),
+                ("A small branch floated towards the narrow bend.", "A branch drifts towards a bend in the channel."),
+                ("The children stepped back while the elder cleared it safely.", "An adult safely removes the branch as children watch."),
+                ("The water travelled around the bend without flooding the path.", "Water flows through the channel beside a dry path."),
+                ("It reached the garden jars and filled them slowly.", "Rainwater fills clean storage jars."),
+                ("The seedlings lifted their leaves after a careful watering.", "Healthy seedlings receive a gentle watering."),
+            ]),
+            ("resolution_and_ending", [
+                ("The garden began to look green again.", "Green seedlings grow in the garden."),
+                ("The friends shared the water timetable with their neighbours.", "Friends show neighbours the watering timetable."),
+                ("The elder thanked everyone for planning before the rain arrived.", "The elder thanks the group."),
+                ("The children learned that small repairs can protect a shared resource.", "Friends look at the repaired water channel."),
+                ("They planted suitable grasses beside the channel to protect the soil.", "Native grasses grow beside the channel."),
+                ("The garden produced food for the community.", "Families harvest vegetables from the garden."),
+                ("The friends promised to check the channel after every heavy shower.", "Friends inspect the channel with an adult after rain."),
+                ("And the garden flourished because the whole community cared for it.", "A joyful community garden beneath a bright sky."),
+            ]),
+        ]
+    elif variation_seed % 3 == 2:
+        story_sections = [
+            ("beginning_and_setting", [
+                ("A heavy storm crossed the {setting} during the night.", "Storm clouds pass over the {setting}."),
+                ("By morning, the little river was rushing faster than usual.", "A fast-flowing river after heavy rain."),
+                ("The path beside the river had begun to wash away.", "A washed riverbank beside a public path."),
+                ("{name} knew that the small animals needed a safer route.", "{name} looks concerned at the damaged riverbank."),
+            ]),
+            ("introduction_of_main_characters", [
+                ("{name} met Tuli, who knew the safest high ground.", "{name} meets Tuli on higher ground."),
+                ("Kena flew in with news from animals near the old crossing.", "Kena brings a message from the far riverbank."),
+                ("Biko wanted to rush across, but the friends stopped and thought.", "Biko pauses as friends point out the dangerous water."),
+                ("They agreed to tell the elder and keep everyone away from the fast water.", "Friends speak with an elder from a safe place."),
+            ]),
+            ("important_events_and_decisions", [
+                ("The elder asked everyone to use the marked high path.", "An elder points to the marked high path."),
+                ("The friends helped place clear warning signs beside the river.", "Warning signs beside a fast-flowing river."),
+                ("They counted the small animals waiting on the far side.", "Small animals wait together on higher ground."),
+                ("Kena carried a message to the families beyond the bend.", "Kena flies over the river carrying a message."),
+                ("Tuli found an old route that stayed well above the water.", "Tuli points to a higher route through the grass."),
+                ("The friends checked the route with the elder before guiding anyone.", "An adult checks the high path with the friends."),
+                ("They moved loose stones away from the walking route.", "Adults clear loose stones from a safe path."),
+                ("Biko noticed that one warning sign had fallen flat.", "Biko notices a fallen warning sign."),
+                ("The group asked an adult to secure it again.", "An adult safely fixes the warning sign."),
+                ("They gathered dry branches for a simple path marker.", "Children gather small dry branches away from the river."),
+                ("The elder explained why nobody should enter the fast water.", "An elder explains river safety to the group."),
+                ("The friends guided the smallest animals along the high route.", "Friends guide small animals along a safe high path."),
+                ("They paused at a sheltered place until the rain eased.", "Animals rest at a sheltered place away from the river."),
+                ("The river carried branches past the old crossing.", "Branches float downstream past the damaged crossing."),
+                ("The friends recorded where the bank needed help later.", "A simple drawing marks the damaged bank."),
+                ("The elder organised a community check for the next morning.", "Neighbours plan a supervised riverbank check."),
+            ]),
+            ("climax_or_turning_point", [
+                ("A fresh surge reached the old crossing.", "A surge of water reaches the damaged crossing."),
+                ("The friends heard a small animal calling from the safe high bank.", "A small animal calls from a safe raised bank."),
+                ("They told the elder, who brought trained helpers.", "Friends alert the elder and trained helpers arrive."),
+                ("The helpers guided the animal along the marked high route.", "Helpers guide the animal to safety along the high route."),
+                ("Everyone stayed away from the water until it slowed.", "The group waits safely as the river begins to slow."),
+                ("The river settled, leaving the community ready to repair the bank.", "The river calms beside the damaged bank."),
+            ]),
+            ("resolution_and_ending", [
+                ("The friends helped the elder make a plan for restoring the path.", "Friends and elder plan a safe riverbank restoration."),
+                ("Neighbours planted suitable grasses where the soil was bare.", "Neighbours plant grasses along the bank."),
+                ("The community placed stronger signs near the crossing.", "Clear river safety signs stand beside the path."),
+                ("The small animals used the high route until the crossing was repaired.", "Small animals travel along the safe raised path."),
+                ("The friends learned that asking for help is part of being brave.", "Friends listen to the elder and smile."),
+                ("They promised to respect warning signs after every storm.", "A warning sign stands clearly after the storm."),
+                ("The river flowed calmly through the green valley again.", "A calmer river winds through a green valley."),
+                ("And the friends remembered that a safe community looks after every neighbour.", "A peaceful gathering of woodland friends at sunset."),
+            ]),
+        ]
+
     pages: list[dict[str, Any]] = []
     for beat, entries in story_sections:
         for story_text, scene in entries:
