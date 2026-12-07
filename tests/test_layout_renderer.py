@@ -178,3 +178,37 @@ def test_early_learning_options_render_as_separate_visual_choice_cards(tmp_path:
     assert all(option in extracted for option in expected_options)
     # Rounded card corners are drawn with cubic Bezier path operators.
     assert b" c" in page.get_contents().get_data()
+
+
+def test_visual_maths_scales_twenty_objects_to_stay_inside_content_width(tmp_path: Path, monkeypatch):
+    import brightsprout.layout_renderer as renderer
+
+    drawn = []
+
+    def capture_mango(_pdf, x, _y, size):
+        drawn.append((x, size))
+
+    class RecordingCanvas:
+        def setFillColor(self, _colour):
+            pass
+
+        def setFont(self, *_args):
+            pass
+
+        def drawString(self, x, *_args):
+            drawn.append((x, 0))
+
+    monkeypatch.setattr(renderer, "_draw_mango", capture_mango)
+    start_x = 12.0
+    max_width = 100.0
+    renderer._draw_visual_model(
+        RecordingCanvas(),
+        {"kind": "countable_objects", "object": "mango",
+         "left_count": 10, "right_count": 10, "operation": "addition"},
+        start_x, 300.0, max_width, "BrightSproutSans-Bold",
+        renderer.colors.HexColor("#174C3C"),
+    )
+
+    mangoes = [entry for entry in drawn if entry[1] > 0]
+    assert len(mangoes) == 20
+    assert max(x + size for x, size in mangoes) <= start_x + max_width
