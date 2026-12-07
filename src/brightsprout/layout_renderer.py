@@ -130,6 +130,40 @@ def _draw_visual_model(pdf: canvas.Canvas, model: dict[str, Any], x: float, top:
     return baseline - 3
 
 
+
+def _draw_option_card(
+    pdf: canvas.Canvas,
+    text: str,
+    number: int,
+    x: float,
+    top: float,
+    width: float,
+    style: ParagraphStyle,
+    palette: dict[str, colors.Color],
+    bottom_limit: float,
+) -> float:
+    """Render a readable, touch-friendly choice card for young readers."""
+    inner_width = width - 19 * mm
+    paragraph = Paragraph(_safe(text), style)
+    _, text_height = paragraph.wrap(inner_width, top - bottom_limit)
+    card_height = max(15 * mm, text_height + 7 * mm)
+    card_bottom = top - card_height
+    if card_bottom < bottom_limit:
+        raise LayoutError("Choice cards exceed the available page space; shorten the options")
+    pdf.setFillColor(palette["panel"])
+    pdf.roundRect(x, card_bottom, width, card_height, 3 * mm, fill=1, stroke=0)
+    pdf.setFillColor(palette["accent"])
+    pdf.roundRect(x, card_bottom, 2 * mm, card_height, 1 * mm, fill=1, stroke=0)
+    badge_x = x + 8 * mm
+    badge_y = card_bottom + card_height / 2
+    pdf.setFillColor(palette["primary"])
+    pdf.circle(badge_x, badge_y, 4 * mm, fill=1, stroke=0)
+    pdf.setFillColor(colors.white)
+    pdf.setFont(style.fontName, 8)
+    pdf.drawCentredString(badge_x, badge_y - 2.7, str(number))
+    paragraph.drawOn(pdf, x + 15 * mm, card_bottom + (card_height - text_height) / 2)
+    return card_bottom - 3 * mm
+
 def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                page_number: int, page_count: int, page_size: tuple[float, float],
                edition: str = "original") -> None:
@@ -272,9 +306,10 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             cursor = _paragraph(pdf, page["instruction"], margin, cursor,
                                 content_width, body_style, cursor - bottom)
         for option_index, option in enumerate(page.get("options", []), start=1):
-            cursor = _paragraph(pdf, f"{option_index}. {option}",
-                                margin + 3 * mm, cursor, content_width - 3 * mm,
-                                body_style, cursor - bottom)
+            cursor = _draw_option_card(
+                pdf, str(option), option_index, margin, cursor, content_width,
+                body_style, palette, bottom,
+            )
         if page.get("child_action"):
             cursor = _paragraph(pdf, "Circle, match or select the answer. No drawing is required.",
                                 margin, cursor, content_width, small_style, cursor - bottom)
@@ -321,9 +356,10 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                                 content_width, body_style, cursor - bottom)
         options = page.get("options", [])
         for option_index, option in enumerate(options, start=1):
-            cursor = _paragraph(pdf, f"{option_index}.  {option}",
-                                margin + 4 * mm, cursor, content_width - 4 * mm,
-                                body_style, cursor - bottom)
+            cursor = _draw_option_card(
+                pdf, str(option), option_index, margin, cursor, content_width,
+                body_style, palette, bottom,
+            )
         if page.get("child_action"):
             cursor = _paragraph(pdf, "Choose one answer.", margin, cursor,
                                 content_width, small_style, cursor - bottom)
