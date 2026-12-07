@@ -204,3 +204,29 @@ def test_each_comic_page_causes_or_prepares_the_next_scene(tmp_path, arc):
     assert pages[-1]["sets_up_next"] == "The resolved story is shared with the community."
     bridges = [page["sets_up_next"] for page in pages[:-1]]
     assert len(bridges) == len(set(bridges)), "Each page transition must have its own causal bridge"
+
+
+@pytest.mark.parametrize("arc", ["garden_mystery", "market_adventure", "clean_neighbourhood"])
+def test_brightpath_heroes_keep_distinct_voice_directions_in_every_speaking_panel(
+    tmp_path, arc
+):
+    path = create_comic_plan(
+        tmp_path / f"voices-{arc}.json",
+        topic_lens=arc,
+        pages=8,
+    )
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    profiles = {hero["name"]: hero for hero in plan["hero_profiles"]}
+
+    assert set(profiles) == {"Amani", "Nia", "Kito", "Zuri"}
+    assert len({profile["voice"] for profile in profiles.values()}) == 4
+    assert all(profile["speech_habit"] for profile in profiles.values())
+
+    for page in plan["pages"]:
+        for panel in page["panels"]:
+            speaker = panel["character"]
+            if speaker in profiles:
+                assert panel["voice_direction"] == profiles[speaker]["voice"]
+            else:
+                assert speaker == "All four"
+                assert "shared team line" in panel["voice_direction"]
