@@ -157,12 +157,22 @@ def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
     paper, primary = palette["paper"], palette["primary"]
     pdf.setFillColor(paper)
     pdf.rect(0, 0, width, height, fill=1, stroke=0)
+
+    # A lively, child-centred cover frame: rounded colour band, soft corner
+    # shapes and small confetti marks. Keep the paper field light and printable.
+    pdf.setFillColor(colors.HexColor("#FFF2CC"))
+    pdf.circle(0, height, 34 * mm, fill=1, stroke=0)
+    pdf.setFillColor(colors.HexColor("#DDF3FA"))
+    pdf.circle(width, height * 0.58, 19 * mm, fill=1, stroke=0)
     pdf.setFillColor(primary)
-    pdf.rect(0, height - 13 * mm, width, 13 * mm, fill=1, stroke=0)
+    pdf.roundRect(8 * mm, height - 18 * mm, width - 16 * mm, 11 * mm,
+                  5.5 * mm, fill=1, stroke=0)
     pdf.setFillColor(palette["secondary"])
-    pdf.circle(width - 13 * mm, height - 13 * mm, 5 * mm, fill=1, stroke=0)
+    pdf.circle(width - 16 * mm, height - 12.5 * mm, 3.2 * mm, fill=1, stroke=0)
     pdf.setFillColor(palette["accent"])
-    pdf.circle(width - 24 * mm, height - 13 * mm, 2.8 * mm, fill=1, stroke=0)
+    pdf.circle(width - 25 * mm, height - 12.5 * mm, 2.1 * mm, fill=1, stroke=0)
+    pdf.setFillColor(colors.HexColor("#DDF4E7"))
+    pdf.circle(10 * mm, 28 * mm, 9 * mm, fill=1, stroke=0)
 
     margin = 13 * mm
     title = Paragraph(
@@ -177,6 +187,14 @@ def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
     if title_h > title_max_height:
         raise ValueError("Cover title is too long for the selected trim; shorten it before rendering")
     title_top = height - 25 * mm
+    title_panel_y = title_top - title_h - 4 * mm
+    title_panel_h = title_h + 9 * mm
+    pdf.setFillColor(colors.HexColor("#EEE7FF"))
+    pdf.roundRect(margin - 3 * mm, title_panel_y, width - 2 * margin + 6 * mm,
+                  title_panel_h, 5 * mm, fill=1, stroke=0)
+    pdf.setFillColor(palette["accent"])
+    pdf.circle(width - margin - 1 * mm, title_panel_y + title_panel_h - 2 * mm,
+               2.2 * mm, fill=1, stroke=0)
     title.drawOn(pdf, margin, title_top - title_h)
 
     subtitle = plan.get("subtitle") or plan.get("tagline") or "A BrightSprout book for curious young minds"
