@@ -116,7 +116,7 @@ def _draw_visual_model(pdf: canvas.Canvas, model: dict[str, Any], x: float, top:
     total = left + right
     gap = 1.5
     fixed_width = 15  # operator spacing plus the operator's reserved text width
-    required_gaps = max(0, total - 1) * gap
+    required_gaps = total * gap
     if total:
         available_for_objects = max_width - fixed_width - required_gaps
         if available_for_objects <= 0:
