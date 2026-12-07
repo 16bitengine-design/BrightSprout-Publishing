@@ -73,7 +73,7 @@ def test_comic_artwork_preflight_passes_distinct_valid_panel_assets(tmp_path):
         for panel_index, panel in enumerate(page["panels"]):
             asset = f"art-{page_index}-{panel_index}.png"
             Image.new(
-                "RGB", (1200, 1600),
+                "RGB", (2480, 1395),
                 (page_index * 20, panel_index * 50, 100),
             ).save(tmp_path / asset)
             panel["illustration_path"] = asset
