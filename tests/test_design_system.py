@@ -134,3 +134,24 @@ def test_interior_pdf_declares_white_page_background(tmp_path: Path):
     # ReportLab's white fill is encoded as RGB 1 1 1 before the full-page rectangle.
     assert b"1 1 1 rg" in content
     assert b" re f" in content
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("title", "An Extremely Long Cover Title " * 30,
+         "Cover title is too long"),
+        ("subtitle", "A subtitle that keeps going " * 40,
+         "Cover subtitle is too long"),
+    ],
+)
+def test_cover_renderer_rejects_copy_that_cannot_fit_without_overlap(
+    tmp_path: Path, field: str, value: str, message: str,
+):
+    plan = create_math_workbook_plan(tmp_path / f"long-{field}.json", pages=8)
+    data = json.loads(plan.read_text(encoding="utf-8"))
+    data[field] = value
+    plan.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=message):
+        render_cover_pdf(plan, tmp_path / f"long-{field}.pdf")
