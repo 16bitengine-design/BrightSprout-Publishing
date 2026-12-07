@@ -281,24 +281,28 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         scene = page.get("illustration_brief")
         if scene or page.get("illustration_path"):
             box_height = min(128 * mm, cursor - bottom - 8 * mm)
-            if box_height >= 28 * mm:
-                artwork = bool(page.get("illustration_path") or page.get("artwork_path"))
-                image_width = min(content_width - 6 * mm, (box_height - 6 * mm) * (874 / 1240)) if artwork else content_width
-                image_x = margin + (content_width - image_width) / 2
-                pdf.setFillColor(palette["panel"])
-                pdf.roundRect(image_x, cursor - box_height, image_width, box_height, 5, fill=1, stroke=0)
-                artwork_drawn = _draw_attached_artwork(
-                    pdf, plan, page, image_x + 3 * mm, cursor - box_height + 3 * mm,
-                    image_width - 6 * mm, box_height - 6 * mm,
+            if box_height < 28 * mm:
+                raise LayoutError(
+                    f"{page.get('page_id')}: not enough room for the illustration; "
+                    "shorten or reflow the story text"
                 )
-                if not artwork_drawn:
-                    placeholder_cursor = _paragraph(pdf, "ILLUSTRATION BRIEF — ARTWORK NOT INCLUDED",
-                                                     margin + 6 * mm, cursor - 6 * mm, content_width - 12 * mm,
-                                                     small_style, box_height - 8 * mm)
-                    _paragraph(pdf, scene or "Final illustration required.",
-                               margin + 6 * mm, placeholder_cursor - 2 * mm,
-                               content_width - 12 * mm, small_style, box_height - 12 * mm)
-                cursor -= box_height + 4 * mm
+            artwork = bool(page.get("illustration_path") or page.get("artwork_path"))
+            image_width = min(content_width - 6 * mm, (box_height - 6 * mm) * (874 / 1240)) if artwork else content_width
+            image_x = margin + (content_width - image_width) / 2
+            pdf.setFillColor(palette["panel"])
+            pdf.roundRect(image_x, cursor - box_height, image_width, box_height, 5, fill=1, stroke=0)
+            artwork_drawn = _draw_attached_artwork(
+                pdf, plan, page, image_x + 3 * mm, cursor - box_height + 3 * mm,
+                image_width - 6 * mm, box_height - 6 * mm,
+            )
+            if not artwork_drawn:
+                placeholder_cursor = _paragraph(pdf, "ILLUSTRATION BRIEF — ARTWORK NOT INCLUDED",
+                                                 margin + 6 * mm, cursor - 6 * mm, content_width - 12 * mm,
+                                                 small_style, box_height - 8 * mm)
+                _paragraph(pdf, scene or "Final illustration required.",
+                           margin + 6 * mm, placeholder_cursor - 2 * mm,
+                           content_width - 12 * mm, small_style, box_height - 12 * mm)
+            cursor -= box_height + 4 * mm
     elif plan.get("category") == "poetry_rhymes":
         if page.get("heading"):
             cursor = _paragraph(pdf, page["heading"], margin, cursor, content_width,
