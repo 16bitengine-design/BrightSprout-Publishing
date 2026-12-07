@@ -55,7 +55,10 @@ def _post_json(endpoint: str, payload: dict, api_key: str) -> dict:
     raise ImageGenerationError("fal.ai request failed after retries.")
 
 
-def _request_image(\n    prompt: str, api_key: str, references: list[Path] | None = None,\n    image_size: tuple[int, int] | None = None,\n) -> bytes:
+def _request_image(
+    prompt: str, api_key: str, references: list[Path] | None = None,
+    image_size: tuple[int, int] | None = None,
+) -> bytes:
     refs = references or []
     if len(refs) > 4:
         raise ImageGenerationError("FLUX.2 Flash supports at most four reference images per request.")
