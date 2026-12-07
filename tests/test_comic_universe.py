@@ -183,3 +183,24 @@ def test_named_hero_contributions_are_balanced_across_the_full_arc(tmp_path, arc
         f"{arc}: named panel contributions should remain reasonably balanced; "
         f"got {counts}"
     )
+
+@pytest.mark.parametrize("arc", ["garden_mystery", "market_adventure", "clean_neighbourhood"])
+def test_each_comic_page_causes_or_prepares_the_next_scene(tmp_path, arc):
+    path = create_comic_plan(
+        tmp_path / f"continuity-{arc}.json",
+        topic_lens=arc,
+        pages=8,
+    )
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    pages = plan["pages"]
+
+    assert pages[0]["continuity_from_previous"] == "Opening scene establishes the problem."
+    for current_page, next_page in zip(pages, pages[1:]):
+        bridge = current_page["sets_up_next"]
+        assert bridge == next_page["continuity_from_previous"]
+        assert len(bridge.split()) >= 12
+        assert bridge.endswith(".")
+
+    assert pages[-1]["sets_up_next"] == "The resolved story is shared with the community."
+    bridges = [page["sets_up_next"] for page in pages[:-1]]
+    assert len(bridges) == len(set(bridges)), "Each page transition must have its own causal bridge"
