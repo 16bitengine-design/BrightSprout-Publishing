@@ -127,6 +127,8 @@ def resolve_design(plan: dict[str, Any]) -> dict[str, Any]:
         "paragraph_gap": 7,
         "section_gap": 4,
     })
+    play_surfaces = [palette[key] for key in ("play_blue", "play_mint", "play_lilac")]
+    palette = {key: palette[key] for key in ("primary", "secondary", "accent", "paper", "ink", "muted", "panel")}
     return {"name": name, "palette": palette, "play_surfaces": play_surfaces, "type": scale, "fonts": register_book_fonts()}
 
 
