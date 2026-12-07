@@ -143,11 +143,16 @@ def test_comic_artwork_attaches_one_landscape_image_to_every_panel(tmp_path: Pat
     source_plan = json.loads(plan_path.read_text(encoding="utf-8"))
     artwork_dir = tmp_path / "comic-art"
     artwork_dir.mkdir()
-    for page in source_plan["pages"]:
+    for page_index, page in enumerate(source_plan["pages"], start=1):
         for panel in page["panels"]:
             number = panel["panel_number"]
-            image = Image.new("RGB", (2480, 1395), (20 + number * 30, 80, 140))
-            ImageDraw.Draw(image).ellipse((300, 150, 900, 700), fill=(200, 120, 40))
+            image = Image.new(
+                "RGB", (2480, 1395),
+                ((page_index * 17 + number * 30) % 255, (page_index * 29 + 80) % 255, (page_index * 41 + 140) % 255),
+            )
+            draw = ImageDraw.Draw(image)
+            draw.ellipse((300 + page_index * 7, 150, 900 + page_index * 7, 700), fill=(200, 120, (page_index * 13 + number * 30) % 255))
+            draw.rectangle((1100, 200 + number * 20, 1500, 500 + page_index * 10), fill=(number * 50, page_index * 20 % 255, 90))
             image.save(artwork_dir / f"{page['page_id']}-panel-{number}.png", dpi=(300, 300))
 
     attached_path = attach_page_artwork(plan_path, artwork_dir, tmp_path / "comic-with-art.json")
