@@ -141,8 +141,13 @@ def test_comic_renderer_embeds_each_panel_artwork_separately(tmp_path: Path):
     assert len(reader.pages) == 8
     first_page = reader.pages[0]
     assert len(first_page.images) >= 3
-    page_text = first_page.extract_text() or ""
-    assert all(panel["dialogue"] in page_text for panel in data["pages"][0]["panels"])
+    # PDF text extraction may insert line breaks where the dialogue wraps.
+    # Compare normalized whitespace so this checks the words, not extractor layout.
+    page_text = " ".join((first_page.extract_text() or "").split())
+    assert all(
+        " ".join(panel["dialogue"].split()) in page_text
+        for panel in data["pages"][0]["panels"]
+    )
 
 
 def test_comic_renderer_rejects_incomplete_panel_artwork(tmp_path: Path):
