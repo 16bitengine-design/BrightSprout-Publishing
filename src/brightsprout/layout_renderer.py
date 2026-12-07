@@ -188,14 +188,22 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
     bottom = margin + 12 * mm
     design = resolve_design(plan)
     palette = {key: colors.HexColor(value) for key, value in design["palette"].items()}
+    # Give successive pages a gentle rotation of cheerful colour surfaces. The
+    # page itself remains white, while activities and illustration frames feel
+    # lively without turning the whole book into a wall of colour.
+    page_surfaces = [
+        palette["panel"], palette["play_blue"], palette["play_mint"], palette["play_lilac"],
+    ]
+    palette["panel"] = page_surfaces[(page_number - 1) % len(page_surfaces)]
     scale = design["type"]
     title_style = ParagraphStyle(
         "pageTitle", fontName=design["fonts"]["bold"], fontSize=scale["title"], leading=scale["title"] + 4,
         textColor=palette["primary"], spaceAfter=8,
     )
     section_style = ParagraphStyle(
-        "section", fontName=design["fonts"]["bold"], fontSize=scale["section"], leading=scale["section"] + 3,
-        textColor=palette["primary"], spaceBefore=5, spaceAfter=4,
+        "section", fontName=design["fonts"]["bold"], fontSize=scale["section"], leading=scale["section"] + 4,
+        textColor=palette["primary"], spaceBefore=6, spaceAfter=6,
+        backColor=palette["panel"], borderPadding=(3, 6, 3, 6), borderRadius=5,
     )
     body_style = ParagraphStyle(
         "body", fontName=design["fonts"]["regular"], fontSize=scale["body"], leading=scale["leading"],
