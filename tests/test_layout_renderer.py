@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 
 import pytest
 from pypdf import PdfReader
@@ -261,5 +262,6 @@ def test_activity_instruction_is_rendered_once(tmp_path: Path):
     output = render_book_pdfs(plan, tmp_path / "activity-pdfs")[0]
     reader = PdfReader(str(output))
     first_page_text = reader.pages[0].extract_text() or ""
-    instruction = "Look at the supplied picture and circle the three objects that belong outdoors."
+    plan_data = json.loads(Path(plan).read_text(encoding="utf-8"))
+    instruction = plan_data["pages"][0]["instruction"]
     assert first_page_text.count(instruction) == 1
