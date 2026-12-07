@@ -373,6 +373,39 @@ BRIGHTPATH_THIRD_PANELS = {
 }
 
 
+
+# Explicit bridges make each page's result cause the next page's action.
+# Each bridge is stored once and attached to both neighbouring pages.
+BRIGHTPATH_SCENE_TRANSITIONS = {
+    "garden_mystery": [
+        "The first comparison shows uneven watering, so the team listens for where the water may be escaping.",
+        "The sound gives them a location to investigate, so Amani checks the garden plan against the wet patch.",
+        "The map and soil boundary narrow the search, so Zuri tests the suspected route with a safe tabletop model.",
+        "The model points towards the tank, so the adult coordinator checks the real equipment while the children stay back.",
+        "The adult confirms a loose outlet fitting, so the team prepares clear watering labels for use after the repair.",
+        "With the fitting repaired and zones labelled, the team monitors the beds instead of assuming the fix worked.",
+        "The follow-up observations show recovery, so the team shares a practical guide with the next garden group.",
+    ],
+    "market_adventure": [
+        "The missing signs create confusion, so Kito starts a numbered list of what must be replaced.",
+        "The list identifies the gaps, so Amani maps a safe route for checking the affected stalls.",
+        "The team reaches the stalls safely, but rain changes the working conditions, so supplies are moved under shelter.",
+        "Once the work area is safe, the team compares basket prices fairly using matching quantities and units.",
+        "The comparison is complete, so Zuri prepares larger sign samples and Kito checks their readability from a distance.",
+        "The approved signs are installed, so the organiser checks every position against the original list.",
+        "The completed checklist confirms the signs are restored, so the updated map is posted for the next market day.",
+    ],
+    "clean_neighbourhood": [
+        "The blocked path and sharp object make the route unsafe, so the team reports the hazard and prepares an adult-led plan.",
+        "The leader approves a safe work area, so the team sets up labelled sorting stations away from the blocked path.",
+        "The sorting plan is ready, so adults supervise collection of safe litter while the children avoid hazardous items.",
+        "The sharp object remains for the adult team, which prompts Nia to report a separate concern about the covered drain.",
+        "The maintenance team is called and checks the drain, so the children prepare a prevention notice without approaching it.",
+        "After the maintenance team confirms the hazard is cleared, the group checks the approved route and posts the reminder.",
+        "The route and notice have been checked, so the community sets a dated follow-up plan to keep the improvement going.",
+    ],
+}
+
 def create_comic_plan(
     output: str | Path, title: str = "The Brightpath Crew: The Garden Mystery",
     age_band: str = "6-8", pages: int = 8,
@@ -420,11 +453,20 @@ def create_comic_plan(
                 "narrative_role": "consequence_or_next_step",
             },
         ]
+        transitions = BRIGHTPATH_SCENE_TRANSITIONS[topic_lens]
         pages_data.append({
             "page_id": f"page-{index + 1:03d}",
             "heading": heading,
             "panels": panels,
             "story_beat": "ordered_adventure_scene",
+            "continuity_from_previous": (
+                "Opening scene establishes the problem."
+                if index == 0 else transitions[index - 1]
+            ),
+            "sets_up_next": (
+                transitions[index] if index < len(transitions) else
+                "The resolved story is shared with the community."
+            ),
             "learning_takeaway": takeaway,
             "illustration_required": True,
         })
