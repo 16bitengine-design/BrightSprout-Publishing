@@ -431,7 +431,10 @@ def create_comic_plan(
     character_bible = build_character_bible(BRIGHTPATH_HEROES)
     voice_by_name = {hero["name"]: hero for hero in BRIGHTPATH_HEROES}
     team_voice_direction = "A shared team line; keep each child's delivery lively and distinct."
-    voice_direction = lambda speaker: voice_by_name.get(speaker, {}).get("voice", team_voice_direction)
+
+    def voice_direction(speaker: str) -> str:
+        return voice_by_name.get(speaker, {}).get("voice", team_voice_direction)
+
     pages_data = []
     third_panel_beats = BRIGHTPATH_THIRD_PANELS[topic_lens]
     for index, scene in enumerate(scenes[:pages]):
