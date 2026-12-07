@@ -212,8 +212,8 @@ def test_comic_artwork_generates_one_landscape_asset_per_panel(monkeypatch, tmp_
 
     calls = []
 
-    def fake_request(prompt, api_key, references=None):
-        calls.append(prompt)
+    def fake_request(prompt, api_key, references=None, image_size=None):
+        calls.append((prompt, image_size))
         buffer = io.BytesIO()
         Image.new("RGB", (1600, 900), (30 + len(calls), 120, 170)).save(buffer, format="PNG")
         return buffer.getvalue()
@@ -226,6 +226,7 @@ def test_comic_artwork_generates_one_landscape_asset_per_panel(monkeypatch, tmp_
     )
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert len(calls) == 24
+    assert all(size == (2048, 1152) for _, size in calls)
     assert manifest["panel_artwork_count"] == 24
     assert len(manifest["assets"]) == 24
     assert len({asset["asset"] for asset in manifest["assets"]}) == 24
