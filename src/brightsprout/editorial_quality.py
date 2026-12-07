@@ -175,6 +175,13 @@ def _comic_integrity_issues(plan: dict[str, Any]) -> list[str]:
             for field in ("visual", "dialogue", "character", "acting"):
                 if not str(panel.get(field, "")).strip():
                     issues.append(f"Comic page {page_number}, panel {panel_number}: missing {field}")
+            dialogue = str(panel.get("dialogue", "")).strip()
+            age_range = plan.get("age_range") or {}
+            if age_range.get("max_age", 13) <= 8 and len(_WORD.findall(dialogue)) > 14:
+                issues.append(
+                    f"Comic page {page_number}, panel {panel_number}: dialogue exceeds "
+                    "the 14-word speech-balloon guide for ages 6-8"
+                )
             character = str(panel.get("character", "")).strip()
             if character and known and _comic_name_key(character) not in known:
                 issues.append(f"Comic page {page_number}, panel {panel_number}: unknown character reference '{character}'")
