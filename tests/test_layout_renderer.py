@@ -180,6 +180,30 @@ def test_early_learning_options_render_as_separate_visual_choice_cards(tmp_path:
     assert b" c" in page.get_contents().get_data()
 
 
+def test_chapter_page_rejects_story_that_would_suppress_its_illustration(monkeypatch):
+    from io import BytesIO
+    from reportlab.lib.pagesizes import A5
+    from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas
+    import brightsprout.layout_renderer as renderer
+
+    # Simulate a valid story paragraph that leaves less than the minimum
+    # 28 mm illustration area. The renderer must fail instead of omitting art.
+    monkeypatch.setattr(renderer, "_paragraph", lambda _pdf, _text, _x, top, *_args: top - 110 * mm)
+    pdf = canvas.Canvas(BytesIO(), pagesize=A5)
+    page = {
+        "page_id": "chapter-crowded-02",
+        "story_text": "A complete story paragraph.",
+        "illustration_brief": "A child follows a safe garden path.",
+    }
+
+    with pytest.raises(LayoutError, match="not enough room for the illustration"):
+        renderer._draw_page(
+            pdf, {"category": "chapter_book", "title": "The Garden Path"},
+            page, 2, 8, A5,
+        )
+
+
 def test_visual_maths_scales_twenty_objects_to_stay_inside_content_width(tmp_path: Path, monkeypatch):
     import brightsprout.layout_renderer as renderer
 
