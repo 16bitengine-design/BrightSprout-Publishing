@@ -250,6 +250,81 @@ def _page_art_context(page: dict) -> str:
     return " | ".join(values)[:1800]
 
 
+
+def _generate_comic_panel_artwork(
+    plan: dict,
+    target: Path,
+    api_key: str,
+    *,
+    max_images: int,
+    max_estimated_cost_usd: float,
+    style_reference: str | Path | None,
+) -> Path:
+    """Generate a distinct illustration for every comic panel, never one image per page."""
+    panels = [
+        (page, index, panel)
+        for page in plan["pages"]
+        for index, panel in enumerate(page.get("panels", []), start=1)
+    ]
+    if not panels:
+        raise ImageGenerationError("Comic plan contains no panels to illustrate.")
+    if len(panels) > max_images:
+        raise ImageGenerationError(
+            f"Request needs {len(panels)} panel illustrations, above the configured limit of {max_images}."
+        )
+    style_path = Path(style_reference).resolve() if style_reference else None
+    if style_path and not style_path.is_file():
+        raise ImageGenerationError(f"Style reference image does not exist: {style_path}")
+    estimate = estimate_cost_usd(len(panels), 1 if style_path else 0)
+    if estimate > max_estimated_cost_usd:
+        raise ImageGenerationError(
+            f"Estimated image cost is ${estimate:.2f}, above the configured cap of ${max_estimated_cost_usd:.2f}."
+        )
+    target.mkdir(parents=True, exist_ok=True)
+    assets = []
+    for page, index, panel in panels:
+        page_id = str(page.get("page_id", "")).strip()
+        if not page_id or Path(page_id).name != page_id or page_id in {".", ".."}:
+            raise ImageGenerationError(f"Unsafe or missing page_id: {page_id!r}")
+        panel_number = panel.get("panel_number", index)
+        if not isinstance(panel_number, int) or isinstance(panel_number, bool) or panel_number < 1:
+            raise ImageGenerationError(f"{page_id}: panel_number must be a positive integer.")
+        filename = f"{page_id}-panel-{panel_number}.png"
+        raw_path, final_path = target / f".{page_id}-panel-{panel_number}-raw.png", target / filename
+        context = " | ".join(
+            str(panel.get(key, "")).strip()
+            for key in ("visual", "acting", "character", "dialogue", "setting", "camera")
+            if isinstance(panel.get(key), str) and panel.get(key, "").strip()
+        )
+        if not context:
+            raise ImageGenerationError(f"{page_id} panel {panel_number} has no meaningful visual brief.")
+        prompt = (
+            "Create one original, polished children's comic panel illustration. "
+            "Show exactly this panel's single sequential story beat, with expressive character acting, "
+            "clear staging, a specific environment and a readable focal action. Preserve character "
+            "appearance and clothing consistently across the comic. Compose as a landscape comic panel, "
+            "not a full page or a multi-panel grid. No lettering, speech bubbles, captions, text, "
+            "watermarks, borders or page numbers. Do not imitate existing artists or copyrighted characters. "
+            f"BOOK: {plan['title']}. PAGE: {page_id}. PANEL: {panel_number}. "
+            f"AGE RANGE: {plan['age_range']['min_age']}-{plan['age_range']['max_age']}. "
+            f"PANEL BRIEF: {context}"
+        )
+        raw_path.write_bytes(_request_image(prompt, api_key, [style_path] if style_path else []))
+        _prepare_a5(raw_path, final_path)
+        raw_path.unlink(missing_ok=True)
+        assets.append({"page_id": page_id, "panel_number": panel_number, "asset": filename})
+    manifest = {
+        "provider": "fal.ai", "model": MODEL, "output_dimensions": list(OUTPUT_SIZE),
+        "final_dimensions": list(A5_PIXELS), "price_per_megapixel_usd": PRICE_PER_MEGAPIXEL_USD,
+        "estimated_cost_usd": round(estimate, 4), "generated_image_count": len(assets),
+        "panel_artwork_count": len(assets), "category": "comic",
+        "artwork_status": "generated_assets_pending_visual_review",
+        "style_reference_used": bool(style_path), "assets": assets,
+    }
+    manifest_path = target / "generation-manifest.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    return manifest_path
+
 def generate_page_artwork(
     plan_path: str | Path,
     output_dir: str | Path,
@@ -272,6 +347,12 @@ def generate_page_artwork(
     source = Path(plan_path).resolve()
     plan = load_and_validate_book_plan(source)
     category = plan["category"]
+    if category == "comic":
+        return _generate_comic_panel_artwork(
+            plan, Path(output_dir).resolve(), key, max_images=max_images,
+            max_estimated_cost_usd=max_estimated_cost_usd,
+            style_reference=style_reference,
+        )
     profile = BOOK_PROFILES[category]
     selected = []
     for page in plan["pages"]:
