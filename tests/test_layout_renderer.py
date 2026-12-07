@@ -123,10 +123,15 @@ def test_comic_renderer_embeds_each_panel_artwork_separately(tmp_path: Path):
         variation_seed=0,
     )
     data = json.loads(plan_path.read_text(encoding="utf-8"))
-    artwork = tmp_path / "panel-art.png"
-    Image.new("RGB", (900, 600), "#E87962").save(artwork)
-    for page in data["pages"]:
-        for panel in page["panels"]:
+    for page_index, page in enumerate(data["pages"]):
+        for panel_index, panel in enumerate(page["panels"]):
+            artwork = tmp_path / f"panel-{page_index}-{panel_index}.png"
+            # Distinct source files make PDF resource deduplication irrelevant to
+            # this test: each panel must have its own embedded illustration.
+            Image.new(
+                "RGB", (900, 600),
+                (["#E87962", "#4C9F9A", "#E6B85C"][panel_index]),
+            ).save(artwork)
             panel["illustration_path"] = artwork.name
     plan_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
