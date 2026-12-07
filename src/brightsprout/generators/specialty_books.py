@@ -373,18 +373,6 @@ BRIGHTPATH_THIRD_PANELS = {
 }
 
 
-COMIC_BEATS = [
-    ("A strange sound", "Maya", "Did you hear that?", "A soft tapping comes from behind the garden wall."),
-    ("A curious clue", "Kito", "Look! A little trail of bright blue feathers.", "The friends notice three feathers near a gate."),
-    ("A careful plan", "Maya", "Let's tell Auntie and find out safely.", "Maya signals to the nearby adult before approaching."),
-    ("A small surprise", "Auntie", "That sound is coming from the birdhouse.", "Auntie checks the birdhouse while the children watch."),
-    ("Teamwork", "Kito", "The latch is stuck. Can you hold the torch?", "Auntie fixes the latch while the children help from a safe distance."),
-    ("A happy ending", "Maya", "The little bird is safe. We did the right thing!", "The bird settles in its nest as everyone smiles."),
-    ("A new lesson", "Auntie", "When we are unsure, we pause and ask for help.", "Auntie explains the importance of safe choices."),
-    ("Closing scene", "Kito", "Next time, let's make a bird-watching list!", "The friends wave goodbye from the garden path."),
-]
-
-
 def create_comic_plan(
     output: str | Path, title: str = "The Brightpath Crew: The Garden Mystery",
     age_band: str = "6-8", pages: int = 8,
