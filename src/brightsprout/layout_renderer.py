@@ -219,8 +219,10 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         cursor = _paragraph(pdf, "Answer key", margin, cursor, content_width,
                             section_style, cursor - bottom)
 
+    # Activity and life-skills templates place their instruction beside the
+    # scenario/options below. Do not render the shared instruction a second time.
     instruction = page.get("instruction")
-    if instruction:
+    if instruction and plan.get("category") not in {"activity", "life_skills"}:
         cursor = _paragraph(pdf, instruction, margin, cursor, content_width,
                             body_style, cursor - bottom)
 
