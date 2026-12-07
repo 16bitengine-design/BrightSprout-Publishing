@@ -159,3 +159,25 @@ def test_comic_editorial_preflight_blocks_missing_takeaway_and_short_panel_seque
     report = inspect_editorial_quality(plan)
     assert any("learning takeaway is missing" in item for item in report["blockers"])
     assert any("at least three structured panels" in item for item in report["blockers"])
+
+def test_comic_editorial_preflight_blocks_overlong_speech_for_ages_six_to_eight():
+    plan = _comic_plan_for_editorial_test()
+    plan["age_range"] = {"min_age": 6, "max_age": 8}
+    plan["pages"][0]["panels"][0]["dialogue"] = (
+        "We should carefully investigate every possible route before we decide "
+        "which safe action we need to take together."
+    )
+    report = inspect_editorial_quality(plan)
+    assert any("14-word speech-balloon guide" in item for item in report["blockers"])
+
+
+def test_comic_editorial_preflight_allows_longer_speech_for_older_readers():
+    plan = _comic_plan_for_editorial_test()
+    plan["age_range"] = {"min_age": 9, "max_age": 10}
+    plan["pages"][0]["panels"][0]["dialogue"] = (
+        "We should carefully investigate every possible route before we decide "
+        "which safe action we need to take together."
+    )
+    report = inspect_editorial_quality(plan)
+    assert not any("speech-balloon guide" in item for item in report["blockers"])
+
