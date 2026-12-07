@@ -237,6 +237,7 @@ def main() -> None:
     pdf = sub.add_parser("render-book-pdfs", help="Render general-purpose book plans as draft interior PDFs")
     pdf.add_argument("plan", type=Path)
     pdf.add_argument("--output", type=Path, default=Path("build/pdfs"))
+    pdf.add_argument("--require-artwork", action="store_true", help="Block PDF rendering unless every required illustration passes technical preflight")
     story_art = sub.add_parser("create-story-illustration-plan", help="Create page prompts and character reference sheets for a storybook plan")
     story_art.add_argument("plan", type=Path)
     story_art.add_argument("--output", type=Path, default=Path("build/story-illustration-plan.json"))
@@ -383,10 +384,13 @@ def main() -> None:
             print("The artwork area is a placeholder; this is not a print-ready full-wrap cover.")
             return
         if args.command == "render-book-pdfs":
-            outputs = render_book_pdfs(args.plan, args.output)
+            outputs = render_book_pdfs(args.plan, args.output, require_artwork=args.require_artwork)
             for output in outputs:
-                print(f"Created draft review PDF: {output}")
-            print("These PDFs are layout proofs; illustration and editorial approval are still required.")
+                print(f"Created {'artwork-complete technical-review' if args.require_artwork else 'draft layout-review'} PDF: {output}")
+            if args.require_artwork:
+                print("All required illustrations passed technical preflight; human visual, editorial, educational and print approval are still required.")
+            else:
+                print("These PDFs are layout proofs only; placeholders may appear and they are not production files.")
             return
         if args.command == "create-story-illustration-plan":
             target = create_story_illustration_plan(args.plan, args.output)
