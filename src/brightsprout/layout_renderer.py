@@ -191,9 +191,9 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
     # Give successive pages a gentle rotation of cheerful colour surfaces. The
     # page itself remains white, while activities and illustration frames feel
     # lively without turning the whole book into a wall of colour.
-    page_surfaces = [
-        palette["panel"], palette["play_blue"], palette["play_mint"], palette["play_lilac"],
-    ]
+    page_surfaces = [palette["panel"], *[
+        colors.HexColor(value) for value in design["play_surfaces"]
+    ]]
     palette["panel"] = page_surfaces[(page_number - 1) % len(page_surfaces)]
     scale = design["type"]
     title_style = ParagraphStyle(
@@ -431,7 +431,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                 panel_bottom = cursor - panel_height
                 pdf.setFillColor(palette["panel"])
                 pdf.roundRect(margin, panel_bottom, content_width, panel_height, 3 * mm, fill=1, stroke=0)
-                art_height = panel_height * 0.62
+                art_height = panel_height * 0.48
                 art_y = panel_bottom + panel_height - art_height - 2 * mm
                 _draw_attached_artwork(
                     pdf, plan, panel, margin + 3 * mm, art_y,
