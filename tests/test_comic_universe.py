@@ -157,3 +157,29 @@ def test_every_hero_has_a_named_contribution_in_each_panel_position(tmp_path, ar
             f"{arc}: every hero must contribute by name in panel position "
             f"{panel_position + 1}"
         )
+
+@pytest.mark.parametrize("arc", ["garden_mystery", "market_adventure", "clean_neighbourhood"])
+def test_named_hero_contributions_are_balanced_across_the_full_arc(tmp_path, arc):
+    path = create_comic_plan(
+        tmp_path / f"balanced-heroes-{arc}.json",
+        topic_lens=arc,
+        pages=8,
+    )
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    hero_names = {hero["name"] for hero in BRIGHTPATH_HEROES}
+    counts = {name: 0 for name in hero_names}
+
+    for page in plan["pages"]:
+        for panel in page["panels"]:
+            character = panel["character"]
+            if character in hero_names:
+                counts[character] += 1
+
+    assert min(counts.values()) >= 5, (
+        f"{arc}: every hero should make at least five individually credited "
+        f"panel contributions across the eight-page arc; got {counts}"
+    )
+    assert max(counts.values()) - min(counts.values()) <= 2, (
+        f"{arc}: named panel contributions should remain reasonably balanced; "
+        f"got {counts}"
+    )
