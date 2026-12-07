@@ -52,7 +52,7 @@ def attach_page_artwork(
     seen_hashes: set[str] = set()
     attached = 0
 
-    def attach(owner: dict, filename_stem: str, label: str) -> None:
+    def attach(owner: dict, filename_stem: str, label: str, *, comic_panel: bool = False) -> None:
         nonlocal attached
         if Path(filename_stem).name != filename_stem or filename_stem in {".", ".."}:
             raise ArtworkAssetError(f"Unsafe artwork filename for {label}: {filename_stem}")
@@ -70,16 +70,24 @@ def attach_page_artwork(
                 image.verify()
             with Image.open(candidate) as image:
                 width, height = image.size
-                if width < required_width or height < required_height:
-                    raise ArtworkAssetError(
-                        f"{candidate.name} is {width}×{height}; {trim} artwork requires at least "
-                        f"{required_width}×{required_height} pixels at 300 DPI"
-                    )
-                expected_ratio = required_width / required_height
-                if abs(width / height - expected_ratio) > 0.02:
-                    raise ArtworkAssetError(
-                        f"{candidate.name} aspect ratio does not match the {trim} portrait page"
-                    )
+                if comic_panel:
+                    if width < 1600 or height < 900:
+                        raise ArtworkAssetError(
+                            f"{candidate.name} is {width}×{height}; comic panels require at least 1600×900 pixels"
+                        )
+                    if abs((width / height) - (16 / 9)) > 0.02:
+                        raise ArtworkAssetError(f"{candidate.name} aspect ratio must be 16:9 for a comic panel")
+                else:
+                    if width < required_width or height < required_height:
+                        raise ArtworkAssetError(
+                            f"{candidate.name} is {width}×{height}; {trim} artwork requires at least "
+                            f"{required_width}×{required_height} pixels at 300 DPI"
+                        )
+                    expected_ratio = required_width / required_height
+                    if abs(width / height - expected_ratio) > 0.02:
+                        raise ArtworkAssetError(
+                            f"{candidate.name} aspect ratio does not match the {trim} portrait page"
+                        )
                 if image.mode not in {"RGB", "RGBA", "L", "LA"}:
                     raise ArtworkAssetError(f"{candidate.name} has unsupported image mode {image.mode}")
                 extrema = image.convert("RGB").getextrema()
@@ -112,7 +120,7 @@ def attach_page_artwork(
                 if number in seen_panel_numbers:
                     raise ArtworkAssetError(f"{page['page_id']}: duplicate panel_number {number}")
                 seen_panel_numbers.add(number)
-                attach(panel, f"{page['page_id']}-panel-{number}", f"{page['page_id']} panel {number}")
+                attach(panel, f"{page['page_id']}-panel-{number}", f"{page['page_id']} panel {number}", comic_panel=True)
     else:
         for page in plan["pages"]:
             requires_art = illustration_profile in {"essential", "recommended"} or bool(
