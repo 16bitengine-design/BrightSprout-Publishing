@@ -134,3 +134,26 @@ def test_every_panel_has_scene_specific_acting_and_a_clear_three_step_beat(tmp_p
             assert len(panel["acting"].split()) >= 12
         all_dialogue.extend(panel["dialogue"].strip() for panel in panels)
     assert len(all_dialogue) == len(set(all_dialogue)), "A story should not recycle speech across panels"
+
+
+
+@pytest.mark.parametrize("arc", ["garden_mystery", "market_adventure", "clean_neighbourhood"])
+def test_every_hero_has_a_named_contribution_in_each_panel_position(tmp_path, arc):
+    path = create_comic_plan(
+        tmp_path / f"hero-roles-{arc}.json",
+        topic_lens=arc,
+        pages=8,
+    )
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    hero_names = {hero["name"] for hero in BRIGHTPATH_HEROES}
+
+    for panel_position in range(3):
+        named_contributors = {
+            page["panels"][panel_position]["character"]
+            for page in plan["pages"]
+            if page["panels"][panel_position]["character"] in hero_names
+        }
+        assert named_contributors == hero_names, (
+            f"{arc}: every hero must contribute by name in panel position "
+            f"{panel_position + 1}"
+        )
