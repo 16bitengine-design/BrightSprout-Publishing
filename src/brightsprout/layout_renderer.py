@@ -113,12 +113,24 @@ def _draw_visual_model(pdf: canvas.Canvas, model: dict[str, Any], x: float, top:
     left, right = int(model.get("left_count", 0)), int(model.get("right_count", 0))
     if left < 0 or right < 0 or left + right > 20:
         raise LayoutError("Visual mango models must contain between 0 and 20 objects")
-    size = min(8 * mm, max_width / max(1, left + right + 2))
+    total = left + right
+    gap = 1.5
+    fixed_width = 15  # operator spacing plus the operator's reserved text width
+    required_gaps = max(0, total - 1) * gap
+    if total:
+        available_for_objects = max_width - fixed_width - required_gaps
+        if available_for_objects <= 0:
+            raise LayoutError("Visual maths model is too wide for the available content area")
+        size = min(8 * mm, available_for_objects / total)
+        if size < 2.5 * mm:
+            raise LayoutError("Visual maths objects would be too small to print clearly")
+    else:
+        size = 8 * mm
     baseline = top - size - 2
     current_x = x
     for _ in range(left):
         _draw_mango(pdf, current_x, baseline, size)
-        current_x += size + 1.5
+        current_x += size + gap
     current_x += 3
     pdf.setFillColor(symbol_colour)
     pdf.setFont(font_name, 11)
@@ -126,7 +138,9 @@ def _draw_visual_model(pdf: canvas.Canvas, model: dict[str, Any], x: float, top:
     current_x += 12
     for _ in range(right):
         _draw_mango(pdf, current_x, baseline, size)
-        current_x += size + 1.5
+        current_x += size + gap
+    if current_x - x > max_width + 0.01:
+        raise LayoutError("Visual maths model exceeds the available content width")
     return baseline - 3
 
 
