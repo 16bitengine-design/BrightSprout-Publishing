@@ -189,7 +189,7 @@ def test_chapter_page_rejects_story_that_would_suppress_its_illustration(monkeyp
 
     # Simulate a valid story paragraph that leaves less than the minimum
     # 28 mm illustration area. The renderer must fail instead of omitting art.
-    monkeypatch.setattr(renderer, "_paragraph", lambda _pdf, _text, _x, top, *_args: top - 110 * mm)
+    monkeypatch.setattr(renderer, "_paragraph", lambda _pdf, _text, _x, top, *_args: top - 130 * mm)
     pdf = canvas.Canvas(BytesIO(), pagesize=A5)
     page = {
         "page_id": "chapter-crowded-02",
