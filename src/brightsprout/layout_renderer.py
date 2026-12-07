@@ -535,9 +535,27 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
     pdf.showPage()
 
 
-def render_book_pdfs(plan_path: str | Path, output_dir: str | Path) -> list[Path]:
-    """Render a plan and any companion edition to review-proof PDFs."""
+def render_book_pdfs(
+    plan_path: str | Path, output_dir: str | Path, *, require_artwork: bool = False,
+) -> list[Path]:
+    """Render review proofs, or refuse missing/invalid illustrations in production mode."""
     plan = load_and_validate_book_plan(plan_path)
+    if require_artwork:
+        from brightsprout.artwork_preflight import inspect_plan_artwork
+
+        report = inspect_plan_artwork(plan, Path(plan_path).resolve().parent)
+        if not report["passed"]:
+            details = "; ".join(report["blockers"][:8])
+            raise LayoutError("Production PDF blocked by artwork preflight: " + details)
+        if plan["category"] == "comic":
+            missing = [
+                f"{page.get('page_id', 'unknown')}-panel-{panel.get('panel_number', index)}"
+                for page in plan["pages"]
+                for index, panel in enumerate(page.get("panels", []), start=1)
+                if not (panel.get("illustration_path") or panel.get("artwork_path"))
+            ]
+            if missing:
+                raise LayoutError("Production comic PDF requires artwork for every panel: " + ", ".join(missing[:8]))
     plan["_asset_base_dir"] = str(Path(plan_path).resolve().parent)
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
