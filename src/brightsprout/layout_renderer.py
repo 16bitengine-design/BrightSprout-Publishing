@@ -547,15 +547,6 @@ def render_book_pdfs(
         if not report["passed"]:
             details = "; ".join(report["blockers"][:8])
             raise LayoutError("Production PDF blocked by artwork preflight: " + details)
-        if plan["category"] == "comic":
-            missing = [
-                f"{page.get('page_id', 'unknown')}-panel-{panel.get('panel_number', index)}"
-                for page in plan["pages"]
-                for index, panel in enumerate(page.get("panels", []), start=1)
-                if not (panel.get("illustration_path") or panel.get("artwork_path"))
-            ]
-            if missing:
-                raise LayoutError("Production comic PDF requires artwork for every panel: " + ", ".join(missing[:8]))
     plan["_asset_base_dir"] = str(Path(plan_path).resolve().parent)
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
