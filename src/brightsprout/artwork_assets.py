@@ -1,15 +1,10 @@
-"""Attach high-resolution page artwork to a validated book plan.
-
-This adapter is provider-neutral: artwork may come from a local drawing workflow
-or any separately approved image tool. It does not generate images itself.
-"""
+"""Attach high-resolution page or comic-panel artwork to a validated book plan."""
 from __future__ import annotations
 
 import hashlib
 import json
 import shutil
 from pathlib import Path
-from typing import Any
 
 from PIL import Image
 
@@ -40,11 +35,9 @@ def attach_page_artwork(
     artwork_dir: str | Path,
     output_path: str | Path,
 ) -> Path:
-    """Attach one named, print-resolution PNG/JPEG asset to each illustrated page."""
+    """Attach one image per illustrated page, or one separate image per comic panel."""
     source = Path(plan_path).resolve()
     plan = load_and_validate_book_plan(source)
-    # Artwork is page-level and category-neutral: maths, STEM, comics,
-    # life-skills, reference and activity books may all require illustrations.
     source_art = Path(artwork_dir).resolve()
     target = Path(output_path).resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -59,27 +52,19 @@ def attach_page_artwork(
     seen_hashes: set[str] = set()
     attached = 0
 
-    for page in plan["pages"]:
-        requires_art = illustration_profile in {"essential", "recommended"} or bool(
-            page.get("illustration_required")
-            or page.get("scene_description")
-            or page.get("illustration_brief")
-            or page.get("visual_description")
-            or page.get("artwork_brief")
-            or page.get("illustration_prompt")
-        )
-        if not requires_art:
-            continue
-        page_id = str(page["page_id"])
-        if Path(page_id).name != page_id or page_id in {".", ".."} or "/" in page_id or "\\" in page_id:
-            raise ArtworkAssetError(f"Unsafe page_id for artwork filename: {page_id}")
+    def attach(owner: dict, filename_stem: str, label: str) -> None:
+        nonlocal attached
+        if Path(filename_stem).name != filename_stem or filename_stem in {".", ".."}:
+            raise ArtworkAssetError(f"Unsafe artwork filename for {label}: {filename_stem}")
         candidate = next(
-            (source_art / f"{page_id}{suffix}" for suffix in (".png", ".jpg", ".jpeg")
-             if (source_art / f"{page_id}{suffix}").is_file()),
+            (source_art / f"{filename_stem}{suffix}" for suffix in (".png", ".jpg", ".jpeg")
+             if (source_art / f"{filename_stem}{suffix}").is_file()),
             None,
         )
         if candidate is None:
-            raise ArtworkAssetError(f"Missing artwork for page {page_id}; expected {page_id}.png or JPEG")
+            raise ArtworkAssetError(
+                f"Missing artwork for {label}; expected {filename_stem}.png or JPEG"
+            )
         try:
             with Image.open(candidate) as image:
                 image.verify()
@@ -91,8 +76,7 @@ def attach_page_artwork(
                         f"{required_width}×{required_height} pixels at 300 DPI"
                     )
                 expected_ratio = required_width / required_height
-                actual_ratio = width / height
-                if abs(actual_ratio - expected_ratio) > 0.02:
+                if abs(width / height - expected_ratio) > 0.02:
                     raise ArtworkAssetError(
                         f"{candidate.name} aspect ratio does not match the {trim} portrait page"
                     )
@@ -110,15 +94,37 @@ def attach_page_artwork(
         if digest in seen_hashes:
             raise ArtworkAssetError(f"Duplicate artwork detected: {candidate.name}")
         seen_hashes.add(digest)
-
-        suffix = candidate.suffix.lower()
-        copied = asset_output / f"{page_id}{suffix}"
+        copied = asset_output / f"{filename_stem}{candidate.suffix.lower()}"
         shutil.copy2(candidate, copied)
-        page["illustration_path"] = copied.relative_to(target.parent).as_posix()
+        owner["illustration_path"] = copied.relative_to(target.parent).as_posix()
         attached += 1
 
+    if plan["category"] == "comic":
+        for page in plan["pages"]:
+            panels = page.get("panels", [])
+            if not isinstance(panels, list) or not panels:
+                raise ArtworkAssetError(f"Comic page {page['page_id']} has no panels to illustrate")
+            seen_panel_numbers: set[int] = set()
+            for index, panel in enumerate(panels, start=1):
+                number = panel.get("panel_number", index)
+                if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+                    raise ArtworkAssetError(f"{page['page_id']}: panel_number must be a positive integer")
+                if number in seen_panel_numbers:
+                    raise ArtworkAssetError(f"{page['page_id']}: duplicate panel_number {number}")
+                seen_panel_numbers.add(number)
+                attach(panel, f"{page['page_id']}-panel-{number}", f"{page['page_id']} panel {number}")
+    else:
+        for page in plan["pages"]:
+            requires_art = illustration_profile in {"essential", "recommended"} or bool(
+                page.get("illustration_required") or page.get("scene_description")
+                or page.get("illustration_brief") or page.get("visual_description")
+                or page.get("artwork_brief") or page.get("illustration_prompt")
+            )
+            if requires_art:
+                attach(page, str(page["page_id"]), f"page {page['page_id']}")
+
     if attached == 0:
-        raise ArtworkAssetError("No pages in this plan require illustration assets")
+        raise ArtworkAssetError("No pages or panels in this plan require illustration assets")
     generation_manifest_path = source_art / "generation-manifest.json"
     generation = {}
     if generation_manifest_path.is_file():
@@ -134,6 +140,8 @@ def attach_page_artwork(
     for field in ("provider", "model", "image_size", "estimated_cost_usd", "generated_image_count", "style_reference_used"):
         if field in generation:
             provenance[field] = generation[field]
+    if plan["category"] == "comic":
+        provenance["asset_granularity"] = "one_illustration_per_panel"
     plan["artwork_provenance"] = provenance
     plan["production_status"] = "draft_with_artwork_assets_attached_requires_visual_review"
     validate_book_plan(plan)
