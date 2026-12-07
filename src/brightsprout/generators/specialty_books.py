@@ -430,6 +430,8 @@ def create_comic_plan(
 
     character_bible = build_character_bible(BRIGHTPATH_HEROES)
     voice_by_name = {hero["name"]: hero for hero in BRIGHTPATH_HEROES}
+    team_voice_direction = "A shared team line; keep each child's delivery lively and distinct."
+    voice_direction = lambda speaker: voice_by_name.get(speaker, {}).get("voice", team_voice_direction)
     pages_data = []
     third_panel_beats = BRIGHTPATH_THIRD_PANELS[topic_lens]
     for index, scene in enumerate(scenes[:pages]):
@@ -440,20 +442,20 @@ def create_comic_plan(
                 "panel_number": 1, "visual": first_visual, "character": first_name,
                 "dialogue": first_line,
                 "acting": f"Show {first_name} actively carrying out this scene's discovery: {first_visual} Use a clear gesture and focused expression.",
-                "voice_direction": voice_by_name[first_name]["voice"],
+                "voice_direction": voice_direction(first_name),
                 "narrative_role": "scene_setup_or_discovery",
             },
             {
                 "panel_number": 2, "visual": second_visual, "character": second_name,
                 "dialogue": second_line,
                 "acting": f"Show {second_name} responding to the new clue or problem: {second_visual} Make the response visibly different from panel one.",
-                "voice_direction": voice_by_name[second_name]["voice"] if second_name in voice_by_name else "A shared team line; keep each child's delivery lively and distinct.",
+                "voice_direction": voice_direction(second_name),
                 "narrative_role": "evidence_or_decision",
             },
             {
                 "panel_number": 3, "visual": third_visual, "character": third_name,
                 "dialogue": third_line, "acting": third_acting,
-                "voice_direction": voice_by_name[third_name]["voice"] if third_name in voice_by_name else "A shared team line; keep each child's delivery lively and distinct.",
+                "voice_direction": voice_direction(third_name),
                 "narrative_role": "consequence_or_next_step",
             },
         ]
