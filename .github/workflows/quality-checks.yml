@@ -29,3 +29,23 @@ jobs:
         run: pytest
       - name: Validate production specification
         run: brightsprout validate-spec
+      - name: Render representative A5 layout review proofs
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from brightsprout.layout_renderer import render_book_pdfs
+          from brightsprout.design_system import render_cover_pdf
+
+          plan = Path("catalogue/examples/woodland-picture-book.json")
+          output = Path("build/layout-review")
+          render_book_pdfs(plan, output)
+          render_cover_pdf(plan, output / "woodland-friends-cover-proof.pdf")
+          print("Rendered review-only interior and cover PDFs.")
+          PY
+      - name: Upload A5 layout review proofs
+        uses: actions/upload-artifact@v4
+        with:
+          name: brightsprout-a5-layout-review-proofs
+          path: build/layout-review/*.pdf
+          if-no-files-found: error
+          retention-days: 14
