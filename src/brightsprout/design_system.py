@@ -164,20 +164,30 @@ def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
                        leading=design["type"]["title"] + 7,
                        textColor=primary, alignment=TA_LEFT, spaceAfter=4),
     )
-    _, title_h = title.wrap(width - 2 * margin, height * 0.24)
-    title.drawOn(pdf, margin, height - 25 * mm - title_h)
+    title_max_height = 36 * mm
+    _, title_h = title.wrap(width - 2 * margin, title_max_height)
+    if title_h > title_max_height:
+        raise ValueError("Cover title is too long for the selected trim; shorten it before rendering")
+    title_top = height - 25 * mm
+    title.drawOn(pdf, margin, title_top - title_h)
 
     subtitle = plan.get("subtitle") or plan.get("tagline") or "A BrightSprout book for curious young minds"
     sub = Paragraph(str(subtitle).replace("&", "&amp;"),
                     ParagraphStyle("coverSub", fontName=design["fonts"]["regular"],
                                    fontSize=10, leading=14,
                                    textColor=palette["muted"]))
-    _, sub_h = sub.wrap(width - 2 * margin, 22 * mm)
-    sub.drawOn(pdf, margin, height - 30 * mm - title_h - sub_h)
+    subtitle_max_height = 18 * mm
+    _, sub_h = sub.wrap(width - 2 * margin, subtitle_max_height)
+    if sub_h > subtitle_max_height:
+        raise ValueError("Cover subtitle is too long for the selected trim; shorten it before rendering")
+    subtitle_top = title_top - title_h - 4 * mm
+    sub.drawOn(pdf, margin, subtitle_top - sub_h)
 
-    art_top = height - 68 * mm - title_h - sub_h
+    art_top = subtitle_top - sub_h - 7 * mm
     art_bottom = 38 * mm
-    art_height = max(35 * mm, art_top - art_bottom)
+    art_height = art_top - art_bottom
+    if art_height < 35 * mm:
+        raise ValueError("Cover title/subtitle leave too little room for artwork; shorten the cover copy")
     art_x, art_y = margin + 3 * mm, art_top - art_height + 3 * mm
     art_w, art_h = width - 2 * margin - 6 * mm, art_height - 6 * mm
     pdf.setFillColor(palette["panel"])
