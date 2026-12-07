@@ -83,3 +83,25 @@ def test_comic_artwork_preflight_passes_distinct_valid_panel_assets(tmp_path):
     assert report["required_pages"] == 24
     assert report["pages_passed"] == 24
     assert not report["blockers"]
+
+
+
+def test_artwork_preflight_blocks_symlink_that_escapes_book_directory(tmp_path):
+    outside_dir = tmp_path / "outside"
+    outside_dir.mkdir()
+    Image.new("RGB", (1200, 1600), "white").save(outside_dir / "external.png")
+    book_dir = tmp_path / "book"
+    book_dir.mkdir()
+    (book_dir / "linked-art").symlink_to(outside_dir, target_is_directory=True)
+
+    plan = {
+        "category": "picture_book",
+        "pages": [
+            {"page_id": "p1", "illustration_path": "linked-art/external.png"},
+        ],
+    }
+    report = inspect_plan_artwork(plan, book_dir)
+    assert report["passed"] is False
+    assert report["pages"][0]["status"] == "blocked"
+    assert "outside" in report["pages"][0]["issue"]
+    assert any("unsafe" in blocker for blocker in report["blockers"])
