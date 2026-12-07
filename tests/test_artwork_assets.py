@@ -159,3 +159,11 @@ def test_comic_artwork_attaches_one_landscape_image_to_every_panel(tmp_path: Pat
     )
     assert all(not page.get("illustration_path") for page in attached["pages"])
     assert attached["artwork_provenance"]["asset_granularity"] == "one_illustration_per_panel"
+
+    from brightsprout.layout_renderer import render_book_pdfs
+    pdfs = render_book_pdfs(attached_path, tmp_path / "comic-pdfs", require_artwork=True)
+    comic_pdf = PdfReader(str(pdfs[0]))
+    assert len(comic_pdf.pages) == len(attached["pages"])
+    assert all(len(page.images) >= 3 for page in comic_pdf.pages), (
+        "Each comic page must embed a distinct illustration for all three panels."
+    )
