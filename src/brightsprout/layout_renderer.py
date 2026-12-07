@@ -349,7 +349,44 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
         cursor = _paragraph(pdf, page.get("heading", "Comic scene"), margin, cursor,
                             content_width, section_style, cursor - bottom)
         panels = page.get("panels", [])
-        if page.get("illustration_path") or page.get("artwork_path"):
+        panel_artwork = [
+            bool(panel.get("illustration_path") or panel.get("artwork_path"))
+            for panel in panels
+        ]
+        if any(panel_artwork) and not all(panel_artwork):
+            raise LayoutError(
+                f"{page.get('page_id')}: comic artwork must be supplied for every panel or none"
+            )
+        if panels and all(panel_artwork):
+            gap = 2.5 * mm
+            available_height = cursor - bottom - 1 * mm
+            panel_height = (available_height - gap * (len(panels) - 1)) / len(panels)
+            if panel_height < 34 * mm:
+                raise LayoutError(f"{page.get('page_id')}: not enough room for illustrated comic panels")
+            for panel_index, panel in enumerate(panels):
+                panel_bottom = cursor - panel_height
+                pdf.setFillColor(palette["panel"])
+                pdf.roundRect(margin, panel_bottom, content_width, panel_height, 3 * mm, fill=1, stroke=0)
+                art_height = panel_height * 0.62
+                art_y = panel_bottom + panel_height - art_height - 2 * mm
+                _draw_attached_artwork(
+                    pdf, plan, panel, margin + 3 * mm, art_y,
+                    content_width - 6 * mm, art_height,
+                )
+                dialogue = panel.get("dialogue")
+                if dialogue:
+                    line = f"{panel.get('character', 'Character')}: {dialogue}"
+                    dialogue_style = ParagraphStyle(
+                        "comicDialogue", parent=small_style, fontName=design["fonts"]["bold"],
+                        textColor=palette["ink"], spaceAfter=0,
+                    )
+                    _paragraph(
+                        pdf, line, margin + 4 * mm, panel_bottom + panel_height - art_height - 3 * mm,
+                        content_width - 8 * mm, dialogue_style,
+                        max(1, art_y - panel_bottom - 1 * mm),
+                    )
+                cursor = panel_bottom - (gap if panel_index < len(panels) - 1 else 0)
+        elif page.get("illustration_path") or page.get("artwork_path"):
             # One original page illustration carries the visual sequence; keep
             # dialogue as selectable text rather than leaving panel placeholders.
             image_height = min(112 * mm, cursor - bottom - 8 * mm)
