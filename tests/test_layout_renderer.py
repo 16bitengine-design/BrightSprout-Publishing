@@ -89,8 +89,6 @@ def test_every_interior_page_has_brand_at_lower_right(tmp_path: Path):
         assert y < 80, "Brand must sit in the footer area"
 
 def test_visual_maths_uses_embedded_brightsprout_font_not_helvetica(tmp_path: Path):
-    from brightsprout.design_system import THEMES
-
     plan = create_math_workbook_plan(
         tmp_path / "visual-maths.json", pages=8, age_band="6-8"
     )
