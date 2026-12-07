@@ -334,3 +334,39 @@ def test_renderer_rejects_artwork_symlink_that_escapes_plan_directory(tmp_path):
             {"page_id": "symlink-art", "artwork_path": "linked-assets/hidden.png"},
             10, 10, 100, 100,
         )
+
+
+def test_artwork_required_mode_blocks_storybook_with_missing_illustrations(tmp_path: Path):
+    plan = create_storybook_plan(
+        tmp_path / "strict-story.json", "River Friends", "Mina", "Toto",
+        "a green river valley", "6-8", 18,
+    )
+
+    with pytest.raises(LayoutError, match="Production PDF blocked by artwork preflight"):
+        render_book_pdfs(
+            plan, tmp_path / "strict-story-pdfs", require_artwork=True,
+        )
+
+
+def test_artwork_required_mode_blocks_comic_with_missing_panel_artwork(tmp_path: Path):
+    plan = create_comic_plan(
+        tmp_path / "strict-comic.json", title="Brightpath Crew",
+        age_band="6-8", pages=8, variation_seed=0,
+    )
+
+    with pytest.raises(LayoutError, match="Production PDF blocked by artwork preflight"):
+        render_book_pdfs(
+            plan, tmp_path / "strict-comic-pdfs", require_artwork=True,
+        )
+
+
+def test_artwork_required_mode_allows_books_without_required_illustrations(tmp_path: Path):
+    plan = create_math_workbook_plan(
+        tmp_path / "strict-maths.json", pages=8,
+    )
+
+    outputs = render_book_pdfs(
+        plan, tmp_path / "strict-maths-pdfs", require_artwork=True,
+    )
+    assert len(outputs) == 2
+    assert all(path.is_file() for path in outputs)
