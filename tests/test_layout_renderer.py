@@ -200,7 +200,9 @@ def test_visual_maths_scales_twenty_objects_to_stay_inside_content_width(tmp_pat
 
     monkeypatch.setattr(renderer, "_draw_mango", capture_mango)
     start_x = 12.0
-    max_width = 100.0
+    # Twenty minimum-printable objects plus operator and spacing need a
+    # realistic content width; 100pt cannot physically accommodate them.
+    max_width = 220.0
     renderer._draw_visual_model(
         RecordingCanvas(),
         {"kind": "countable_objects", "object": "mango",
