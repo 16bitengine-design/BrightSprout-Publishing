@@ -84,7 +84,7 @@ def test_pdf_uses_embedded_brightsprout_font_family(tmp_path: Path):
 
     page.extract_text(visitor_text=collect_used_fonts)
     assert visible_text_fonts, "The rendered page should contain visible text"
-    assert any("Vera" in name for name in visible_text_fonts)
+    assert any("Nunito" in name or "Fredoka" in name for name in visible_text_fonts)
     assert not any("Helvetica" in name for name in visible_text_fonts), visible_text_fonts
 
 

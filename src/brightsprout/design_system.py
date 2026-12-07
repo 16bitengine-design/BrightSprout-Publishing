@@ -52,34 +52,71 @@ THEMES: dict[str, dict[str, str]] = {
 }
 
 
-_FONT_NAMES = ("BrightSproutSans", "BrightSproutSans-Bold", "BrightSproutSans-Italic", "BrightSproutSans-BoldItalic")
+_FONT_NAMES = {
+    "title": "BrightSproutFredoka-Bold",
+    "title_regular": "BrightSproutFredoka-Regular",
+    "regular": "BrightSproutNunito-Regular",
+    "bold": "BrightSproutNunito-Bold",
+    "italic": "BrightSproutNunito-Italic",
+    "bold_italic": "BrightSproutNunito-BoldItalic",
+}
 
 
 def register_book_fonts() -> dict[str, str]:
-    """Register ReportLab's bundled, embeddable humanist sans family.
+    """Register bundled Fredoka and Nunito static instances for reliable PDFs.
 
-    Bundled fonts keep PDF typography consistent in local runs and CI without
-    relying on operating-system fonts or external downloads.
+    The source variable fonts are bundled with their OFL notices. FontTools
+    creates deterministic static instances locally so ReportLab embeds the
+    exact requested weights rather than relying on variable-font support.
     """
-    font_dir = Path(reportlab.__file__).resolve().parent / "fonts"
-    files = {
-        _FONT_NAMES[0]: font_dir / "Vera.ttf",
-        _FONT_NAMES[1]: font_dir / "VeraBd.ttf",
-        _FONT_NAMES[2]: font_dir / "VeraIt.ttf",
-        _FONT_NAMES[3]: font_dir / "VeraBI.ttf",
+    from fontTools.ttLib import TTFont as FontToolsTTFont
+    from fontTools.varLib.instancer import instantiateVariableFont
+
+    asset_dir = Path(__file__).resolve().parent / "assets" / "fonts"
+    sources = {
+        "fredoka": asset_dir / "fredoka-variable.ttf",
+        "nunito": asset_dir / "nunito-variable.ttf",
+        "nunito_italic": asset_dir / "nunito-italic-variable.ttf",
+    }
+    for path in (*sources.values(), asset_dir / "FREDOKA-OFL.txt",
+                 asset_dir / "NUNITO-OFL.txt"):
+        if not path.is_file():
+            raise RuntimeError(f"Required bundled BrightSprout font asset is missing: {path.name}")
+
+    cache_dir = Path(__file__).resolve().parent / "_generated_fonts"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    instances = {
+        _FONT_NAMES["title_regular"]: (sources["fredoka"], 400),
+        _FONT_NAMES["title"]: (sources["fredoka"], 600),
+        _FONT_NAMES["regular"]: (sources["nunito"], 400),
+        _FONT_NAMES["bold"]: (sources["nunito"], 700),
+        _FONT_NAMES["italic"]: (sources["nunito_italic"], 400),
+        _FONT_NAMES["bold_italic"]: (sources["nunito_italic"], 700),
     }
     registered = set(pdfmetrics.getRegisteredFontNames())
-    for name, path in files.items():
-        if name not in registered:
-            if not path.is_file():
-                raise RuntimeError(f"Required bundled BrightSprout font is missing: {path.name}")
-            pdfmetrics.registerFont(TTFont(name, str(path)))
+    for name, (source, weight) in instances.items():
+        if name in registered:
+            continue
+        output = cache_dir / f"{name}.ttf"
+        if not output.is_file() or output.stat().st_mtime < source.stat().st_mtime:
+            variable_font = FontToolsTTFont(str(source))
+            axes = {
+                axis.axisTag: min(max(weight if axis.axisTag == "wght" else axis.defaultValue,
+                                      axis.minValue), axis.maxValue)
+                for axis in variable_font["fvar"].axes
+            }
+            static_font = instantiateVariableFont(variable_font, axes, inplace=False)
+            static_font.save(str(output))
+            static_font.close()
+            variable_font.close()
+        pdfmetrics.registerFont(TTFont(name, str(output)))
+
     pdfmetrics.registerFontFamily(
-        _FONT_NAMES[0], normal=_FONT_NAMES[0], bold=_FONT_NAMES[1],
-        italic=_FONT_NAMES[2], boldItalic=_FONT_NAMES[3],
+        _FONT_NAMES["regular"], normal=_FONT_NAMES["regular"],
+        bold=_FONT_NAMES["bold"], italic=_FONT_NAMES["italic"],
+        boldItalic=_FONT_NAMES["bold_italic"],
     )
-    return {"regular": _FONT_NAMES[0], "bold": _FONT_NAMES[1],
-            "italic": _FONT_NAMES[2], "bold_italic": _FONT_NAMES[3]}
+    return dict(_FONT_NAMES)
 
 
 def _relative_luminance(hex_colour: str) -> float:

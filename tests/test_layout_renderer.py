@@ -112,7 +112,7 @@ def test_visual_maths_uses_embedded_brightsprout_font_not_helvetica(tmp_path: Pa
             if text and text.strip() and font_dict:
                 used_fonts.add(str(font_dict.get("/BaseFont", "")))
         page.extract_text(visitor_text=collect_fonts)
-    assert any("Vera" in name for name in used_fonts)
+    assert any("Nunito" in name or "Fredoka" in name for name in used_fonts)
     assert not any("Helvetica" in name for name in used_fonts), used_fonts
 
 def test_comic_renderer_embeds_each_panel_artwork_separately(tmp_path: Path):
