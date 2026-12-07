@@ -55,13 +55,13 @@ def _post_json(endpoint: str, payload: dict, api_key: str) -> dict:
     raise ImageGenerationError("fal.ai request failed after retries.")
 
 
-def _request_image(prompt: str, api_key: str, references: list[Path] | None = None) -> bytes:
+def _request_image(\n    prompt: str, api_key: str, references: list[Path] | None = None,\n    image_size: tuple[int, int] | None = None,\n) -> bytes:
     refs = references or []
     if len(refs) > 4:
         raise ImageGenerationError("FLUX.2 Flash supports at most four reference images per request.")
     payload = {
         "prompt": prompt,
-        "image_size": {"width": OUTPUT_SIZE[0], "height": OUTPUT_SIZE[1]},
+        "image_size": {"width": (image_size or OUTPUT_SIZE)[0], "height": (image_size or OUTPUT_SIZE)[1]},
         "num_images": 1,
         "output_format": "png",
         "enable_safety_checker": True,
@@ -328,7 +328,7 @@ def _generate_comic_panel_artwork(
             f"AGE RANGE: {plan['age_range']['min_age']}-{plan['age_range']['max_age']}. "
             f"PANEL BRIEF: {context}"
         )
-        raw_path.write_bytes(_request_image(prompt, api_key, [style_path] if style_path else []))
+        raw_path.write_bytes(_request_image(prompt, api_key, [style_path] if style_path else [], image_size=(2048, 1152)))
         _prepare_comic_panel(raw_path, final_path)
         raw_path.unlink(missing_ok=True)
         assets.append({"page_id": page_id, "panel_number": panel_number, "asset": filename})
