@@ -87,3 +87,31 @@ def test_every_interior_page_has_brand_at_lower_right(tmp_path: Path):
         x, y = brand_positions[0]
         assert x > page_width * 0.55, "Brand must sit in the lower-right area"
         assert y < 80, "Brand must sit in the footer area"
+
+def test_visual_maths_uses_embedded_brightsprout_font_not_helvetica(tmp_path: Path):
+    from brightsprout.design_system import THEMES
+
+    plan = create_math_workbook_plan(
+        tmp_path / "visual-maths.json", pages=8, age_band="6-8"
+    )
+    import json
+    data = json.loads(plan.read_text(encoding="utf-8"))
+    data["design_theme"] = "ocean"
+    visual_questions = [
+        question
+        for page in data["pages"]
+        for question in page.get("questions", [])
+        if question.get("visual_model", {}).get("kind") == "countable_objects"
+    ]
+    assert visual_questions, "The age-banded maths plan should include countable visual models"
+    output = render_book_pdfs(plan, tmp_path / "visual-maths-pdfs")[0]
+    reader = PdfReader(str(output))
+    used_fonts = set()
+    for page in reader.pages:
+        def collect_fonts(text, _cm, _tm, font_dict, _font_size):
+            if text and text.strip() and font_dict:
+                used_fonts.add(str(font_dict.get("/BaseFont", "")))
+        page.extract_text(visitor_text=collect_fonts)
+    assert any("Vera" in name for name in used_fonts)
+    assert not any("Helvetica" in name for name in used_fonts), used_fonts
+
