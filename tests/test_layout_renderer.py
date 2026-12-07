@@ -238,3 +238,28 @@ def test_visual_maths_scales_twenty_objects_to_stay_inside_content_width(tmp_pat
     mangoes = [entry for entry in drawn if entry[1] > 0]
     assert len(mangoes) == 20
     assert max(x + size for x, size in mangoes) <= start_x + max_width
+
+
+def test_life_skills_instruction_is_rendered_once(tmp_path: Path):
+    from brightsprout.generators.additional_books import create_life_skills_plan
+
+    plan = create_life_skills_plan(
+        tmp_path / "life-skills.json", pages=8, age_band="6-8"
+    )
+    output = render_book_pdfs(plan, tmp_path / "life-skills-pdfs")[0]
+    reader = PdfReader(str(output))
+    first_page_text = reader.pages[0].extract_text() or ""
+    assert first_page_text.count("Choose the safest and kindest response.") == 1
+
+
+def test_activity_instruction_is_rendered_once(tmp_path: Path):
+    from brightsprout.generators.additional_books import create_activity_book_plan
+
+    plan = create_activity_book_plan(
+        tmp_path / "activities.json", pages=12, age_band="6-8"
+    )
+    output = render_book_pdfs(plan, tmp_path / "activity-pdfs")[0]
+    reader = PdfReader(str(output))
+    first_page_text = reader.pages[0].extract_text() or ""
+    instruction = "Look at the supplied picture and circle the three objects that belong outdoors."
+    assert first_page_text.count(instruction) == 1
