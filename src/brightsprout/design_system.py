@@ -7,6 +7,7 @@ are not print-ready full-wrap covers.
 from __future__ import annotations
 
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,6 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-import reportlab
 from reportlab.platypus import Paragraph
 
 from brightsprout.book_types import load_and_validate_book_plan
@@ -83,7 +83,7 @@ def register_book_fonts() -> dict[str, str]:
         if not path.is_file():
             raise RuntimeError(f"Required bundled BrightSprout font asset is missing: {path.name}")
 
-    cache_dir = Path(__file__).resolve().parent / "_generated_fonts"
+    cache_dir = Path(tempfile.gettempdir()) / "brightsprout-generated-fonts"
     cache_dir.mkdir(parents=True, exist_ok=True)
     instances = {
         _FONT_NAMES["title_regular"]: (sources["fredoka"], 400),
