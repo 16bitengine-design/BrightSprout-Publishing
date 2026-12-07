@@ -203,3 +203,33 @@ def test_colouring_generator_rejects_shaded_line_art(monkeypatch, tmp_path):
     monkeypatch.setattr("brightsprout.image_generation._request_image", shaded_request)
     with pytest.raises(ImageGenerationError, match="failed clean-page checks"):
         generate_colouring_artwork(plan_path, tmp_path / "art", api_key="test-key")
+
+
+
+def test_comic_artwork_generates_one_landscape_asset_per_panel(monkeypatch, tmp_path):
+    import io
+    from brightsprout.generators.specialty_books import create_comic_plan
+
+    calls = []
+
+    def fake_request(prompt, api_key, references=None):
+        calls.append(prompt)
+        buffer = io.BytesIO()
+        Image.new("RGB", (1600, 900), (30 + len(calls), 120, 170)).save(buffer, format="PNG")
+        return buffer.getvalue()
+
+    monkeypatch.setattr("brightsprout.image_generation._request_image", fake_request)
+    plan_path = create_comic_plan(tmp_path / "comic.json", pages=8)
+    manifest_path = generate_page_artwork(
+        plan_path, tmp_path / "comic-art", api_key="test-key",
+        max_images=24, max_estimated_cost_usd=2.0,
+    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert len(calls) == 24
+    assert manifest["panel_artwork_count"] == 24
+    assert len(manifest["assets"]) == 24
+    assert len({asset["asset"] for asset in manifest["assets"]}) == 24
+    for asset in manifest["assets"]:
+        with Image.open(manifest_path.parent / asset["asset"]) as image:
+            assert image.size == (2480, 1395)
+            assert image.info["dpi"] == pytest.approx((300, 300), abs=0.1)
