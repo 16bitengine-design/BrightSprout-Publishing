@@ -127,7 +127,7 @@ def resolve_design(plan: dict[str, Any]) -> dict[str, Any]:
         "paragraph_gap": 7,
         "section_gap": 4,
     })
-    return {"name": name, "palette": palette, "type": scale, "fonts": register_book_fonts()}
+    return {"name": name, "palette": palette, "play_surfaces": play_surfaces, "type": scale, "fonts": register_book_fonts()}
 
 
 def render_cover_pdf(plan_path: str | Path, output_path: str | Path) -> Path:
