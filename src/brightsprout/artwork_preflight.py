@@ -82,17 +82,24 @@ def inspect_plan_artwork(plan: dict[str, Any], plan_dir: str | Path) -> dict[str
                 if image.format not in {"PNG", "JPEG", "WEBP"}:
                     item["issue"] = "unsupported image format"
                     blockers.append(f"{item_id}: unsupported image format {image.format}")
-                elif min(width, height) < 768:
+                elif panel_id and (width < 1600 or height < 900):
+                    item["issue"] = "comic panel resolution is too small"
+                    blockers.append(f"{item_id}: comic panel resolution below 1600×900 pixels")
+                elif panel_id and abs((width / height) - (16 / 9)) > 0.02:
+                    item["issue"] = "comic panel aspect ratio must be 16:9"
+                    blockers.append(f"{item_id}: comic panel aspect ratio is not 16:9")
+                elif not panel_id and min(width, height) < 768:
                     item["issue"] = "image resolution is too small for print use"
                     blockers.append(f"{item_id}: image resolution below 768 pixels on its shortest side")
                 else:
                     item["status"] = "technical_pass"
-                    if height <= width:
-                        item["warning"] = "portrait A5 pages normally need portrait artwork"
-                        warnings.append(f"{item_id}: artwork is landscape or square")
-                    if width < 1200 or height < 1600:
-                        item["warning"] = "below preferred print-artwork pixel dimensions"
-                        warnings.append(f"{item_id}: below preferred print-artwork pixel dimensions")
+                    if not panel_id:
+                        if height <= width:
+                            item["warning"] = "portrait A5 pages normally need portrait artwork"
+                            warnings.append(f"{item_id}: artwork is landscape or square")
+                        if width < 1200 or height < 1600:
+                            item["warning"] = "below preferred print-artwork pixel dimensions"
+                            warnings.append(f"{item_id}: below preferred print-artwork pixel dimensions")
         except Exception as exc:
             item["issue"] = f"image cannot be decoded: {exc}"
             blockers.append(f"{item_id}: image cannot be decoded")
