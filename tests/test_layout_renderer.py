@@ -160,3 +160,21 @@ def test_comic_renderer_rejects_incomplete_panel_artwork(tmp_path: Path):
     with pytest.raises(LayoutError, match="artwork must be supplied for every panel or none"):
         render_book_pdfs(plan_path, tmp_path / "partial-comic-pdfs")
 
+
+
+def test_early_learning_options_render_as_separate_visual_choice_cards(tmp_path: Path):
+    import json
+    from brightsprout.generators.specialty_books import create_early_learning_plan
+
+    plan_path = create_early_learning_plan(tmp_path / "choice-cards.json")
+    data = json.loads(plan_path.read_text(encoding="utf-8"))
+    page_with_options = next(page for page in data["pages"] if page.get("options"))
+    expected_options = [str(option) for option in page_with_options["options"]]
+    output = render_book_pdfs(plan_path, tmp_path / "choice-card-pdfs")[0]
+    reader = PdfReader(str(output))
+    page_index = data["pages"].index(page_with_options)
+    page = reader.pages[page_index]
+    extracted = page.extract_text() or ""
+    assert all(option in extracted for option in expected_options)
+    # Rounded card corners are drawn with cubic Bezier path operators.
+    assert b" c" in page.get_contents().get_data()
