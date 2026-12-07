@@ -105,6 +105,25 @@ def _prepare_a5(source: Path, destination: Path) -> None:
         )
 
 
+
+def _prepare_comic_panel(source: Path, destination: Path) -> None:
+    """Export a landscape comic panel at 300 DPI with a 16:9 composition."""
+    with Image.open(source) as opened:
+        image = ImageOps.exif_transpose(opened).convert("RGB")
+        target_ratio = 16 / 9
+        width, height = image.size
+        if width / height > target_ratio:
+            new_width = round(height * target_ratio)
+            left = (width - new_width) // 2
+            image = image.crop((left, 0, left + new_width, height))
+        else:
+            new_height = round(width / target_ratio)
+            top = (height - new_height) // 2
+            image = image.crop((0, top, width, top + new_height))
+        image.resize((2480, 1395), Image.Resampling.LANCZOS).save(
+            destination, format="PNG", dpi=(300, 300), optimize=True
+        )
+
 def estimate_cost_usd(image_count: int, reference_images_per_request: int = 0) -> float:
     """Conservative estimate: output megapixels plus 1MP per edit reference."""
     output_mp = OUTPUT_SIZE[0] * OUTPUT_SIZE[1] / 1_000_000
@@ -310,7 +329,7 @@ def _generate_comic_panel_artwork(
             f"PANEL BRIEF: {context}"
         )
         raw_path.write_bytes(_request_image(prompt, api_key, [style_path] if style_path else []))
-        _prepare_a5(raw_path, final_path)
+        _prepare_comic_panel(raw_path, final_path)
         raw_path.unlink(missing_ok=True)
         assets.append({"page_id": page_id, "panel_number": panel_number, "asset": filename})
     manifest = {
