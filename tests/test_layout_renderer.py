@@ -8,6 +8,7 @@ from pypdf import PdfReader
 from brightsprout.generators.math_workbooks import create_math_workbook_plan
 from brightsprout.generators.puzzle_books import create_puzzle_book_plan
 from brightsprout.generators.storybooks import create_storybook_plan
+from brightsprout.generators.specialty_books import create_comic_plan
 from brightsprout.layout_renderer import LayoutError, render_book_pdfs
 
 
@@ -112,4 +113,45 @@ def test_visual_maths_uses_embedded_brightsprout_font_not_helvetica(tmp_path: Pa
         page.extract_text(visitor_text=collect_fonts)
     assert any("Vera" in name for name in used_fonts)
     assert not any("Helvetica" in name for name in used_fonts), used_fonts
+
+def test_comic_renderer_embeds_each_panel_artwork_separately(tmp_path: Path):
+    import json
+    from PIL import Image
+
+    plan_path = create_comic_plan(
+        tmp_path / "comic.json", title="Brightpath Crew", age_band="6-8", pages=8,
+        variation_seed=0,
+    )
+    data = json.loads(plan_path.read_text(encoding="utf-8"))
+    artwork = tmp_path / "panel-art.png"
+    Image.new("RGB", (900, 600), "#E87962").save(artwork)
+    for page in data["pages"]:
+        for panel in page["panels"]:
+            panel["illustration_path"] = artwork.name
+    plan_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    output = render_book_pdfs(plan_path, tmp_path / "comic-pdfs")[0]
+    reader = PdfReader(str(output))
+    assert len(reader.pages) == 8
+    first_page = reader.pages[0]
+    assert len(first_page.images) >= 3
+    page_text = first_page.extract_text() or ""
+    assert all(panel["dialogue"] in page_text for panel in data["pages"][0]["panels"])
+
+
+def test_comic_renderer_rejects_incomplete_panel_artwork(tmp_path: Path):
+    import json
+    from PIL import Image
+
+    plan_path = create_comic_plan(
+        tmp_path / "partial-comic.json", title="Brightpath Crew", age_band="6-8", pages=8,
+    )
+    data = json.loads(plan_path.read_text(encoding="utf-8"))
+    artwork = tmp_path / "one-panel.png"
+    Image.new("RGB", (900, 600), "#E87962").save(artwork)
+    data["pages"][0]["panels"][0]["illustration_path"] = artwork.name
+    plan_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    with pytest.raises(LayoutError, match="artwork must be supplied for every panel or none"):
+        render_book_pdfs(plan_path, tmp_path / "partial-comic-pdfs")
 
