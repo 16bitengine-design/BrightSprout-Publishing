@@ -230,3 +230,21 @@ def test_brightpath_heroes_keep_distinct_voice_directions_in_every_speaking_pane
             else:
                 assert speaker == "All four"
                 assert "shared team line" in panel["voice_direction"]
+
+@pytest.mark.parametrize("arc", ["garden_mystery", "market_adventure", "clean_neighbourhood"])
+def test_brightpath_speech_balloons_stay_brief_for_ages_six_to_eight(tmp_path, arc):
+    path = create_comic_plan(
+        tmp_path / f"brief-dialogue-{arc}.json",
+        age_band="6-8",
+        topic_lens=arc,
+        pages=8,
+    )
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    for page in plan["pages"]:
+        for panel in page["panels"]:
+            word_count = len(panel["dialogue"].split())
+            assert word_count <= 14, (
+                f"{arc}, {page['page_id']}, panel {panel['panel_number']}: "
+                f"speech balloon has {word_count} words"
+            )
+
