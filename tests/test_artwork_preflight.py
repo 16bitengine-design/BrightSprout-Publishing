@@ -33,3 +33,53 @@ def test_artwork_preflight_detects_duplicate_assets_and_reports_resolution(tmp_p
     assert report["passed"] is False
     assert any("duplicate" in issue for issue in report["blockers"])
     assert report["human_visual_review_required"] is True
+
+
+def test_comic_artwork_preflight_requires_every_panel_illustration(tmp_path):
+    import json
+
+    from brightsprout.generators.specialty_books import create_comic_plan
+
+    plan_path = create_comic_plan(
+        tmp_path / "comic.json",
+        title="Brightpath Crew",
+        age_band="6-8",
+        pages=8,
+        variation_seed=0,
+    )
+    data = json.loads(plan_path.read_text(encoding="utf-8"))
+    report = inspect_plan_artwork(data, tmp_path)
+    assert report["passed"] is False
+    assert report["required_pages"] == 24
+    assert len(report["blockers"]) == 24
+    assert all("panel_id" in item for item in report["pages"])
+
+
+def test_comic_artwork_preflight_passes_distinct_valid_panel_assets(tmp_path):
+    import json
+
+    from PIL import Image
+    from brightsprout.generators.specialty_books import create_comic_plan
+
+    plan_path = create_comic_plan(
+        tmp_path / "comic.json",
+        title="Brightpath Crew",
+        age_band="6-8",
+        pages=8,
+        variation_seed=1,
+    )
+    data = json.loads(plan_path.read_text(encoding="utf-8"))
+    for page_index, page in enumerate(data["pages"]):
+        for panel_index, panel in enumerate(page["panels"]):
+            asset = f"art-{page_index}-{panel_index}.png"
+            Image.new(
+                "RGB", (1200, 1600),
+                (page_index * 20, panel_index * 50, 100),
+            ).save(tmp_path / asset)
+            panel["illustration_path"] = asset
+
+    report = inspect_plan_artwork(data, tmp_path)
+    assert report["passed"] is True
+    assert report["required_pages"] == 24
+    assert report["pages_passed"] == 24
+    assert not report["blockers"]
