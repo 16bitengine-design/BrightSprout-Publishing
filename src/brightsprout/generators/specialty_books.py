@@ -297,10 +297,10 @@ def create_stem_plan(
 
 
 BRIGHTPATH_HEROES = [
-    {"name":"Amani","species":"human","hero_name":"Wayfinder","role":"team navigator","age":11,"personality":"thoughtful and brave; sometimes plans for too long","visual_identity":"deep brown skin, short coiled hair, teal-and-coral field jacket, cream map-sash and round compass badge on left shoulder","hero_skill":"map reading, route planning and noticing landmarks","signature_tool":"fold-out community map and child-safe compass","limitation":"maps cannot replace checking current conditions or asking local adults"},
-    {"name":"Nia","species":"human","hero_name":"Rainwhistle","role":"water and nature problem-solver","age":10,"personality":"patient, observant and caring; sometimes worries about every possibility","visual_identity":"dark skin, two puff buns with yellow clips, blue-and-sunflower waterproof vest, raindrop emblem and bright yellow gumboots","hero_skill":"observing water flow, plants and weather clues","signature_tool":"small rain gauge and labelled observation notebook","limitation":"never enters drains, floodwater or unsafe riverbanks; calls an adult"},
-    {"name":"Kito","species":"human","hero_name":"Soundtrail","role":"pattern spotter and careful listener","age":9,"personality":"curious, funny and considerate; sometimes hesitates to speak up","visual_identity":"warm brown skin, close-cropped hair, orange hoodie under navy utility vest, turquoise ear-shaped badge and striped trainers","hero_skill":"listening for patterns and asking clear questions","signature_tool":"simple pocket sound meter used only in safe places","limitation":"sound clues can mislead; checks evidence rather than guessing"},
-    {"name":"Zuri","species":"human","hero_name":"Gearleaf","role":"inventor and practical builder","age":11,"personality":"inventive, energetic and generous; sometimes rushes before testing","visual_identity":"deep umber skin, shoulder-length twists, leaf-green jacket with copper fasteners, violet tool belt and gear-and-leaf badge","hero_skill":"designing, testing and improving simple solutions","signature_tool":"compact kit of large safe connectors, measuring tape and reusable parts","limitation":"adults handle sharp tools, electricity, heights and hazardous repairs"},
+    {"name":"Amani","species":"human","hero_name":"Wayfinder","role":"team navigator","age":11,"personality":"thoughtful and brave; sometimes plans for too long","voice":"clear, measured and organised; explains routes, sequence and what the evidence lets the team conclude","speech_habit":"uses precise direction words and calm check-ins, without sounding like a grown-up lecturer","visual_identity":"deep brown skin, short coiled hair, teal-and-coral field jacket, cream map-sash and round compass badge on left shoulder","hero_skill":"map reading, route planning and noticing landmarks","signature_tool":"fold-out community map and child-safe compass","limitation":"maps cannot replace checking current conditions or asking local adults"},
+    {"name":"Nia","species":"human","hero_name":"Rainwhistle","role":"water and nature problem-solver","age":10,"personality":"patient, observant and caring; sometimes worries about every possibility","voice":"gentle, attentive and reassuring; notices small changes in water, weather and living things","speech_habit":"asks careful observation questions and checks that everyone is safe","visual_identity":"dark skin, two puff buns with yellow clips, blue-and-sunflower waterproof vest, raindrop emblem and bright yellow gumboots","hero_skill":"observing water flow, plants and weather clues","signature_tool":"small rain gauge and labelled observation notebook","limitation":"never enters drains, floodwater or unsafe riverbanks; calls an adult"},
+    {"name":"Kito","species":"human","hero_name":"Soundtrail","role":"pattern spotter and careful listener","age":9,"personality":"curious, funny and considerate; sometimes hesitates to speak up","voice":"curious, lively and lightly playful; turns sounds and patterns into questions that can be checked","speech_habit":"often starts with what he noticed, then asks what it might mean instead of claiming certainty","visual_identity":"warm brown skin, close-cropped hair, orange hoodie under navy utility vest, turquoise ear-shaped badge and striped trainers","hero_skill":"listening for patterns and asking clear questions","signature_tool":"simple pocket sound meter used only in safe places","limitation":"sound clues can mislead; checks evidence rather than guessing"},
+    {"name":"Zuri","species":"human","hero_name":"Gearleaf","role":"inventor and practical builder","age":11,"personality":"inventive, energetic and generous; sometimes rushes before testing","voice":"energetic, practical and collaborative; thinks aloud about testing, adjusting and making useful things","speech_habit":"uses hands-on verbs and invites others to check a model before trusting it","visual_identity":"deep umber skin, shoulder-length twists, leaf-green jacket with copper fasteners, violet tool belt and gear-and-leaf badge","hero_skill":"designing, testing and improving simple solutions","signature_tool":"compact kit of large safe connectors, measuring tape and reusable parts","limitation":"adults handle sharp tools, electricity, heights and hazardous repairs"},
 ]
 
 BRIGHTPATH_STORY_ARCS = {
@@ -429,6 +429,7 @@ def create_comic_plan(
     from brightsprout.character_bible import build_character_bible
 
     character_bible = build_character_bible(BRIGHTPATH_HEROES)
+    voice_by_name = {hero["name"]: hero for hero in BRIGHTPATH_HEROES}
     pages_data = []
     third_panel_beats = BRIGHTPATH_THIRD_PANELS[topic_lens]
     for index, scene in enumerate(scenes[:pages]):
@@ -439,17 +440,20 @@ def create_comic_plan(
                 "panel_number": 1, "visual": first_visual, "character": first_name,
                 "dialogue": first_line,
                 "acting": f"Show {first_name} actively carrying out this scene's discovery: {first_visual} Use a clear gesture and focused expression.",
+                "voice_direction": voice_by_name[first_name]["voice"],
                 "narrative_role": "scene_setup_or_discovery",
             },
             {
                 "panel_number": 2, "visual": second_visual, "character": second_name,
                 "dialogue": second_line,
                 "acting": f"Show {second_name} responding to the new clue or problem: {second_visual} Make the response visibly different from panel one.",
+                "voice_direction": voice_by_name[second_name]["voice"] if second_name in voice_by_name else "A shared team line; keep each child's delivery lively and distinct.",
                 "narrative_role": "evidence_or_decision",
             },
             {
                 "panel_number": 3, "visual": third_visual, "character": third_name,
                 "dialogue": third_line, "acting": third_acting,
+                "voice_direction": voice_by_name[third_name]["voice"] if third_name in voice_by_name else "A shared team line; keep each child's delivery lively and distinct.",
                 "narrative_role": "consequence_or_next_step",
             },
         ]
