@@ -106,7 +106,7 @@ def _draw_mango(pdf: canvas.Canvas, x: float, y: float, size: float) -> None:
 
 
 def _draw_visual_model(pdf: canvas.Canvas, model: dict[str, Any], x: float, top: float,
-                       max_width: float) -> float:
+                       max_width: float, font_name: str, symbol_colour: colors.Color) -> float:
     """Render countable learning objects directly into the PDF page."""
     if model.get("kind") != "countable_objects" or model.get("object") != "mango":
         return top
@@ -120,8 +120,8 @@ def _draw_visual_model(pdf: canvas.Canvas, model: dict[str, Any], x: float, top:
         _draw_mango(pdf, current_x, baseline, size)
         current_x += size + 1.5
     current_x += 3
-    pdf.setFillColor(colors.HexColor("#355B86"))
-    pdf.setFont("Helvetica-Bold", 11)
+    pdf.setFillColor(symbol_colour)
+    pdf.setFont(font_name, 11)
     pdf.drawString(current_x, baseline + size * 0.35, "+" if model.get("operation", "addition") == "addition" else "−")
     current_x += 12
     for _ in range(right):
@@ -295,7 +295,10 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
             if visual:
                 if visual.get("kind") == "countable_objects":
                     visual = {**visual, "operation": "addition" if "+" in question.get("prompt", "") else "subtraction"}
-                cursor = _draw_visual_model(pdf, visual, margin + 5 * mm, cursor, content_width - 10 * mm)
+                cursor = _draw_visual_model(
+                    pdf, visual, margin + 5 * mm, cursor, content_width - 10 * mm,
+                    design["fonts"]["bold"], palette["primary"],
+                )
     elif plan.get("category") == "puzzle" and page.get("puzzles"):
         for index, puzzle in enumerate(page["puzzles"], start=1):
             instruction_text = puzzle.get("instruction")
@@ -378,7 +381,7 @@ def _draw_page(pdf: canvas.Canvas, plan: dict[str, Any], page: dict[str, Any],
                 raise LayoutError(f"{page.get('page_id')}: comic panels do not fit")
             for panel_index, panel in enumerate(panels):
                 panel_bottom = cursor - panel_height
-                pdf.setFillColor(colors.HexColor("#F1F5F8"))
+                pdf.setFillColor(palette["panel"])
                 pdf.roundRect(margin, panel_bottom, content_width, panel_height, 4, fill=1, stroke=0)
                 inner = cursor - 5 * mm
                 inner = _paragraph(pdf, f"PANEL {panel.get('panel_number', '')} — ART PLACEHOLDER",
