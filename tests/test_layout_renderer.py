@@ -265,3 +265,44 @@ def test_activity_instruction_is_rendered_once(tmp_path: Path):
     plan_data = json.loads(Path(plan).read_text(encoding="utf-8"))
     instruction = plan_data["pages"][0]["instruction"]
     assert first_page_text.count(instruction) == 1
+
+
+
+def test_comic_renderer_rejects_dialogue_that_cannot_fit_inside_its_panel(tmp_path: Path):
+    from PIL import Image
+
+    plan_path = create_comic_plan(
+        tmp_path / "crowded-comic.json", title="Brightpath Crew", age_band="6-8", pages=8,
+    )
+    data = json.loads(plan_path.read_text(encoding="utf-8"))
+    artwork = tmp_path / "panel-art.png"
+    Image.new("RGB", (900, 600), "#4C9F9A").save(artwork)
+    for page in data["pages"]:
+        for panel in page["panels"]:
+            panel["illustration_path"] = artwork.name
+    data["pages"][0]["panels"][0]["dialogue"] = "A very long line of dialogue. " * 500
+    plan_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    with pytest.raises(LayoutError, match="Page content exceeds the available space"):
+        render_book_pdfs(plan_path, tmp_path / "crowded-comic-pdfs")
+
+
+def test_renderer_rejects_artwork_path_that_escapes_plan_directory(tmp_path: Path):
+    from io import BytesIO
+    from reportlab.lib.pagesizes import A5
+    from reportlab.pdfgen import canvas
+    import brightsprout.layout_renderer as renderer
+
+    outside = tmp_path / "outside.png"
+    from PIL import Image
+    Image.new("RGB", (100, 100), "#4C9F9A").save(outside)
+    plan_dir = tmp_path / "plan"
+    plan_dir.mkdir()
+    pdf = canvas.Canvas(BytesIO(), pagesize=A5)
+
+    with pytest.raises(LayoutError, match="artwork path escapes the plan directory"):
+        renderer._draw_attached_artwork(
+            pdf, {"_asset_base_dir": str(plan_dir)},
+            {"page_id": "unsafe-art", "artwork_path": "../outside.png"},
+            10, 10, 100, 100,
+        )
