@@ -27,21 +27,27 @@ BRAND_NAME = "BrightSprout Publishing"
 
 
 THEMES: dict[str, dict[str, str]] = {
+    # Bright, friendly colours are used as accents and soft activity surfaces;
+    # body copy stays dark and pages stay white for comfortable reading/printing.
     "bright_sprout": {
-        "primary": "#174C3C", "secondary": "#F2A93B", "accent": "#E56B55",
-        "paper": "#FFFFFF", "ink": "#20332D", "muted": "#3D5148", "panel": "#E7F0E8",
+        "primary": "#5946B2", "secondary": "#FFC857", "accent": "#F16B5B",
+        "paper": "#FFFFFF", "ink": "#26324A", "muted": "#48566F", "panel": "#FFF2CC",
+        "play_blue": "#DDF3FA", "play_mint": "#DDF4E7", "play_lilac": "#EEE7FF",
     },
     "ocean": {
-        "primary": "#164E63", "secondary": "#F2B84B", "accent": "#E87962",
-        "paper": "#FFFFFF", "ink": "#19343D", "muted": "#354F59", "panel": "#DCEEF2",
+        "primary": "#176B87", "secondary": "#FFC857", "accent": "#F16B5B",
+        "paper": "#FFFFFF", "ink": "#193443", "muted": "#405766", "panel": "#DDF3FA",
+        "play_blue": "#DDF3FA", "play_mint": "#DDF4E7", "play_lilac": "#EEE7FF",
     },
     "woodland": {
-        "primary": "#465B35", "secondary": "#D7A64A", "accent": "#B96E4B",
-        "paper": "#FFFFFF", "ink": "#343B2B", "muted": "#4D543F", "panel": "#E9E8D5",
+        "primary": "#397B59", "secondary": "#FFC857", "accent": "#EE795E",
+        "paper": "#FFFFFF", "ink": "#263B32", "muted": "#465A50", "panel": "#E4F3DF",
+        "play_blue": "#DDF3FA", "play_mint": "#DDF4E7", "play_lilac": "#EEE7FF",
     },
     "cosmic": {
-        "primary": "#393B73", "secondary": "#F0C75E", "accent": "#E58C9B",
-        "paper": "#FFFFFF", "ink": "#292943", "muted": "#454563", "panel": "#E8E4F5",
+        "primary": "#5946B2", "secondary": "#FFC857", "accent": "#F16B8A",
+        "paper": "#FFFFFF", "ink": "#292943", "muted": "#454563", "panel": "#EEE7FF",
+        "play_blue": "#DDF3FA", "play_mint": "#DDF4E7", "play_lilac": "#EEE7FF",
     },
 }
 
@@ -101,13 +107,13 @@ def resolve_design(plan: dict[str, Any]) -> dict[str, Any]:
     if midpoint <= 2:
         scale = {"title": 29, "section": 20, "body": 17, "leading": 23}
     elif midpoint <= 5:
-        scale = {"title": 25, "section": 16, "body": 14, "leading": 20}
+        scale = {"title": 27, "section": 18, "body": 15, "leading": 22}
     elif midpoint <= 8:
-        scale = {"title": 22, "section": 13, "body": 12, "leading": 17}
+        scale = {"title": 24, "section": 15, "body": 13, "leading": 19}
     elif midpoint <= 10:
-        scale = {"title": 20, "section": 12, "body": 11.5, "leading": 16}
+        scale = {"title": 21, "section": 13, "body": 12, "leading": 17}
     else:
-        scale = {"title": 19, "section": 11.5, "body": 11, "leading": 15}
+        scale = {"title": 20, "section": 12.5, "body": 11.5, "leading": 16}
     palette = THEMES[name]
     # Body and secondary copy must remain comfortably readable on the paper tone.
     for role in ("ink", "muted"):
