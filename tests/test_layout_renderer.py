@@ -306,3 +306,26 @@ def test_renderer_rejects_artwork_path_that_escapes_plan_directory(tmp_path: Pat
             {"page_id": "unsafe-art", "artwork_path": "../outside.png"},
             10, 10, 100, 100,
         )
+
+
+def test_renderer_rejects_artwork_symlink_that_escapes_plan_directory(tmp_path):
+    from io import BytesIO
+    from reportlab.lib.pagesizes import A5
+    from reportlab.pdfgen import canvas
+    from PIL import Image
+    import brightsprout.layout_renderer as renderer
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    Image.new("RGB", (1200, 1600), "#4C9F9A").save(outside / "hidden.png")
+    plan_dir = tmp_path / "plan"
+    plan_dir.mkdir()
+    (plan_dir / "linked-assets").symlink_to(outside, target_is_directory=True)
+    pdf = canvas.Canvas(BytesIO(), pagesize=A5)
+
+    with pytest.raises(LayoutError, match="artwork path escapes the plan directory"):
+        renderer._draw_attached_artwork(
+            pdf, {"_asset_base_dir": str(plan_dir)},
+            {"page_id": "symlink-art", "artwork_path": "linked-assets/hidden.png"},
+            10, 10, 100, 100,
+        )
